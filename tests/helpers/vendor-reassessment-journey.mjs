@@ -67,6 +67,10 @@ export async function vendorReassessmentJourney(runtime) {
   assert.equal(scheduled[0].kind, 'review_due')
   assert.equal(scheduled[0].prior_approval_id, otherApproval.id)
   assert.equal(scheduled[0].decision_id, null)
+  const { entries } = await get('/api/audit?action=vendor.reassessment-opened')
+  assert.deepEqual(entries.map(entry => entry.revision).sort(), [access.id, due.id, scheduled[0].id].sort())
+  assert.equal(entries.find(entry => entry.revision === access.id).reason, change.reason)
+  assert.ok(entries.filter(entry => entry.actor_kind === 'system').every(entry => entry.reason.includes('reassessment date')))
 
   const register = await app.fetch('/app/vendors')
   assert.match(await register.text(), /1 awaiting decision/)

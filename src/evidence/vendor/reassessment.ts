@@ -38,7 +38,7 @@ export function dueReassessment(env: Bindings, vendor: string, now: Date) {
   SELECT ?,v.id,'review_due','The prior approval called for a review by ' || a.reassess_by || '.',a.id,?
   FROM vendors v JOIN vendor_approvals a ON a.id=${latestApproval}
   WHERE v.id=? AND ${dueApproval} ON CONFLICT(prior_approval_id) WHERE kind='review_due' DO NOTHING`).bind(id, at, vendor, at.slice(0, 10))
- const audit = auditStatement(env, { id: 'system', name: 'Evidence', kind: 'system' }, 'vendor.reassessment-opened', 'vendor:' + vendor, now, 'succeeded', 'Review due', { revision: id, afterChange: true })
+ const audit = auditStatement(env, { id: 'system', name: 'Evidence', kind: 'system' }, 'vendor.reassessment-opened', 'vendor:' + vendor, now, 'succeeded', 'Review due', { reason: 'The prior approval reached its reassessment date.', revision: id, afterChange: true })
  return [open, audit]
 }
 
