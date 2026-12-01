@@ -1,5 +1,5 @@
 import { runtimeBindings,type Bindings } from '../../auth.server'
-import { auditStatement, readInput } from '../door'
+import { auditStatement, readInput, uuid } from '../door'
 import { safeHeaders } from '../review/frame'
 import { capabilityAllowed } from '../archive/capabilities'
 import { Refusal } from '../upload'
@@ -10,6 +10,10 @@ import { publicFeed } from './data'
 import { subprocessorList } from './updates'
 import { deliveryWebhook } from './events'
 import { confirmationPage,trustMessage,trustPublicPage } from './public-view'
+import { publicReport,publicReports,reportAccess,reportSecret,requestReport } from './reports'
+import { reportDownloadPage,reportRequestedPage,reportRequestPage } from './report-view'
+const requestPath=new RegExp(`^/trust/reports/(${uuid})/request$`)
+const downloadPath=new RegExp(`^/trust/reports/(${uuid})/download/(${reportSecret})$`)
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:safeHeaders})
 export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
  return async(request:Request,original:Bindings):Promise<Response|null>=>{
@@ -35,6 +39,21 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     if(request.headers.get('sec-fetch-site')==='cross-site'||request.headers.has('origin')&&!['null',env.AUTH_ORIGIN].includes(request.headers.get('origin')!))throw new Refusal('Same-origin confirmation required.',403)
     const result=await confirm(env,token,now)
     return wantsJson?json(result):trustMessage('Subscription confirmed','You will receive updates in the categories you selected.')
+   }
+   const reportRequest=requestPath.exec(path),reportDownload=downloadPath.exec(path)
+   if(reportRequest||reportDownload) {
+    if(!['GET','HEAD','POST'].includes(request.method))throw new Refusal('Method not allowed.',405)
+    const submit=request.method==='POST'
+    // The no-referrer public form can send Origin:null on same-origin POSTs.
+    if(submit&&(![env.AUTH_ORIGIN,'null'].includes(request.headers.get('origin')??'')||request.headers.get('sec-fetch-site')==='cross-site'))throw new Refusal('Same-origin request required.',403)
+    if(reportRequest) {
+     if(!submit)return reportRequestPage(await publicReport(env,reportRequest[1]))
+     const result=await requestReport(env,reportRequest[1],await readInput(request,8192),now)
+     return wantsJson?json(result,201):reportRequestedPage(result.request_code)
+    }
+    const [,id,token]=reportDownload!
+    const result=await reportAccess(env,id,token,clock,submit?await readInput(request,4096):undefined)
+    return result instanceof Response?result:reportDownloadPage(result.title,path)
    }
    const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
    if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!customer)throw new Refusal('Not found.',404)
@@ -62,13 +81,13 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
    if(!['GET','HEAD'].includes(request.method))throw new Refusal('Method not allowed.',405)
    const category=url.searchParams.get('category'),categoryRows=await categories(env)
    if(category&&!categoryRows.some(c=>c.slug===category))throw new Refusal('Choose a listed category.')
-   const [updates,subprocessors]=await Promise.all([publicFeed(env,grant?.id??null,category,now),subprocessorList(env,now)])
+   const [updates,subprocessors,reports]=await Promise.all([publicFeed(env,grant?.id??null,category,now),subprocessorList(env,now),publicReports(env)])
    const permissions=grant?await grantRecords(env,grant.id):[]
    const submissions=grant?(await env.DB.prepare('SELECT * FROM trust_submissions WHERE grant_id=? ORDER BY submitted_at,id').bind(grant.id).all<import('./grants').Submission>()).results:[]
    if(grant)await auditStatement(env,grantActor(grant),'trust.customer-read',grant.id,now,'succeeded','Named records: '+updates.filter(u=>permissions.some(p=>p.update_id===u.id)).map(u=>u.id).join(', ')).run()
    if(path==='/trust/subprocessors')return json(subprocessors)
    const legalEntities=wantsJson?[]:(await env.DB.prepare("SELECT DISTINCT legal_entity FROM programs WHERE trim(legal_entity)<>'' ORDER BY legal_entity").all<{legal_entity:string}>()).results.map(p=>p.legal_entity)
-   return wantsJson?json({updates,subprocessors,categories:categoryRows,permissions,submissions}):trustPublicPage(updates,subprocessors,categoryRows,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities)
+   return wantsJson?json({updates,subprocessors,categories:categoryRows,permissions,submissions,reports}):trustPublicPage(updates,subprocessors,categoryRows,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities,reports)
   }catch(error) {
    if(error instanceof Refusal)return wantsJson?json({error:error.message},error.status):new Response(error.message+'\n',{status:error.status,headers:{...safeHeaders,'content-type':'text'+'/'+'plain; charset=utf-8'}})
    return json({error:'Trust storage unavailable; no result is claimed.'},503)

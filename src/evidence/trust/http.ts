@@ -9,10 +9,29 @@ import { draftUpdate,draftSubprocessor,approveUpdate,publishUpdate,subprocessorL
 import { configureWebhook } from './events'
 import { flushTrustDeliveries } from './delivery'
 import { ownerTrustPage,ownerUpdatePage } from './owner-view'
+import { ownerReports,publishReport,reviewReportRequest,revokeReport } from './reports'
+import { ownerReportsPage } from './report-view'
 const both=(p:string)=>new RegExp(`^/(?:app|api)/trust${p}$`),id=`(${uuid})`
 export function trustHandler(clock:()=>Date=()=>new Date()) {
  const routes:Route[]=[
   {method:'GET',pattern:both(''),run:async c=>{const data=await trustOverview(c.env,c.now);return c.isApi?json(data):ownerTrustPage(data,c.actor.name,new URL(c.env.AUTH_ORIGIN).protocol==='https:')}},
+  {method:'GET',pattern:both('/reports'),run:async c=>{
+   const data=await ownerReports(c.env,!c.isApi,c.now)
+   return c.isApi?json(data):ownerReportsPage(data,c.actor.name)
+  }},
+  {method:'POST',pattern:both('/reports'),errorReturn:'/app/trust/reports',run:async c=>
+   done(c,'/app/trust/reports',await publishReport(c.env,c.actor,await readInput(c.request),c.now),201)},
+  {method:'POST',pattern:both(`/reports/requests/${id}/approve`),errorReturn:'/app/trust/reports',run:async(c,m)=>{
+   const issued=await reviewReportRequest(c.env,c.actor,m[1],await readInput(c.request),c.now,'approved')
+   return c.isApi?json(issued,201):reviewFrame('Report access issued',`<h1>Report access issued</h1>
+    <p>${escape(issued.title)} · expires ${escape(issued.expires_at)}</p>
+    <p>Send this link to ${escape(issued.email)}. The prospect will use it with their private request code. The link is shown once.</p>
+    <p><a href="${escape(issued.url)}">${escape(issued.url)}</a></p><p><a href="/app/trust/reports">Restricted reports</a></p>`,true,c.actor.name)
+  }},
+  {method:'POST',pattern:both(`/reports/requests/${id}/deny`),errorReturn:'/app/trust/reports',run:async(c,m)=>
+   done(c,'/app/trust/reports',await reviewReportRequest(c.env,c.actor,m[1],await readInput(c.request),c.now,'denied'))},
+  {method:'POST',pattern:both(`/reports/requests/${id}/revoke`),errorReturn:'/app/trust/reports',run:async(c,m)=>
+   done(c,'/app/trust/reports',await revokeReport(c.env,c.actor,m[1],c.now))},
   {method:'POST',pattern:both('/settings'),run:async c=>done(c,'/app/trust',await saveSettings(c.env,c.actor,await readInput(c.request),c.now))},
   {method:'POST',pattern:both('/categories'),run:async c=>done(c,'/app/trust',await addCategory(c.env,c.actor,await readInput(c.request),c.now),201)},
   {method:'POST',pattern:both('/subscribers'),run:async c=>done(c,'/app/trust',await addSubscriptions(c.env,c.actor,await readInput(c.request),c.now),201)},
