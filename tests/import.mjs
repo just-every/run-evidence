@@ -12,29 +12,51 @@ const rows=async(app,table)=>(await app.db.prepare(`SELECT * FROM ${table} ORDER
 const mappings=[{action:'create',name:'Review who has customer access',proof:'Dated access review',group:'Access',cadence:'monthly',covered_from:'2026-09-01',covered_to:'2026-09-30'},{action:'create',name:'Train everyone on security',proof:'Training completion register',group:'People',cadence:'monthly',covered_from:'2026-09-01',covered_to:'2026-09-30'}]
 try{
  app=await runtime();await app.signin();let review,bytes,plan,job,receipts
- await scenario('Every import door enforces owner authentication and origin before storage',async()=>{
-  for(const path of ['/api/import','/app/import','/app/import/shape','/api/import/drata','/api/import/vanta','/api/import/secureframe','/app/import/vanta','/app/import/secureframe','/api/import/records','/api/import/00000000-0000-0000-0000-000000000000/records','/api/import/00000000-0000-0000-0000-000000000000/export','/app/import/00000000-0000-0000-0000-000000000000/export.csv','/api/import/00000000-0000-0000-0000-000000000000/exhibit/00000000-0000-0000-0000-000000000000','/api/import/00000000-0000-0000-0000-000000000000','/api/import/00000000-0000-0000-0000-000000000000/mapping','/api/import/00000000-0000-0000-0000-000000000000/commit','/api/import/00000000-0000-0000-0000-000000000000/resume','/api/import/00000000-0000-0000-0000-000000000000/undo','/api/import/00000000-0000-0000-0000-000000000000/source','/api/import/00000000-0000-0000-0000-000000000000/manifest']){
-   assert.equal((await app.fetch(path,{headers:{cookie:''}})).status,401)
-   for(const headers of [{host:'evil.test'},{origin:'https://evil.test'},{'sec-fetch-site':'cross-site'}])assert.equal((await app.fetch(path,{headers})).status,403)
-  }
-  assert.equal((await app.fetch('/api/import/drata',{method:'POST'})).status,403)
- })
- await scenario('A signed-in non-owner cannot use read, upload, mapping, commit or undo doors',async()=>{
-  const owner=await app.db.prepare("SELECT * FROM oa_operators WHERE role='owner'").first(),spare=crypto.randomUUID()
-  await app.db.prepare("INSERT INTO oa_operators(id,email,display_name,role,status,created_at) VALUES(?,?,?,'owner','active',?)").bind(spare,'second-owner@example.test','Second owner',Date.now()).run()
-  await app.db.prepare("UPDATE oa_operators SET role='member' WHERE id=?").bind(owner.id).run()
-  await app.db.prepare('UPDATE oa_sessions SET operator_version=(SELECT version FROM oa_operators WHERE id=?) WHERE operator_id=?').bind(owner.id,owner.id).run()
-  for(const path of ['/api/import','/app/import/shape','/api/import/drata','/api/import/vanta','/api/import/secureframe','/api/import/records','/api/import/00000000-0000-0000-0000-000000000000/export','/api/import/00000000-0000-0000-0000-000000000000/exhibit/00000000-0000-0000-0000-000000000000','/api/import/00000000-0000-0000-0000-000000000000/mapping','/api/import/00000000-0000-0000-0000-000000000000/commit','/api/import/00000000-0000-0000-0000-000000000000/undo'])assert.equal((await app.fetch(path)).status,403)
-  await app.db.prepare("UPDATE oa_operators SET role='owner' WHERE id=?").bind(owner.id).run()
-  await app.db.prepare('UPDATE oa_sessions SET operator_version=(SELECT version FROM oa_operators WHERE id=?) WHERE operator_id=?').bind(owner.id,owner.id).run()
-  await app.db.prepare('DELETE FROM oa_operators WHERE id=?').bind(spare).run()
- })
  await scenario('ZIP dry-run counts, digests, missing and unmapped files are truthful and inert',async()=>{
   bytes=await fixture({deflate:true});const response=await upload(app,bytes);assert.equal(response.status,201);const data=await response.json();review=data.review;for(let i=0;i<mappings.length;i++)mappings[i].source_id=data.summary.controls[i].id
   assert.deepEqual(data.summary.counts,{controls:2,evidence:3,available:2,missing:1,unreferenced:3});assert.deepEqual(data.summary.missing,['Evidence/2.pdf']);assert.deepEqual(Object.fromEntries(data.summary.classes.map(c=>[c.id,[c.source,c.admitted,c.unsupported,c.refused]])),{frameworks_controls:[2,2,0,0],test_history:[0,0,0,0],policies:[0,0,0,0],people:[0,0,0,0],vendors:[0,0,0,0],risks:[0,0,0,0],access_reviews:[0,0,0,0],audit_requests:[0,0,0,0],trust_answers:[0,0,0,0],exhibits:[3,2,0,1]});assert.ok(data.summary.classes.filter(c=>!c.source).every(c=>c.absent.length===1&&/Not part of Drata/.test(c.absent[0].what)&&c.absent[0].manual));assert.equal(data.summary.archive_sha256,await digest(bytes));assert.equal(data.summary.evidence.find(e=>e.path==='Evidence/1.txt').sha256,await digest(Buffer.from('Historical access review\n')))
   assert.equal((await rows(app,'receipts')).length,0);assert.equal((await rows(app,'controls')).length,0);assert.equal((await rows(app,'ik_jobs')).length,0)
   const source=await app.fetch('/api/import/'+review.id+'/source');assert.equal(source.status,200);assert.deepEqual(Buffer.from(await source.arrayBuffer()),bytes)
   const manifest=await app.fetch('/api/import/'+review.id+'/manifest');assert.match(manifest.headers.get('content-disposition'),/^attachment/);assert.deepEqual(Buffer.from(await manifest.arrayBuffer()),await readFile(new URL('./fixtures/drata/evidence_manifest.html',import.meta.url)))
+ })
+ await scenario('Import doors require an owner session and same-origin requests',async()=>{
+  const api='/api/import',page='/app/import',batch=`${api}/${review.id}`
+  const reads=[
+   api,page,`${page}/shape`,`${page}/${review.id}`,`${page}/${review.id}/export.csv`,`${api}/records`,batch,
+   ...['records','export','source','manifest',`exhibit/${review.id}`].map(action=>`${batch}/${action}`),
+  ]
+  const actions=[
+   'drata','vanta','secureframe',
+   ...['mapping','commit','resume','undo'].map(action=>`${review.id}/${action}`),
+  ]
+  const writes=[api,page].flatMap(root=>actions.map(action=>`${root}/${action}`))
+  const doors=[...reads.map(path=>['GET',path]),...writes.map(path=>['POST',path])]
+
+  const memberEmail='member@example.test'
+  const invitation=await post(app,'/auth/invite',{email:memberEmail,displayName:'Evidence member',role:'member'})
+  assert.equal(invitation.status,202)
+  const link=new URL(app.messages.at(-1).html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;','&'),app.origin)
+  const session=await app.fetch('/auth/confirm',{method:'POST',headers:{cookie:'',origin:app.origin,'content-type':'application/json'},body:JSON.stringify({token:link.searchParams.get('token')})})
+  assert.equal(session.status,303)
+  const cookie=session.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ')
+  const memberSession=await app.fetch('/auth/session',{headers:{cookie}})
+  assert.equal(memberSession.status,200)
+  const {operator}=await memberSession.json()
+  assert.equal(operator.email,memberEmail)
+  assert.equal(operator.role,'member')
+
+  const cases=[
+   ['anonymous',{cookie:''},401],
+   ['signed-in member',{cookie},403],
+   ['foreign host',{host:'evil.test'},403],
+   ['foreign origin',{origin:'https://evil.test'},403],
+   ['cross-site request',{'sec-fetch-site':'cross-site'},403],
+  ]
+  for(const [access,headers,status] of cases)for(const [method,path] of doors){
+   const requestHeaders=method==='POST'?{origin:app.origin,...headers}:headers
+   assert.equal((await app.fetch(path,{method,headers:requestHeaders})).status,status,`${access}: ${method} ${path}`)
+  }
+  for(const path of writes)assert.equal((await app.fetch(path,{method:'POST'})).status,403,`missing origin: POST ${path}`)
  })
  await scenario('Path traversal, duplicate names, links to external paths and corrupt ZIPs refuse without writes',async()=>{
   const manifest=await readFile(new URL('./fixtures/drata/evidence_manifest.html',import.meta.url)),before=(await rows(app,'import_reviews')).length

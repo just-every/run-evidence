@@ -1,6 +1,8 @@
 // The internal verification target, split into shards that CI runs in parallel
 // (VERIFY_SHARD=core|custody|history|program|code|people|integrations|cloud|clouds|identity|trackers|browser|browser-data). Without a shard every step runs in order.
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { configs as trackerProviders } from '../tests/helpers/tracker-matrix.mjs'
 const shards = {
  core: [['rer', 'build', '--site'], ['node', 'tests/site.mjs'], ['pnpm', 'run', 'typecheck'], ['node', 'scripts/edition-authoring/cli.mjs', 'check'], ['node', 'scripts/library-check.mjs'], ['node', 'tests/ops.mjs'], ['node', 'tests/evidence.mjs']],
  custody: [['node', 'tests/review.mjs'], ['node', 'tests/archive.mjs'], ['node', 'tests/secure.mjs']],
@@ -20,6 +22,34 @@ const shards = {
 }
 const shard = process.env.VERIFY_SHARD
 if (shard && !shards[shard]) { console.error(`Unknown VERIFY_SHARD ${shard}; use ${Object.keys(shards).join(', ')}.`); process.exit(2) }
+
+const countOnly = process.argv.includes('--count-tests')
+if (countOnly || !shard || shard === 'core') {
+ // Count the journeys run by Verify. Each named scenario counts once per
+ // provider, scripts without scenarios count as one, and node:test cases add
+ // their own count. Nested steps, fixtures and standalone live probes do not.
+ const files = Object.values(shards).flat()
+  .filter(([command, file]) => command === 'node' && file.startsWith('tests/'))
+  .map(([, file]) => file)
+ const count = files.reduce((sum, file) => {
+  const source = readFileSync(file, 'utf8')
+  const scenarios = [...source.matchAll(/^\s*await scenario\((.*)$/gm)]
+  const journeys = scenarios.reduce((total, [, declaration]) => {
+   const trackerMatrix = file === 'tests/trackers.mjs' && declaration.startsWith('`${provider}:')
+   return total + (trackerMatrix ? Object.keys(trackerProviders).length : 1)
+  }, 0)
+  const nodeTests = [...source.matchAll(/^\s*test\(/gm)].length
+  return sum + Math.max(1, journeys) + nodeTests
+ }, 0)
+ console.log(`Verify runs ${count} counted tests across ${files.length} scripts.`)
+ const cap = 200
+ if (count >= cap) {
+  console.error(`Verify must stay below ${cap} counted tests.`)
+  process.exit(1)
+ }
+ if (countOnly) process.exit(0)
+}
+
 // The production build comes first in every shard: rer verify then serves it.
 for (const [command, ...args] of [['pnpm', 'run', 'build'], ...(shard ? shards[shard] : Object.values(shards).flat())]) {
  console.log(`\n> ${[command, ...args].join(' ')}`)

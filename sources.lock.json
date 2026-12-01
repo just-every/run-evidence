@@ -3564,7 +3564,7 @@
       "executable": false
     },
     ".github/workflows/verify.yml": {
-      "sha256": "ab3def766d10d0ee226a63ea88b5433006fb049323f7dab10b15a405f6d1573a",
+      "sha256": "d9a8971d2e5560b40cf24a6aa76ce6ba100aa0cada25acda69369622aaecd5e5",
       "executable": false
     },
     ".gitignore": {
@@ -4576,7 +4576,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "bfc499643f6db6e4c0082246562d7017259aa377b3266b8a95d20244d829e039",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4620,7 +4620,7 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "3b3b2e7b8c3912b6f0774abae157fbdbcb5e8bd7aed755d939067f5fd18fff7c",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -8472,7 +8472,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "1b58ccf9f9cf7b40c85ce83e176925e689d102ab96133cdedea82da26510bf8c",
+      "sha256": "0d87d070bcade1eed258ebcf334bfbc7f63f51c77624a8648286a077592cb20c",
       "executable": false
     },
     "tests/inventory-browser.mjs": {
@@ -8632,7 +8632,7 @@
       "executable": false
     },
     "tests/work.mjs": {
-      "sha256": "b7c34b7953de3ddeaf8565f72030df46a1dae0ee9eb739a2877335e74264ca76",
+      "sha256": "f4539f3477616febdf77dfd647936ee830874c27afcdc6b96e1f433ac52ee972",
       "executable": false
     },
     "tsconfig.json": {
