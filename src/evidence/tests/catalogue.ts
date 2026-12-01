@@ -86,10 +86,11 @@ export const catalogue: CatalogueEntry[] = [
  { id: 'private-windows.bitlocker', name: 'Windows system-drive BitLocker protection is on', providers: [windowsProvider],
   resourceType: profiles[windowsProvider].resourceType, evidenceClass: 'System-drive BitLocker protection',
   criteria: [{ attribute: 'protection_enabled', op: 'equals', value: true }], cadence: 'hourly', category: 'device', severity: 'high',
-  controls: [], configuration: true,
+  controls: ['END-01'], configuration: true,
   remediation: { [windowsProvider]: {
    console: 'On the enrolled PC, open Manage BitLocker. Turn on protection for the operating system drive, or resume protection if it is suspended. Then run the installed collector again.',
    api: 'Run the reviewed collector with --windows-bitlocker to recheck the system drive.',
+   noTerraform: 'Remediate BitLocker in Windows or through your approved device management tooling.',
   } } },
  ...policyTests,
  attestationTest,

@@ -4605,7 +4605,7 @@
       "executable": false
     },
     "scripts/library-check.mjs": {
-      "sha256": "e8c653e7011036e4405c7153c54834ca924697f1a87ae51a1f79f6c5341aea35",
+      "sha256": "6144994f1b31a24c535ced2080d8584e57e91ba83e05aa510f14dad97e005261",
       "executable": false
     },
     "scripts/operations-config.mjs": {
@@ -6701,7 +6701,7 @@
       "executable": false
     },
     "src/evidence/tests/catalogue.ts": {
-      "sha256": "99698adc8e550c015e4e311e9fdec83ecf69a76b0f5f51f5c812a436a5ffbe33",
+      "sha256": "2cfe8f41660051eb6d324ae908219d8ea869d375d81e932ecbfdb139df719f1e",
       "executable": false
     },
     "src/evidence/tests/criteria.ts": {
