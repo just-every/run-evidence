@@ -4,6 +4,7 @@ import { unzip } from '../zip'
 import { emailKey, parseJson } from './check'
 import { classes, type AbsentField, type ClassId, type Provider, type SourceRow } from './classes'
 import { Rows } from './rows'
+import { parseCompAI } from './comp-ai'
 import { parseSecureframe } from './secureframe'
 import { parseVanta } from './vanta'
 export interface ClassSummary { id: ClassId; label: string; source: number; admitted: number; unsupported: number; refused: number; types: Record<string, number>; fields: Record<string, string[]>; issues: { id: string; type: string; verdict: string; reason: string }[]; absent: (AbsentField & { manual: string })[] }
@@ -46,7 +47,13 @@ export function identityGroups(rows: SourceRow[]): IdentityGroup[] {
  return [...by.values()].filter(g => g.members.length > 1)
 }
 export function parseBundle(archive: Uint8Array, expected?: Provider): ParsedBundle {
- const files = unzip(archive, { maxEntries: MAX_ENTRIES }), provider = detectProvider(files)
+ const files = unzip(archive, { maxEntries: MAX_ENTRIES })
+ if (expected === 'Comp AI') {
+  const { rows, exportedAt } = parseCompAI(files)
+  if (!rows.rows.length) throw new Refusal('No tasks were found in the Comp AI evidence manifest.')
+  return { provider: expected, archive, files, rows: rows.rows, summary: summarize(expected, rows, 'comp-ai-auditor-evidence', archive, exportedAt) }
+ }
+ const provider = detectProvider(files)
  if (!provider) throw new Refusal('This ZIP has no vanta/ or secureframe/ folder of API pages. See "Supported export shape".')
  if (expected && provider !== expected) throw new Refusal('This ZIP holds ' + provider + ' pages, not ' + expected + '.')
  let exportedAt: string | null = null

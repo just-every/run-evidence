@@ -5,7 +5,7 @@ import { createD1ImportJob, planD1Import, readD1ImportJob } from './base/d1/jobs
 import { applyD1ImportBatches } from './base/d1/apply'
 import { undoD1Import, rollbackD1Import } from './base/d1/reverse'
 import { importContext } from './context'
-import { importInputs } from './plan'
+import { importInputs, targetId } from './plan'
 import { parseArchive } from './manifest'
 import { bundleInputs, existingPeople, type BundleMapping } from './bundle/plan'
 import { parseBundle, type ParsedBundle } from './bundle/parse'
@@ -15,12 +15,16 @@ type Session={id:string;operatorId:string;operator:{displayName:string}}
 export const reviews=async(env:Bindings)=>(await env.DB.prepare('SELECT * FROM import_reviews ORDER BY staged_at DESC,id').all<Review>()).results
 export async function reviewById(env:Bindings,id:string,actor:string){const row=await env.DB.prepare('SELECT * FROM import_reviews WHERE id=?').bind(id).first<Review>();if(!row)throw new Refusal('Import not found.',404);if(row.actor_id!==actor)throw new Refusal('This import belongs to another owner identity and is retained as history.',403);return row}
 export async function stage(env:Bindings,bytes:Uint8Array,session:Session,now:Date,provider:Provider='Drata'){
- const parsed:{summary:{archive_sha256:string}}=provider==='Drata'?parseArchive(bytes):parseBundle(bytes,provider),id=crypto.randomUUID(),object_key='import-sources/'+id
+ const parsed=provider==='Drata'?parseArchive(bytes):parseBundle(bytes,provider)
+ // A repeated Comp AI upload reuses the review, including an existing approval or undo.
+ const reuse=provider==='Comp AI'
+ const id=reuse?targetId(session.operatorId,'comp-ai-source',parsed.summary.archive_sha256):crypto.randomUUID()
+ const object_key='import-sources/'+id
  const written=await env.EXHIBITS.put(object_key,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/octet-stream'}})
- if(!written)throw new Refusal('Source key conflict.',409)
+ if(!written&&!reuse)throw new Refusal('Source key conflict.',409)
  const stored=await env.EXHIBITS.get(object_key)
  if(!stored||sha256(new Uint8Array(await stored.arrayBuffer()))!==parsed.summary.archive_sha256)throw new Refusal('Could not verify retained ZIP.',503)
- await env.DB.prepare('INSERT INTO import_reviews(id,actor_id,actor_name,staged_at,object_key,archive_sha256,archive_size,summary_json) VALUES(?,?,?,?,?,?,?,?)').bind(id,session.operatorId,session.operator.displayName,now.toISOString(),object_key,parsed.summary.archive_sha256,bytes.length,canonicalJson(parsed.summary)).run()
+ await env.DB.prepare('INSERT INTO import_reviews(id,actor_id,actor_name,staged_at,object_key,archive_sha256,archive_size,summary_json) VALUES(?,?,?,?,?,?,?,?)'+(reuse?' ON CONFLICT(id) DO NOTHING':'')).bind(id,session.operatorId,session.operator.displayName,now.toISOString(),object_key,parsed.summary.archive_sha256,bytes.length,canonicalJson(parsed.summary)).run()
  return reviewById(env,id,session.operatorId)
 }
 export const providerOf=(review:Review):Provider=>JSON.parse(review.summary_json).provider

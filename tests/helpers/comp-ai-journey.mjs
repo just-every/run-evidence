@@ -1,0 +1,116 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { digest, zip } from '../fixtures/drata/fixture.mjs'
+import { runtime } from './runtime.mjs'
+
+const upload = (app, path, bytes, headers = { origin: app.origin }) => {
+ const body = new FormData()
+ body.set('file', new File([bytes], 'atelier-nord-export.zip', { type: 'application/zip' }))
+ return app.fetch(path, { method: 'POST', headers, body })
+}
+const post = (app, path, body) => app.fetch(path, {
+ method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify(body),
+})
+const records = async app => (await (await app.fetch('/api/import/records')).json()).records
+const at = id => '/api/import/' + id
+const source = async (app, id) => {
+ const response = await app.fetch(at(id) + '/source')
+ assert.equal(response.status, 200)
+ assert.match(response.headers.get('content-disposition'), /comp-ai-source\.zip/)
+ return Buffer.from(await response.arrayBuffer())
+}
+
+export async function migrateCompAI() {
+ const fixture = await readFile(new URL('../fixtures/comp-ai/atelier-nord-export.zip', import.meta.url))
+ const alpha = await runtime()
+ let beta
+ try {
+  const alphaCookie = await alpha.signin()
+  assert.match(await (await alpha.fetch('/app/import')).text(), /action="\/app\/import\/comp-ai"/)
+  assert.match(await (await alpha.fetch('/app/import/shape')).text(), /Include raw JSON files/)
+  const path = '/api/import/comp-ai'
+  assert.equal((await upload(alpha, path, fixture, { origin: alpha.origin, cookie: '' })).status, 401)
+  assert.equal((await upload(alpha, path, fixture, { origin: 'https://outside.example.test' })).status, 403)
+  const wrongOrg = zip([
+   ['atelier/manifest.json', JSON.stringify({ organization: 'Atelier', organizationId: 'org_atelier', exportedAt: '2026-10-10T12:00:00.000Z', tasksCount: 0, totalAttachments: 0, hasFailures: false, failedTasks: [], tasks: [] })],
+   ['other/another-task/00-summary.pdf', 'Another organization'],
+  ])
+  const refused = await upload(alpha, path, wrongOrg)
+  assert.equal(refused.status, 400)
+  assert.match((await refused.json()).error, /just the organization/)
+  assert.deepEqual((await (await alpha.fetch('/api/import')).json()).imports, [])
+
+  const responses = await Promise.all([upload(alpha, '/app/import/comp-ai', fixture), upload(alpha, path, fixture)])
+  assert.equal(responses[0].status, 303)
+  assert.equal(responses[1].status, 201)
+  const { review, summary } = await responses[1].json()
+  assert.equal(responses[0].headers.get('location'), '/app/import/' + review.id)
+  assert.equal(summary.shape, 'comp-ai-auditor-evidence')
+  assert.equal(summary.exported_at, '2026-10-10T12:00:00.000Z')
+  assert.equal(summary.archive_sha256, await digest(fixture))
+  assert.deepEqual(await source(alpha, review.id), fixture)
+  const history = summary.classes.find(row => row.id === 'test_history')
+  assert.deepEqual([history.source, history.admitted, history.refused], [18, 15, 3])
+  assert.ok(history.issues.some(issue => /Duplicate source id/.test(issue.reason)))
+  assert.ok(history.issues.some(issue => /invalid id, date or count/.test(issue.reason)))
+  assert.ok(history.issues.some(issue => /failed to export/.test(issue.reason)))
+  const exhibits = summary.classes.find(row => row.id === 'exhibits')
+  assert.deepEqual([exhibits.source, exhibits.admitted, exhibits.refused], [6, 5, 1])
+  assert.match(exhibits.issues[0].reason, /marked this attachment as missing/)
+  assert.match(await (await alpha.fetch('/app/import/' + review.id)).text(), /Save reviewed counts/)
+  assert.deepEqual(await records(alpha), [])
+  assert.equal((await post(alpha, at(review.id) + '/commit', { approve: 'commit', fingerprint: 'unreviewed' })).status, 409)
+  const plan = await post(alpha, at(review.id) + '/mapping', { mapping: { identity: [] } })
+  assert.equal(plan.status, 200)
+  const approved = { approve: 'commit', fingerprint: (await plan.json()).review.fingerprint }
+  const commit = await post(alpha, at(review.id) + '/commit', approved)
+  assert.equal(commit.status, 200)
+  assert.equal((await commit.json()).job.state, 'completed')
+
+  const admitted = await records(alpha)
+  assert.equal(admitted.length, 20)
+  assert.ok(admitted.every(row => row.incumbent === 'Comp AI' && row.origin === 'imported' && row.verified === false && row.exported_at === summary.exported_at))
+  const run = admitted.find(row => row.fields.id === 'run_academy0003')
+  assert.equal(run.source_id, 'tsk_3a81c2de/app_automation/check_2b14d6f1/run_academy0003')
+  assert.match(run.source_path, /app-revue-acc-s-2b14d6f1\.json#\/runs\/2$/)
+  assert.deepEqual([run.fields.title, run.fields.status, run.fields.failedCount, run.fields.startedAt], ['Revue, "accès"', 'failed', 1, '2026-09-03T08:15:00.125Z'])
+  assert.equal(admitted.find(row => row.fields.id === 'run_academy0009').fields.completedAt, null)
+  assert.equal(admitted.find(row => row.source_id === 'tsk_f214ba97').fields.title, '保持')
+  const attachment = admitted.find(row => row.type === 'task attachment' && row.file.name.startsWith('Revue'))
+  assert.equal(attachment.fields.task_id, 'tsk_3a81c2de')
+  const original = await alpha.fetch(at(review.id) + '/exhibit/' + attachment.id)
+  assert.equal(original.status, 200)
+  const bytes = Buffer.from(await original.arrayBuffer())
+  assert.equal(bytes.toString(), 'Revue trimestrielle, équipe « Nord »\n')
+  assert.equal(attachment.file.sha256, await digest(bytes))
+  assert.equal((await alpha.db.prepare('SELECT COUNT(*) AS total FROM receipts').first()).total, 0)
+
+  const repeated = await upload(alpha, path, fixture)
+  assert.equal((await repeated.json()).review.id, review.id)
+  assert.equal((await post(alpha, at(review.id) + '/commit', approved)).status, 200)
+  assert.deepEqual(await records(alpha), admitted)
+  assert.equal((await (await alpha.fetch('/api/import')).json()).imports.length, 1)
+
+  beta = await runtime({ ownerEmail: 'owner@elsewhere.example.test', origin: 'http://127.0.0.1:8788' })
+  await beta.signin()
+  assert.equal((await beta.fetch(at(review.id) + '/source')).status, 404)
+  assert.equal((await beta.fetch('/api/import/records', { headers: { cookie: alphaCookie } })).status, 401)
+  assert.deepEqual(await records(beta), [])
+  const betaUpload = await upload(beta, path, fixture)
+  assert.equal(betaUpload.status, 201)
+  assert.notEqual((await betaUpload.json()).review.id, review.id)
+  assert.deepEqual(await records(beta), [])
+
+  const undone = await post(alpha, at(review.id) + '/undo', { approve: 'undo' })
+  assert.equal(undone.status, 200)
+  assert.equal((await undone.json()).job.state, 'undone')
+  assert.deepEqual(await records(alpha), [])
+  assert.deepEqual(await source(alpha, review.id), fixture)
+  assert.equal((await (await upload(alpha, path, fixture)).json()).review.id, review.id)
+  assert.deepEqual(await records(alpha), [])
+  assert.equal((await (await beta.fetch('/api/import')).json()).imports.length, 1)
+ } finally {
+  await beta?.close()
+  await alpha.close()
+ }
+}
