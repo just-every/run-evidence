@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "ff4ec544fff1d80ab164ea411792c8c2fbce132344705eca68385a84de5900a8",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2830,6 +2830,7 @@
           "migrations/core/0071_privacy_classifications.sql",
           "migrations/core/0072_submission_erasure_fence.sql",
           "migrations/core/0073_entity_exhibit_erasure.sql",
+          "migrations/core/0074_questionnaire_assignments.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -2964,6 +2965,8 @@
           "src/evidence/agent/types.ts",
           "src/evidence/agent/view.ts",
           "src/evidence/answer/archive.ts",
+          "src/evidence/answer/assignment-view.ts",
+          "src/evidence/answer/assignments.ts",
           "src/evidence/answer/format.ts",
           "src/evidence/answer/http.ts",
           "src/evidence/answer/portal-documents.ts",
@@ -3700,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "ff4ec544fff1d80ab164ea411792c8c2fbce132344705eca68385a84de5900a8",
       "executable": false
     },
     "LICENSE": {
@@ -4005,6 +4008,10 @@
     },
     "migrations/core/0073_entity_exhibit_erasure.sql": {
       "sha256": "7341758213742408a77fc58da0037f960980717fe155e68494ec9c6164cef81b",
+      "executable": false
+    },
+    "migrations/core/0074_questionnaire_assignments.sql": {
+      "sha256": "39b7141dc4fe48e0806407b5f061f75d956bfa47aa7140ed5b8fbcfc5464957d",
       "executable": false
     },
     "ONBOARDING.md": {
@@ -4576,7 +4583,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "b69933fe43baa346092909daa54049d3a21d8404b59b285dbf027a6a16cbde39",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4840,7 +4847,15 @@
       "executable": false
     },
     "src/evidence/answer/archive.ts": {
-      "sha256": "4dc5060a73a3087e8dc689ea84dd00abd390ac9523d3fbd0b68e92556cda56a7",
+      "sha256": "50adf6757c82fe076e13f9d08db857169a33d38c1be34b50c4be6d91cd2a403f",
+      "executable": false
+    },
+    "src/evidence/answer/assignment-view.ts": {
+      "sha256": "77fe4219ff3f092b6c1ea9640b7b22e7cd96716c0ae7b8a3de98ff804b5ac5e1",
+      "executable": false
+    },
+    "src/evidence/answer/assignments.ts": {
+      "sha256": "1211a54d764098a7651468135b8f59adfd28d4ae8fe52ee12c1de2875868d294",
       "executable": false
     },
     "src/evidence/answer/format.ts": {
@@ -4848,7 +4863,7 @@
       "executable": false
     },
     "src/evidence/answer/http.ts": {
-      "sha256": "b8630c21098d3f48062513a7c5191d0ed614423d15b518ac71538b0a0ab1d0bb",
+      "sha256": "f30ddbef132493d43983dc416f7ee0cf631ac276fa3c54941030f9e7f8264f56",
       "executable": false
     },
     "src/evidence/answer/portal-documents.ts": {
@@ -4944,7 +4959,7 @@
       "executable": false
     },
     "src/evidence/archive/portable-restore.ts": {
-      "sha256": "37426d354690f4c9981bb726c0f20b0952dec16ffa76ec53d9375e5981456a17",
+      "sha256": "a1435b3d0199db6298e8c1fb5a0d2c283f412954a6fe5f7ece12efbeada64e49",
       "executable": false
     },
     "src/evidence/archive/program.ts": {
@@ -4956,7 +4971,7 @@
       "executable": false
     },
     "src/evidence/archive/relationships.ts": {
-      "sha256": "35301a546c66f6bfb9f88f75c6d5d42ccb798feb779f65088aec30ed9df75732",
+      "sha256": "3cb1b8eb97898849884be85a6f63442ade1391d915ea0c44422b9af1f79495f4",
       "executable": false
     },
     "src/evidence/archive/restore.ts": {
@@ -4964,7 +4979,7 @@
       "executable": false
     },
     "src/evidence/archive/schema.json": {
-      "sha256": "4b14b184112f65c0661c4659c65ba59892bdf243c8c11e75ad69527ae21c5e0a",
+      "sha256": "2f04ed9754530879e72aa551eb9f377e32d413094cc8e8a216c6ff22a5a79228",
       "executable": false
     },
     "src/evidence/archive/service.ts": {
@@ -5280,7 +5295,7 @@
       "executable": false
     },
     "src/evidence/door.ts": {
-      "sha256": "4ea269c7b3db7a8fc54baaf20ccfe65c6307a9a5465f703e2c2aa404c08df64b",
+      "sha256": "746e20e9c6412e4a148664b16f4b0142c3b513b458ff643970adb6aa597c5023",
       "executable": false
     },
     "src/evidence/erase/archive.ts": {
@@ -6268,7 +6283,7 @@
       "executable": false
     },
     "src/evidence/me/http.ts": {
-      "sha256": "86195008f5d8206239e100f50ff6307cb5fb8b3697db9fbca55fb36407d55de6",
+      "sha256": "7528578ac1d711e6746596d9142e90c270979ce10137dda16b667b45de32d89a",
       "executable": false
     },
     "src/evidence/member-frame.ts": {
