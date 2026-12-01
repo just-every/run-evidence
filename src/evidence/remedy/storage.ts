@@ -18,6 +18,11 @@ export async function slaFor(env: Bindings, category: string, severity: string, 
  return policy ? { days: policy.days, id: policy.id } : { days: defaultSla[severity] ?? 30, id: null }
 }
 export const event = (env: Bindings, obligation: string, kind: string, actor: Actor, at: string, body = '', observation: string | null = null) => env.DB.prepare('INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), obligation, kind, actor.id, actor.name, body, observation, at)
+const observedTransition = (env: Bindings, obligation: string, kind: 'verified' | 'retest failed', at: string, body: string, observation: string) =>
+ env.DB.prepare(`INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at)
+  SELECT ?,?,?,?,?,?,?,? WHERE changes()=1
+   AND (?='verified' OR EXISTS (SELECT 1 FROM obligations WHERE id=? AND state='open'))`)
+  .bind(crypto.randomUUID(), obligation, kind, system.id, system.name, body, observation, at, kind, obligation)
 
 // Statements that move obligations after a run's observations are appended.
 export async function remediationStatements(env: Bindings, test: TestRow, observations: Observation[], now: Date, gitRead?: PrivateGitRead) {
@@ -36,7 +41,10 @@ export async function remediationStatements(env: Bindings, test: TestRow, observ
       AND EXISTS (SELECT 1 FROM tests t JOIN resources r ON r.id=obligations.resource_id JOIN connections s ON r.source_ref='private-git:'||s.id
        WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND s.status='active')`)
       .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, o.revision, gitRead.at),
-     gitFixEvent(env, crypto.randomUUID(), ob.id, gitFixKinds.retest, system, at, proof, o.id, 'changes()=1'))
+     gitFixEvent(env, crypto.randomUUID(), ob.id, gitFixKinds.retest, system, at, proof, o.id, 'changes()=1'),
+     proof.result === 'pass'
+      ? observedTransition(env, ob.id, 'verified', at, 'Passed on a fresh private Git collector read.', o.id)
+      : observedTransition(env, ob.id, 'retest failed', at, 'The fresh private Git read still fails. ' + o.reason, o.id))
     }
     continue
    }
@@ -44,8 +52,7 @@ export async function remediationStatements(env: Bindings, test: TestRow, observ
     // Approval can arrive while this evaluation is in flight.
     statements.push(env.DB.prepare(`UPDATE obligations SET state='verified',closed_at=?,verified_observation_id=? WHERE id=? AND state<>'verified'
      AND NOT EXISTS (SELECT 1 FROM obligation_events WHERE id=(${gitFixState}) AND kind=?)`).bind(at, o.id, ob.id, gitFixKinds.approved),
-    env.DB.prepare(`INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at)
-     SELECT ?,?,'verified',?,?,?,?,? WHERE changes()=1`).bind(crypto.randomUUID(), ob.id, system.id, system.name, 'Passed on ' + label + '.', o.id, at))
+    observedTransition(env, ob.id, 'verified', at, 'Passed on ' + label + '.', o.id))
     continue
    }
   }

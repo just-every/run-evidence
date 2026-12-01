@@ -4,6 +4,7 @@ import { Marked } from 'marked'
 import gettingStarted from '../../../docs/GETTING-STARTED.md?raw'
 import mainFlows from '../../../docs/MAIN-FLOWS.md?raw'
 import programs from '../../../docs/PROGRAMS.md?raw'
+import privateCollector from '../../../docs/PRIVATE-COLLECTOR.md?raw'
 import moveIn from '../../../docs/MOVE-IN.md?raw'
 import backupRestore from '../../../docs/BACKUP-RESTORE.md?raw'
 import drataImport from '../../../docs/DRATA-IMPORT.md?raw'
@@ -24,6 +25,7 @@ export const docsSections: DocsSection[] = [
   { title: 'Use Evidence', pages: [
     { slug: 'main-flows', file: 'docs/MAIN-FLOWS.md', title: 'Controls, proof and review folders', summary: 'Write controls, keep proof with receipts, read each period honestly and share an expiring folder.', source: mainFlows },
     { slug: 'programs', file: 'docs/PROGRAMS.md', title: 'Programs, tests and remediation', summary: 'SOC 2, ISO 27001, HIPAA and PCI DSS programs, continuous tests, remediation clocks and risks.', source: programs },
+    { slug: 'private-collector', file: 'docs/PRIVATE-COLLECTOR.md', title: 'Private Git collector', summary: 'Collect local Git evidence and verify an approved branch-count fix.', source: privateCollector },
   ] },
   { title: 'Move in', pages: [
     { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from Drata', summary: 'Check a Drata evidence ZIP, review the mapping, approve admission and undo it.', source: moveIn },

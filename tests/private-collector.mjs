@@ -129,6 +129,7 @@ try {
   assert.equal(failed.obligation.state, 'open')
   assert.equal(failed.obligation.verified_observation_id, null)
   assert.deepEqual(failed.git_fix.history.filter(e => e.kind === 'git fix re-test').map(e => e.body.result), ['fail'])
+  assert.ok(failed.events.some(e => e.kind === 'retest failed' && e.observation_id))
   assert.equal(failed.git_fix.history.filter(e => e.kind === 'git fix approved').length, 1)
   assert.ok(failed.git_fix.history.some(e => e.kind === 'git fix rejected' && e.body.proposal === rejected.id))
 
@@ -143,6 +144,7 @@ try {
   assert.deepEqual(proof.map(e => e.body.result), ['fail', 'pass'])
   gitProof = proof[1].observation_id
   assert.equal(verified.obligation.verified_observation_id, gitProof)
+  assert.ok(verified.events.some(e => e.kind === 'verified' && e.observation_id === gitProof))
   assert.equal(proof[1].body.proposal, approved.id)
   assert.equal(proof[1].body.collection, (await get('/api/connections/' + issued.id)).runs[0].id)
   assert.match(await html(), /Re-test result/)

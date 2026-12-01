@@ -44,6 +44,27 @@ the test cadence plus one hour becomes unknown (2½ hours for hourly tests).
 Missing collection does not remove the repository or refresh a previous pass.
 Collection history distinguishes failure, successful recovery and missing reads.
 
+## Investigate a failed branch count
+
+Register a local test repository with a commit and two branches, then run the
+collector. In **Tests**, define a test for `private.git.repository` with the
+criterion `[{"attribute":"branches","op":"min","value":3}]` and run it. Open
+the failed result's **Remediate** link. Choose an assignee from **People** and
+select **Investigate Git drift**. This option appears when a fresh result is
+exactly one local branch below its minimum.
+
+Review the failed observation, commit, new ref and assignee. **Reject request**
+records a decision without issuing work. **Approve exact branch request**
+assigns the work and displays the local Git command for you to give to the
+assignee. They run it in the registered repository using their own Git access.
+Use the obligation's **Work** section to record the assignee's outcome.
+
+Run the same collector again after approval. A failed re-test leaves the
+obligation open. A fresh read that passes the original test revision verifies
+the branch count and closes the obligation. The investigation keeps the
+original failure, decision and re-test history together. The collector reads
+counts and cannot attest to the identity of an individual new branch.
+
 The receiving credential is stored as SHA-256 only and is never recoverable
 from lists, history or exports. Rotate to invalidate a lost token immediately;
 revoke to end collection. The token can only report its connection, never read

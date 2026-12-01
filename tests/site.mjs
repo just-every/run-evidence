@@ -41,6 +41,7 @@ try {
  const homepage=seen.get('/')
  assert.match(homepage,/<a[^>]*href="\/run"[^>]*>/,'Homepage opens the run instructions')
  assert.match(homepage,/<a[^>]*href="\/docs"[^>]*>/,'Homepage opens on-site guides')
+ assert.match(homepage, /href="\/docs\/private-collector#investigate-a-failed-branch-count"/)
  const docs=[...seen.keys()].filter(path=>path.startsWith('/docs/'))
  assert.ok(docs.length>0,'Repository guides are built')
  for(const path of docs){assert.match(seen.get(path),/<article/);assert.match(seen.get(path),/href="\/docs/)}
