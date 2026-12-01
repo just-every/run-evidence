@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "a5b4a295204d698cba0c22f78bd8884942e8e8ca0420176ea1e197cf8fd3140d",
+  "manifest": "1e56d156766165c62ff3c1f973267a0d5888e17bf3f56c05e3cacb9df73f59cb",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3112,6 +3112,7 @@
           "src/evidence/import/base/SOURCE.md",
           "src/evidence/import/bundle/check.ts",
           "src/evidence/import/bundle/classes.ts",
+          "src/evidence/import/bundle/comp-ai.ts",
           "src/evidence/import/bundle/parse.ts",
           "src/evidence/import/bundle/plan.ts",
           "src/evidence/import/bundle/records.ts",
@@ -3407,6 +3408,8 @@
           "tests/evidence.mjs",
           "tests/extended-programs-browser.mjs",
           "tests/failure-notices.mjs",
+          "tests/fixtures/comp-ai/atelier-nord-export.zip",
+          "tests/fixtures/comp-ai/pdf-only.mjs",
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",
@@ -3432,6 +3435,8 @@
           "tests/helpers/collection-schedule-browser.mjs",
           "tests/helpers/collection-schedule-journey.mjs",
           "tests/helpers/collector-browser.mjs",
+          "tests/helpers/comp-ai-browser.mjs",
+          "tests/helpers/comp-ai-journey.mjs",
           "tests/helpers/control-browser.mjs",
           "tests/helpers/control-journey.mjs",
           "tests/helpers/credential-browser.mjs",
@@ -3658,7 +3663,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "50d89ff91eac06e0702c93f4886f92e116ed4a1c1e76f449891df68a464a8a05",
+      "sha256": "b9bd70df74e9aa7c37546982a9728b4418e08feae9d9516909e2610c5d4bdd8a",
       "executable": false
     },
     "docs/OPERATIONS.md": {
@@ -3702,7 +3707,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "a5b4a295204d698cba0c22f78bd8884942e8e8ca0420176ea1e197cf8fd3140d",
+      "sha256": "1e56d156766165c62ff3c1f973267a0d5888e17bf3f56c05e3cacb9df73f59cb",
       "executable": false
     },
     "LICENSE": {
@@ -6078,11 +6083,15 @@
       "executable": false
     },
     "src/evidence/import/bundle/classes.ts": {
-      "sha256": "91ad273dfbd2bfdac3894d393d45707d22ae356abab7dd4a6cf6d6e5e6e379a7",
+      "sha256": "d19d3bae1a72192044ba44f797e69b8b428e764c250b3e41ece1005744e701aa",
+      "executable": false
+    },
+    "src/evidence/import/bundle/comp-ai.ts": {
+      "sha256": "09c67f9d1cf7cd1496ebdd792ef9e685f34f345a0fc71f0b338195cbbaf21c54",
       "executable": false
     },
     "src/evidence/import/bundle/parse.ts": {
-      "sha256": "71766c64ccf7dddd2de12e05198a696ac84c20b3cbcfb3e886863dbdbbb6ef8c",
+      "sha256": "cb3b5540b25b2e31d304743bc1cab5006e3e86dc2d20b36fbbd6807c77d34a9d",
       "executable": false
     },
     "src/evidence/import/bundle/plan.ts": {
@@ -6110,7 +6119,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/view.ts": {
-      "sha256": "a424af1d093c84aba3fc9d03896e073639c5bb4b8634ab8befe1c5af99da2d56",
+      "sha256": "0a5e3d4b780ea79894fad9c593c1255fb2151321089cb309b147758987396574",
       "executable": false
     },
     "src/evidence/import/context.ts": {
@@ -6122,7 +6131,7 @@
       "executable": false
     },
     "src/evidence/import/http.ts": {
-      "sha256": "87d55bd683e6a95d404869ec7c52c8fda606bab455d6c02aa864c63a3b762248",
+      "sha256": "8d8028a5fd4f608f363a96794baa5be97aa6d8acf1254dd3cc439da7fe1a4913",
       "executable": false
     },
     "src/evidence/import/manifest.ts": {
@@ -6138,7 +6147,7 @@
       "executable": false
     },
     "src/evidence/import/storage.ts": {
-      "sha256": "3fc0097e1b31ace34f8e2dd90cd7ab9fe134a6e58001d97e7036508355127f4d",
+      "sha256": "ec191b4279bedb614d868baf32749a4147a60342f18dd2011ee2ba3a94ab3268",
       "executable": false
     },
     "src/evidence/import/targets.ts": {
@@ -6150,11 +6159,11 @@
       "executable": false
     },
     "src/evidence/import/view.ts": {
-      "sha256": "9b7f35ded024fbc53ad560dc62da03eecb16c911a26fcf453ed98fd7b50f0d6e",
+      "sha256": "96ead199021a55b1f688f1c7c35505ab764d424728f8aad94b27b6445ed42fd4",
       "executable": false
     },
     "src/evidence/import/zip.ts": {
-      "sha256": "5baf3bf4179249d8e78addeff87d00307051db03a70d12fea59cd75c8e167d01",
+      "sha256": "4b37254af7a6a48b8a3a2e29ade266bab5a167f71432d5f1f65d95c44950f3a8",
       "executable": false
     },
     "src/evidence/inventory/compatibility.ts": {
@@ -8097,6 +8106,14 @@
       "sha256": "e289e9fbdd74cc586327016495f4b7541ac19a4102bee219de372f6bb22e82ea",
       "executable": false
     },
+    "tests/fixtures/comp-ai/atelier-nord-export.zip": {
+      "sha256": "f5f97f3097d9e8cbcd1fa5dee6a92638fa93fec25af5765e2c0cfdd6b5aaa5b2",
+      "executable": false
+    },
+    "tests/fixtures/comp-ai/pdf-only.mjs": {
+      "sha256": "f02d1ca2438169ba70146509f4938539bccf61a5bf8b1b87582477f5742df251",
+      "executable": false
+    },
     "tests/fixtures/drata/evidence_manifest.html": {
       "sha256": "048720e613e4104267b5d275581efbfe61037a17efe2c4808083e35df0b92639",
       "executable": false
@@ -8195,6 +8212,14 @@
     },
     "tests/helpers/collector-browser.mjs": {
       "sha256": "c7d857c1dceb30f1962521a7f36833ca10651f5cbe4e8bed9f8b9f6a41eb3473",
+      "executable": false
+    },
+    "tests/helpers/comp-ai-browser.mjs": {
+      "sha256": "55155ab28cf82d940276becf2c4ed19e19eb5beb86cbc6b5f1db6e4c0ed8b73e",
+      "executable": false
+    },
+    "tests/helpers/comp-ai-journey.mjs": {
+      "sha256": "1cea1ffdf4987714d7f267d87e300ebd5e026827862ab09e9fab8ada9381711e",
       "executable": false
     },
     "tests/helpers/control-browser.mjs": {
@@ -8298,7 +8323,7 @@
       "executable": false
     },
     "tests/helpers/move-in-browser.mjs": {
-      "sha256": "95ce112b6d59b1b0af0548a568846d730a361e44df74d4ab3543e9c0adbfb1ad",
+      "sha256": "27f97bcd3c2ff2b06cdbf9201997ad826ea81b547fdfae8e2d74dfafe8620eb9",
       "executable": false
     },
     "tests/helpers/native-fields-fixture.mjs": {
@@ -8482,7 +8507,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "059bf0f3ac41a21c5ba48ab15f5acccd1dd665667cbe1e5ec2bc804df5f7938c",
+      "sha256": "1cc725c623d8b0a61c3eb901fd54eb76cc1aa3261d3dd5b0164fc01f5f33e4a7",
       "executable": false
     },
     "tests/inventory-browser.mjs": {

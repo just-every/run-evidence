@@ -22,4 +22,4 @@ export interface SourceRow {
  file?: { path: string; size: number; sha256: string; name: string }
 }
 export interface AbsentField { class: ClassId; what: string; route: string }
-export type Provider = 'Vanta' | 'Secureframe' | 'Drata'
+export type Provider = 'Vanta' | 'Secureframe' | 'Drata' | 'Comp AI'

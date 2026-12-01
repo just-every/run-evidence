@@ -1,4 +1,4 @@
-# Move in from Vanta, Drata or Secureframe
+# Move in to Evidence
 
 Evidence reads each incumbent separately and makes no provider calls. The import tests use synthetic fixtures based on the published formats. Live tenant exports remain unverified. Keep credentials out of the source files and reconnect each source from **Connections** to start fresh observations.
 
@@ -55,3 +55,9 @@ Open **Import history**, then the import's **Durable import journal** to inspect
 **Undo imported additions** removes active links admitted by that import. It preserves the original ZIP, manifest, immutable receipts, files, actors, provenance and approvals. It does not delete later native uploads, control edits or decisions. Repeated Undo or Continue actions resume the recorded reversal direction.
 
 For exact parser limits and technical custody behavior, read [Drata evidence move-in](DRATA-IMPORT.md). Include import custody in your [Evidence archive](BACKUP-RESTORE.md).
+
+## Comp AI
+
+In the Comp AI auditor view, choose **Export All Evidence** and enable **Include raw JSON files** if you want structured automation runs. In Evidence, open **Move in → Comp AI**, upload the downloaded ZIP, and check the counts and any refused rows. Choose **Save review for approval**, then **Approve and import**. Check **Import history** to view or export the admitted records and download the original ZIP. [Comp AI export dialog](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/app/src/app/%28app%29/%5BorgId%5D/auditor/%28overview%29/components/ExportEvidenceButton.tsx)
+
+Evidence reads the organization’s `manifest.json`, task summaries, attachments, automation reports and available run JSON. It keeps dates and source IDs and labels the records as imported history. The preview lists missing-file notices, failed task IDs, invalid or duplicate runs, and unrecognized files. The original manifest keeps any failure reasons. Structured run records omit evaluation reasons, logs, output, errors and detailed results. Those fields are in the original ZIP and in the complete automation JSON files downloadable from **Original exhibits** after approval. Uploading the same ZIP again opens the existing review. **Undo imported additions** unlinks the records and preserves the ZIP. Evidence accepts up to 20 MiB compressed, 25 MiB expanded, 10 MiB per file, 3,000 ZIP entries and 20,000 records. Compatibility was tested with invented exports matching Comp AI’s published exporter. [ZIP layout](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/api/src/trigger/evidence-export/export-organization-evidence.ts) [Run JSON shape](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/api/src/tasks/evidence-export/evidence-json-builder.ts)
