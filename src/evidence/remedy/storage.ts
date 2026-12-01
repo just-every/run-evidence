@@ -12,9 +12,18 @@ export const defaultSla: Record<string, number> = { critical: 15, high: 30, medi
 export const DAY = 86400000
 export interface Obligation { id: string; test_id: string; resource_id: string; severity: string; category: string; state: 'open' | 'awaiting verification' | 'verified' | 'risk accepted'; clock_started_at: string; sla_days: number; sla_policy_id: string | null; opened_observation_id: string; owner_person_id: string | null; next_action: string; target_date: string | null; accepted_until: string | null; accepted_by: string | null; closed_at: string | null; verified_observation_id: string | null; cycles: number }
 const system = { id: 'system', name: 'Evidence' }
+const policyAt = (category: string, severity: string, at: string) =>
+ `SELECT id FROM sla_policies WHERE category=${category} AND severity=${severity} AND effective_at<=${at} ORDER BY effective_at DESC,rowid DESC LIMIT 1`
 export async function slaFor(env: Bindings, category: string, severity: string, at: Date) {
- const policy = await env.DB.prepare('SELECT id,days FROM sla_policies WHERE category=? AND severity=? AND effective_at<=? ORDER BY effective_at DESC,rowid DESC LIMIT 1').bind(category, severity, at.toISOString()).first<{ id: string; days: number }>()
+ const policy = await env.DB.prepare(`SELECT id,days FROM sla_policies WHERE id=(${policyAt('?', '?', '?')})`).bind(category, severity, at.toISOString()).first<{ id: string; days: number }>()
  return policy ? { days: policy.days, id: policy.id } : { days: defaultSla[severity] ?? 30, id: null }
+}
+export async function slaForCreatedItems(env: Bindings, category: string, items: { id: string; severity: string; created_at: string }[]) {
+ const { results } = await env.DB.prepare(`SELECT json_extract(item.value,'$.id') AS item_id, json_extract(item.value,'$.severity') AS severity, p.id,p.days
+  FROM json_each(?) item LEFT JOIN sla_policies p ON p.id=(${policyAt('?', "json_extract(item.value,'$.severity')", "json_extract(item.value,'$.created_at')")})`)
+  .bind(JSON.stringify(items.map(({ id, severity, created_at }) => ({ id, severity, created_at }))), category)
+  .all<{ item_id: string; severity: string; id: string | null; days: number | null }>()
+ return new Map(results.map(row => [row.item_id, { id: row.id, days: row.days ?? defaultSla[row.severity] ?? 30 }]))
 }
 export const event = (env: Bindings, obligation: string, kind: string, actor: Actor, at: string, body = '', observation: string | null = null) => env.DB.prepare('INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), obligation, kind, actor.id, actor.name, body, observation, at)
 

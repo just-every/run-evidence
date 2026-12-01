@@ -7,10 +7,38 @@ import { connectDestination, destinations, requireDestination, requireTicket, re
 import { createTicket, resolveConflict, syncTicket } from './sync'
 import { trackerPage, trackersPage } from './view'
 import { createForTest, saveSettings } from './granularity'
+import { connectIssueSource, disconnectIssueSource, issueChoices, issueSources, requireIssueSource, safeSource, securityIssues, syncSecurityIssues } from './security-issues'
+import { issueSourcesPage, securityIssuesPage } from './security-issues-view'
+import { Refusal } from '../upload'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 export function workHandler(clock: () => Date) {
  const routes: Route[] = [
+  { method: 'GET', pattern: both('/security-issues'), run: async c => {
+   const sources = await issueSources(c.env)
+   return c.isApi ? json({ sources }) : issueSourcesPage(sources, c.actor.name)
+  } },
+  { method: 'POST', pattern: both('/security-issues'), errorReturn: '/app/security-issues', run: async c => {
+   const source = await connectIssueSource(c.env, c.actor, await readInput(c.request), c.now)
+   return done(c, '/app/security-issues/' + source.id, source, 201)
+  } },
+  { method: 'GET', pattern: both(`/security-issues/${id}`), run: async (c, m) => {
+   const source = await requireIssueSource(c.env, m[1])
+   const issues = await securityIssues(c.env, source, c.now)
+   let choices = null, read_error = null
+   try { choices = await issueChoices(c.env, source) }
+   catch (error) { if (!(error instanceof Refusal)) throw error; read_error = error.message }
+   return c.isApi ? json({ source: safeSource(source), issues, choices, read_error }) : securityIssuesPage(safeSource(source), issues, choices, read_error, c.actor.name)
+  } },
+  { method: 'POST', pattern: both(`/security-issues/${id}/read`), run: async (c, m) => {
+   const source = await requireIssueSource(c.env, m[1])
+   return done(c, '/app/security-issues/' + source.id, await syncSecurityIssues(c.env, c.actor, source, await readInput(c.request), c.now))
+  } },
+  { method: 'POST', pattern: both(`/security-issues/${id}/disconnect`), run: async (c, m) => {
+   const source = await requireIssueSource(c.env, m[1])
+   await disconnectIssueSource(c.env, c.actor, source, c.now)
+   return done(c, '/app/security-issues/' + source.id, { disconnected: true })
+  } },
   { method: 'GET', pattern: both('/trackers'), run: async c => { const rows = await destinations(c.env), defaults = await c.env.DB.prepare('SELECT destination_id,granularity,auto_create,follow_up FROM ticket_defaults WHERE singleton=1').first<{ destination_id: string | null; granularity: string; auto_create: number; follow_up: string }>(); return c.isApi ? json({ destinations: rows.map(safeDestination), defaults }) : trackersPage(rows, null, c.actor.name, defaults) } },
   { method: 'POST', pattern: both('/trackers'), run: async c => {
    const created = await connectDestination(c.env, c.actor, await readInput(c.request), c.now)
