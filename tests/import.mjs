@@ -1,10 +1,10 @@
 process.env.RER_SERVER_JOURNEY='1'
 import assert from 'node:assert/strict'
+import { migrateCompAI, migrateCompAIPdfOnly } from './helpers/comp-ai-journey.mjs'
 import { readFile } from 'node:fs/promises'
 import { runtime } from './helpers/runtime.mjs'
 import { fixture,zip,digest } from './fixtures/drata/fixture.mjs'
 import { migrateVanta,migrateSecureframe } from './helpers/migrate-journey.mjs'
-import { migrateCompAI, migrateCompAIPdfOnly } from './helpers/comp-ai-journey.mjs'
 let app,target,passed=0
 const scenario=async(name,fn)=>{await fn();passed++;console.log('PASS '+name)}
 const post=(app,path,body)=>app.fetch(path,{method:'POST',headers:{origin:app.origin,'content-type':'application/json'},body:JSON.stringify(body)})
@@ -133,9 +133,9 @@ try{
   const exported=await(await app.fetch('/api/import/'+sid+'/export')).json();assert.deepEqual(exported.reconciliation,view.reconciliation)
   assert.match(await(await app.fetch('/app/import/'+sid)).text(),/Reconciliation by record class/)
  })
+ await scenario('Comp AI: the auditor ZIP previews, admits, restores and unlinks supplied history with original bytes, repeat uploads and installation isolation',migrateCompAI)
+ await scenario('Comp AI: a PDF-only ZIP admits the filenames Comp AI emits and reports unknown files and absent raw JSON',migrateCompAIPdfOnly)
  await scenario('MIGRATE-001 / Vanta: an API-pages export is previewed, identities are resolved by the owner, every record class reconciles as source, admitted, unsupported and refused, exhibits keep bytes and digest, imported history stays distinct from a reconnected source, and export, restore and undo keep the additions',migrateVanta)
  await scenario('MIGRATE-001 / Secureframe: its API-pages export reconciles the same ten classes, names what Secureframe does not export, and undoes without deleting custody',migrateSecureframe)
- await scenario('Comp AI: the auditor ZIP previews, admits and unlinks supplied history with original bytes, repeat uploads and installation isolation',migrateCompAI)
- await scenario('Comp AI: a PDF-only ZIP admits the filenames Comp AI emits and reports unknown files and absent raw JSON',migrateCompAIPdfOnly)
  console.log(`${passed} import scenarios passed`)
 }finally{await app?.close();await target?.close()}

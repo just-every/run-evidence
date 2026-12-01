@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "9abd73382a384e45b4a39e26f19c405734f1bae44932dbcfbea754ae7408b7be",
+  "manifest": "f3578f9c9fd9bf3e2e18b090c60a2ac233e8c1ec733a7641910b8be11daf180f",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3456,6 +3456,7 @@
           "tests/helpers/collection-schedule-browser.mjs",
           "tests/helpers/collection-schedule-journey.mjs",
           "tests/helpers/collector-browser.mjs",
+          "tests/helpers/comp-ai-browser.mjs",
           "tests/helpers/comp-ai-journey.mjs",
           "tests/helpers/control-browser.mjs",
           "tests/helpers/control-journey.mjs",
@@ -3726,7 +3727,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "9abd73382a384e45b4a39e26f19c405734f1bae44932dbcfbea754ae7408b7be",
+      "sha256": "f3578f9c9fd9bf3e2e18b090c60a2ac233e8c1ec733a7641910b8be11daf180f",
       "executable": false
     },
     "LICENSE": {
@@ -6106,7 +6107,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/comp-ai.ts": {
-      "sha256": "78b3fbde830d91cab190f9958a2fa0e313782ba2d9f322e8b255d49e9ab23ce6",
+      "sha256": "09c67f9d1cf7cd1496ebdd792ef9e685f34f345a0fc71f0b338195cbbaf21c54",
       "executable": false
     },
     "src/evidence/import/bundle/parse.ts": {
@@ -8126,7 +8127,7 @@
       "executable": false
     },
     "tests/fixtures/comp-ai/pdf-only.mjs": {
-      "sha256": "ed359406605388d0637ecbe698f0b8ac1b10b25eb769f80d49ab3923bc6e2497",
+      "sha256": "f02d1ca2438169ba70146509f4938539bccf61a5bf8b1b87582477f5742df251",
       "executable": false
     },
     "tests/fixtures/drata/evidence_manifest.html": {
@@ -8229,8 +8230,12 @@
       "sha256": "c7d857c1dceb30f1962521a7f36833ca10651f5cbe4e8bed9f8b9f6a41eb3473",
       "executable": false
     },
+    "tests/helpers/comp-ai-browser.mjs": {
+      "sha256": "55155ab28cf82d940276becf2c4ed19e19eb5beb86cbc6b5f1db6e4c0ed8b73e",
+      "executable": false
+    },
     "tests/helpers/comp-ai-journey.mjs": {
-      "sha256": "0afb0a65eaaa02b078e6192557785cddf810fb8c39f616484bfb938078d0f46f",
+      "sha256": "1cea1ffdf4987714d7f267d87e300ebd5e026827862ab09e9fab8ada9381711e",
       "executable": false
     },
     "tests/helpers/control-browser.mjs": {
@@ -8334,7 +8339,7 @@
       "executable": false
     },
     "tests/helpers/move-in-browser.mjs": {
-      "sha256": "9e27b6d75519a6304ed489e1e7c7b4c1ab560f08c30a2fcdbae5740078673246",
+      "sha256": "3bd0cc363596d01db84719eaf3049433698b1f2627ee0b378c6b4bc18f993d01",
       "executable": false
     },
     "tests/helpers/native-fields-fixture.mjs": {
@@ -8514,7 +8519,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "3881859e5ce230b37ff8dd338aa105f174a9e2b0dce77f47b1fab137047c2658",
+      "sha256": "a107865a352543306be11ed8d97501e654cf561ba0bf71147fd9e10bc8f8473e",
       "executable": false
     },
     "tests/inventory-browser.mjs": {

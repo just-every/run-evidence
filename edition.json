@@ -3444,6 +3444,7 @@
           "tests/helpers/collection-schedule-browser.mjs",
           "tests/helpers/collection-schedule-journey.mjs",
           "tests/helpers/collector-browser.mjs",
+          "tests/helpers/comp-ai-browser.mjs",
           "tests/helpers/comp-ai-journey.mjs",
           "tests/helpers/control-browser.mjs",
           "tests/helpers/control-journey.mjs",

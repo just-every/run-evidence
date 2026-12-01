@@ -24,7 +24,7 @@ const source = async (app, id) => {
 export async function migrateCompAI() {
  const fixture = await readFile(new URL('../fixtures/comp-ai/atelier-nord-export.zip', import.meta.url))
  const alpha = await runtime()
- let beta
+ let beta, restored
  try {
   const alphaCookie = await alpha.signin()
   assert.match(await (await alpha.fetch('/app/import')).text(), /action="\/app\/import\/comp-ai"/)
@@ -123,6 +123,21 @@ export async function migrateCompAI() {
   assert.equal((await betaCommit.json()).job.state, 'completed')
   assert.deepEqual(await records(alpha), admitted)
 
+  const archive = await alpha.fetch('/api/archive/export')
+  assert.equal(archive.status, 200)
+  const backup = await archive.arrayBuffer()
+  restored = await runtime()
+  await restored.signin()
+  const recovery = await restored.fetch('/api/archive/restore', {
+   method: 'POST', body: backup,
+   headers: { origin: restored.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' },
+  })
+  assert.equal(recovery.status, 200)
+  assert.deepEqual(await records(restored), admitted)
+  const retained = await (await restored.mf.getR2Bucket('EXHIBITS')).get(review.object_key)
+  assert.deepEqual(Buffer.from(await retained.arrayBuffer()), fixture)
+  assert.equal((await post(restored, at(review.id) + '/resume', {})).status, 403)
+
   const undone = await post(alpha, at(review.id) + '/undo', { approve: 'undo' })
   assert.equal(undone.status, 200)
   assert.equal((await undone.json()).job.state, 'undone')
@@ -133,6 +148,7 @@ export async function migrateCompAI() {
   assert.equal((await records(beta)).length, admitted.length)
   assert.deepEqual(await source(beta, betaId), fixture)
  } finally {
+  await restored?.close()
   await beta?.close()
   await alpha.close()
  }
@@ -160,6 +176,11 @@ export async function migrateCompAIPdfOnly() {
   assert.equal(await (await app.fetch(at(review.id) + '/exhibit/' + attachment.id)).text(), 'Signed review')
   const empty = admitted.find(row => row.file?.name === 'empty.txt')
   assert.equal((await app.fetch(at(review.id) + '/exhibit/' + empty.id)).status, 200)
+  const incomplete = await upload(app, path, compAIPdfOnly({ unpairedJson: true }))
+  assert.equal(incomplete.status, 201)
+  const { warnings } = (await incomplete.json()).summary
+  assert.ok(warnings.some(warning => /no matching raw JSON file/.test(warning)))
+  assert.ok(warnings.some(warning => /no matching automation report/.test(warning)))
  } finally {
   await app.close()
  }

@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdir, readFile, writeFile, unlink } from 'node:fs/promises'
+import { mkdir, writeFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fixture } from '../fixtures/drata/fixture.mjs'
 import { vantaZip } from '../fixtures/vanta/bundle.mjs'
 import { secureframeZip } from '../fixtures/secureframe/bundle.mjs'
-import { compAIPdfOnly } from '../fixtures/comp-ai/pdf-only.mjs'
+import { compAIBrowserJourney } from './comp-ai-browser.mjs'
 
 // Runs after the ordinary owner proof journey in the same disposable checkout.
 export async function moveInAndPrepare(page, origin, width, capture, scratch, now = () => new Date()) {
@@ -61,26 +61,7 @@ export async function moveInAndPrepare(page, origin, width, capture, scratch, no
   await capture(page,`${width}-${key}-undone`)
  }
 
- const compAI = width === 390 ? compAIPdfOnly() : await readFile(new URL('../fixtures/comp-ai/atelier-nord-export.zip', import.meta.url))
- await page.goto(origin+'/app/import')
- await page.getByLabel('Auditor evidence ZIP', { exact: true }).setInputFiles({ name: 'comp-ai.zip', mimeType: 'application/zip', buffer: compAI })
- await page.getByRole('button', { name: 'Check Comp AI ZIP and review', exact: true }).click()
- await page.getByRole('heading', { name: 'Review Comp AI move-in', exact: true }).waitFor()
- assert.match(await page.locator('main').innerText(), width === 390 ? /unexpected\.txt/ : /Structured run records omit/)
- await capture(page, `${width}-comp-ai-reconciliation`)
- await page.getByRole('button', { name: 'Save review for approval', exact: true }).click()
- await page.getByRole('checkbox', { name: /I reviewed the reconciliation/ }).check()
- await page.getByRole('button', { name: 'Approve and import', exact: true }).click()
- await page.getByRole('heading', { name: 'Durable import journal' }).waitFor()
- assert.match(await page.locator('main').innerText(), /completed/)
- await page.locator('.import-reconciliation').getByRole('link', { name: 'Original exhibits' }).click()
- const compRecords = page.locator('.import-records')
- await compRecords.waitFor()
- assert.match(await compRecords.innerText(), width === 390 ? /100%/ : /automation raw JSON/)
- await capture(page, `${width}-comp-ai-records`)
- await page.getByRole('checkbox', { name: /Unlink this import/ }).check()
- await page.getByRole('button', { name: 'Undo imported additions', exact: true }).click()
- assert.match(await page.locator('main').innerText(), /undone/)
+ await compAIBrowserJourney(page, origin, width, capture)
 
  await page.goto(origin+'/app/agent')
  await page.getByLabel('Agent label').fill('Audit preparation assistant')

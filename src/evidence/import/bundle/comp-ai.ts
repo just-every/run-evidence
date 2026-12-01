@@ -126,10 +126,11 @@ function retainUnsupportedFile(rows: Rows, path: string, name: string, reason: s
  rows.add(exhibits, 'unrecognized file', path, path, {}, 'unsupported', reason, rows.bytes(path, name))
 }
 
-function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[]) {
+function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[], includesJson: boolean) {
  const summary = folder + '/00-summary.pdf'
  addExhibit(rows, task, summary, '00-summary.pdf', 'task summary PDF')
- let attachments = 0, pdfs = 0, jsonFiles = 0
+ let attachments = 0
+ const reports = new Set<string>(), raw = new Set<string>()
  for (const { path, relative } of files) {
   if (relative === '00-summary.pdf') continue
   if (relative.startsWith('01-attachments/')) {
@@ -150,17 +151,22 @@ function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[]
    continue
   }
   if (relative.endsWith('.pdf')) {
-   pdfs++
+   reports.add(relative.slice(0, -4))
    addExhibit(rows, task, path, relative, 'automation report PDF')
   } else {
-   jsonFiles++
+   raw.add(relative.slice(0, -5))
    addRuns(rows, task, path, relative)
   }
  }
- if (attachments !== task.attachments || pdfs !== task.automations || (jsonFiles > 0 && jsonFiles !== task.automations)) {
-  rows.warnings.push('Task ' + task.id + ': found ' + attachments + ' attachment entries, ' + pdfs + ' automation reports and ' + jsonFiles + ' raw JSON files. The manifest lists ' + task.attachments + ' attachments and ' + task.automations + ' automations.')
+ if (attachments !== task.attachments || reports.size !== task.automations || (includesJson && raw.size !== task.automations)) {
+  rows.warnings.push('Task ' + task.id + ': found ' + attachments + ' attachment entries, ' + reports.size + ' automation reports and ' + raw.size + ' raw JSON files. The manifest lists ' + task.attachments + ' attachments and ' + task.automations + ' automations.')
  }
- return jsonFiles
+ if (includesJson && [...reports].some(report => !raw.has(report))) {
+  rows.warnings.push('At least one automation report for task ' + task.id + ' has no matching raw JSON file.')
+ }
+ if ([...raw].some(file => !reports.has(file))) {
+  rows.warnings.push('At least one raw JSON file for task ' + task.id + ' has no matching automation report.')
+ }
 }
 
 export function parseCompAI(files: Map<string, Uint8Array>) {
@@ -175,8 +181,9 @@ export function parseCompAI(files: Map<string, Uint8Array>) {
   entries.push({ path: file, relative: parts.join('/') })
   folders.set(key, entries)
  }
+ const includesJson = [...folders.values()].some(entries => entries.some(({ relative }) => relative.endsWith('.json') && automationFile.test(relative)))
  const admittedFolders = new Set<string>()
- let jsonFiles = 0, expectedAttachments = 0
+ let expectedAttachments = 0
  for (const [index, entry] of manifest.tasks.entries()) {
   const pointer = path + '#/tasks/' + index
   const invalid = problem(entry, taskSpec)
@@ -196,7 +203,7 @@ export function parseCompAI(files: Map<string, Uint8Array>) {
    title: task.title, organization_id: manifest.organizationId, organization: manifest.organization,
    automation_count: task.automations, attachment_count: task.attachments,
   })
-  jsonFiles += addTaskFiles(rows, task, folder, folders.get(folder) ?? [])
+  addTaskFiles(rows, task, folder, folders.get(folder) ?? [], includesJson)
  }
  for (const [index, entry] of manifest.failedTasks.entries()) {
   const pointer = path + '#/failedTasks/' + index
@@ -210,10 +217,10 @@ export function parseCompAI(files: Map<string, Uint8Array>) {
   if (admittedFolders.has(folder)) continue
   for (const { path } of entries) retainUnsupportedFile(rows, path, path.split('/').at(-1)!, 'This file has no task in the Comp AI manifest and remains in the original ZIP.')
  }
- if (jsonFiles) rows.warnings.push('The original ZIP keeps full automation JSON. Admitted JSON is also downloadable under Original exhibits. Structured run records omit evaluationReason, logs, output, error and results.')
+ if (includesJson) rows.warnings.push('The original ZIP keeps full automation JSON. Admitted JSON is also downloadable under Original exhibits. Structured run records omit evaluationReason, logs, output, error and results.')
  if (rows.rows.length > MAX_RECORDS) throw new Refusal('At most 20,000 records per Comp AI ZIP.')
  for (const cls of classes) {
-  if (cls.id === history && jsonFiles === 0) {
+  if (cls.id === history && !includesJson) {
    rows.absent.push({ class: cls.id, what: 'Structured automation runs need the raw JSON export option', route: 'Enable Include raw JSON files in Comp AI and export again.' })
   } else if (cls.id !== history && cls.id !== exhibits) {
    rows.absent.push({ class: cls.id, what: 'Outside the scope of the Comp AI audit evidence ZIP', route: 'Use the manual route below.' })
