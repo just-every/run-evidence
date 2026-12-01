@@ -16,20 +16,20 @@ export function answerQuestion(question: string, sources: Awaited<ReturnType<typ
  const citations: Citation[] = []
  if (terms.length) for (const source of sources) {
   if (!source.published_at) continue
-  const titleWords = words(source.title)
-  // Require all terms in the title and one sentence. Quote its whole paragraph
-  // so that nearby qualifications stay with the excerpt.
+  // Match the quoted text itself. Keep the surrounding paragraph with the
+  // matching sentence so that nearby qualifications stay with the excerpt.
   const excerpt = source.body.split(/\r?\n\s*\r?\n/).map(paragraph => paragraph.trim()).find(paragraph => {
-   if (!paragraph || paragraph.length > 1000) return false
+   if (!paragraph) return false
    for (const { segment } of sentences.segment(paragraph)) {
-    const matches = new Set([...titleWords, ...words(segment)])
+    const matches = new Set(words(segment))
     if (terms.every(term => matches.has(term))) return true
    }
    return false
   })
   if (!excerpt) continue
   const { id, title, published_at } = source
-  citations.push({ id, title, published_at, excerpt, href: `${page}#statement-${id}` })
+  const sourcePage = source.visibility === 'public' ? '/trust' : page
+  citations.push({ id, title, published_at, excerpt, href: `${sourcePage}#statement-${id}` })
   if (citations.length === 3) break
  }
  if (citations.length) return { status: 'answered' as const, citations }

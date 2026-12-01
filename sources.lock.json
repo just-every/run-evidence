@@ -6795,7 +6795,7 @@
       "executable": false
     },
     "src/evidence/trust/grants.ts": {
-      "sha256": "4a633232444241ade2dc6b8d122bf973b44cc454853a8e6eb81772e4ec8d9bff",
+      "sha256": "0f839b5d4384443f6351b7e9dffb3629fad7b80ee847f32823037456c83e7978",
       "executable": false
     },
     "src/evidence/trust/http.ts": {
@@ -6819,7 +6819,7 @@
       "executable": false
     },
     "src/evidence/trust/public-http.ts": {
-      "sha256": "988aef602ca1b4c145c01377f6cabe4aa62b8239a202b7b94640e06718b6b523",
+      "sha256": "1bd0626affdabe1ce2669a46b70a31debbf4bb2652bad441e51fcc473ca78aba",
       "executable": false
     },
     "src/evidence/trust/public-view.ts": {
@@ -6827,7 +6827,7 @@
       "executable": false
     },
     "src/evidence/trust/questions.ts": {
-      "sha256": "fe16b2e74d79c7e80c380f11de650037d771eaa1c44490a94cbcf07f719ffe2a",
+      "sha256": "d410a3c91799c931d3e134d1d2ae3130a60c4ae2699bd6f67f2b593fbb53c587",
       "executable": false
     },
     "src/evidence/trust/subscribers.ts": {
@@ -8239,7 +8239,7 @@
       "executable": false
     },
     "tests/helpers/engagement-browser.mjs": {
-      "sha256": "fe91d820c687f8e9451d13b6a4aac9eda030a0a6048df6f45d97838b63614261",
+      "sha256": "eeac9bdc0ae6c82fad253870739c709f91f692b883c769fe6dca219d745a8f93",
       "executable": false
     },
     "tests/helpers/engagement-journey.mjs": {
@@ -8475,7 +8475,7 @@
       "executable": false
     },
     "tests/helpers/trust-journey.mjs": {
-      "sha256": "fc30c9008f90619872769f90e5d694434f6fe67ecf24f0e6843eef983c350f1d",
+      "sha256": "3a5a6216818a3d18d84952541c06958a39ea1e2a6553d78f5e83ae551f96b614",
       "executable": false
     },
     "tests/helpers/vendor-journey.mjs": {
@@ -8647,7 +8647,7 @@
       "executable": false
     },
     "tests/trust.mjs": {
-      "sha256": "856d0bc83b0f0a30112441cec80608bbb5cbf68937a18062fd65f40a22df69c0",
+      "sha256": "5fab826a1f0fc6295f9f82246c7b8e8b287a38a70113f47c8d2fcd34d0455fb9",
       "executable": false
     },
     "tests/vendor-browser.mjs": {

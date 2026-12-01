@@ -200,7 +200,7 @@ export async function trustJourney(app,{browserProof}={}) {
  assert.equal((await app.fetch('/api/trust',{headers:{cookie:'',authorization:'Bearer '+customer.url.split('/').at(-1)}})).status,403,'customer capability never opens owner doors')
  if(browserProof){
   await browserProof(app,{cookie:'',stage:'customer',screens:[['customer-feed',customerPath,'Customer assurance detail']],followLink:false,customerSubmission:true})
-  await browserProof(app,{cookie:'',stage:'customer-read-only',screens:[['customer-feed',readOnlyPath,'Customer assurance detail']],followLink:false})
+  await browserProof(app,{cookie:'',stage:'customer-read-only',screens:[['customer-feed',readOnlyPath,'Customer assurance detail']],followLink:false,trustQuestion:{question:'What does your customer-only assurance statement say?',source:restricted,excerpt:restricted.body}})
   await browserProof(app,{cookie:ownerCookie,stage:'grant',screens:[['overview','/app/trust','Named record permissions'],['submissions','/app/trust/updates/'+restricted.id,'Customer submissions']],followLink:false,issueGrant:{id:restricted.id,expires:'2026-12-31'}})
  }
  await app.clock('2026-10-30T12:00:03.000Z')
