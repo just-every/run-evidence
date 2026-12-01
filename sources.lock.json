@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "779904b738050e1e9f01ee52fca660a86c2b50c432502e9121ecef426d9ea811",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -14,7 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +482,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +904,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2677,9 +2671,37 @@
         ]
       },
       "baseline": {
-        "key": "0e2a20bf23ff6f2c24b49e2943cf2aacfa3d433eafc60e1db56f25ba096d013d",
-        "digest": "b04a2e44b3ab04a88db6ce8de14bfcef6685e770d189a90a0867f1e7e4c16b85",
-        "sha256": "6eafac8ae272e48bea63ddc1fc7f5efd89cb02b6ee203dcbf9cc5e05c079e2b7"
+        "key": "4b077f92ef57d3b525f2512b312103ca380e583ce9e6184e557b9fd27600d9a9",
+        "digest": "49591f05e4f17576ecd9626a07c939ec8f443bf0e30da622ae486c522915c2d9",
+        "sha256": "5da1ebe163e72dc2d8f26ee87ce7121050237136917cc3cc28e821594717e167"
+      }
+    },
+    {
+      "id": "runeditrun/base-history-fc087ac",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      },
+      "baseline": {
+        "key": "837637ef1d719127a7ef08cc3efe00a1f94a34594c4fb71362c234f146195d7a",
+        "digest": "cbf65a0bbb7c4caf94aab6bb3cc4119ae0316de8d8d9ededf1266ba482598d93",
+        "sha256": "f96a085804d4d955019b81a213732cf53e13e4456866eb87e9e257bcfe086989"
       }
     },
     {
@@ -3066,6 +3088,7 @@
           "src/evidence/connect/source-authority.ts",
           "src/evidence/connect/source-time.ts",
           "src/evidence/connect/storage.ts",
+          "src/evidence/connect/uptime.ts",
           "src/evidence/connect/view.ts",
           "src/evidence/control-definition/storage.ts",
           "src/evidence/control-definition/view.ts",
@@ -3539,6 +3562,7 @@
           "tests/training.mjs",
           "tests/trust-browser.mjs",
           "tests/trust.mjs",
+          "tests/uptime.mjs",
           "tests/vendor-browser.mjs",
           "tests/vulns.mjs",
           "tests/work.mjs",
@@ -3700,7 +3724,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "779904b738050e1e9f01ee52fca660a86c2b50c432502e9121ecef426d9ea811",
       "executable": false
     },
     "LICENSE": {
@@ -4576,7 +4600,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "081dc5b1e4b5abea1c9fd135b4e816b25c3b3b67f853ca6003dc6c58e077631d",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -5144,7 +5168,7 @@
       "executable": false
     },
     "src/evidence/connect/collect.ts": {
-      "sha256": "6a34fcc1d20d2d667c1eb2e1ced02f909fe0e5e21e788c46ef998f132e45b100",
+      "sha256": "6047ce027534dcd80fa978d2b8c0fa4193234198c317bc9ff0bbbd9dea4b46aa",
       "executable": false
     },
     "src/evidence/connect/custody.ts": {
@@ -5196,7 +5220,7 @@
       "executable": false
     },
     "src/evidence/connect/http.ts": {
-      "sha256": "cc334fcc83c0cc81765950df7e4af28c90c374928865a828c2b87bc0c8e7629f",
+      "sha256": "5e6d9a729d202b6e720dcf6095ca1df93e4f1df4b943bbf25cb6c57146aedba4",
       "executable": false
     },
     "src/evidence/connect/interval.ts": {
@@ -5248,11 +5272,15 @@
       "executable": false
     },
     "src/evidence/connect/storage.ts": {
-      "sha256": "3670a768a27d630af6ece346b06ca6284d32e5f1f36393e866c333de60114130",
+      "sha256": "12aff124a383c49548d2cc2ea05a35b114c305d147a44fbefa02197121012b9e",
+      "executable": false
+    },
+    "src/evidence/connect/uptime.ts": {
+      "sha256": "ec9f6c26b2ec8b8aaac216a5b1113c3426bb3bd90863a6785e3901064a9480b6",
       "executable": false
     },
     "src/evidence/connect/view.ts": {
-      "sha256": "07807b2e09ef21aae751c0928dd7529d29a3faebca18dd6dd670cab008d6ec2a",
+      "sha256": "70ee8ccf0628587c350aa92453147ae7d07502654a2d7d50fdad8b6074363efe",
       "executable": false
     },
     "src/evidence/control-definition/storage.ts": {
@@ -5264,7 +5292,7 @@
       "executable": false
     },
     "src/evidence/costs.ts": {
-      "sha256": "a8900be12e677e4681dd626655bdfa0a026ce133b873ec02cdf56d3b1471feff",
+      "sha256": "b39ca89d779110ef705a0ed2993e48ca529e18e74e430881b79ee27dda8f430c",
       "executable": false
     },
     "src/evidence/credential-display.ts": {
@@ -6816,7 +6844,7 @@
       "executable": false
     },
     "src/evidence/upload.ts": {
-      "sha256": "f845debe0054da4ef288cf074801d9df5f6c5144bd5a6451643e15dc1d69d49c",
+      "sha256": "94d00abbe57c63375c120287792513bbc6641ded8fac215905eaeff457b09829",
       "executable": false
     },
     "src/evidence/vendor/archive.ts": {
@@ -8621,6 +8649,10 @@
     },
     "tests/trust.mjs": {
       "sha256": "6ddad847918691be888237f2ba3c4c306c689d6b67bd59338e19264977b57844",
+      "executable": false
+    },
+    "tests/uptime.mjs": {
+      "sha256": "1cd8c81ccf502b4f02d3aab3570117f41c6e4e0a5147da170341a9664067fe32",
       "executable": false
     },
     "tests/vendor-browser.mjs": {

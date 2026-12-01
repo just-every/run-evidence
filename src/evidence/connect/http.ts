@@ -18,6 +18,7 @@ import { connectDirectory, isDirectory } from '../identity/collect'
 import { isScopedCloud, scopedClouds } from '../cloud/clouds'
 import { connectScoped } from '../cloud/scoped'
 import { connectKnowBe4 } from '../training/knowbe4'
+import { connectUptime } from './uptime'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 // Connection listings never include ciphertext; tokens appear once at issue.
@@ -28,7 +29,8 @@ export function connectHandler(clock: () => Date) {
   { method: 'GET', pattern: both('/connections'), run: async c => { const rows = await connections(c.env), tokens = await apiTokens(c.env); return c.isApi ? json({ connections: rows.map(safe), api_tokens: tokens }) : connectionsPage(rows, tokens, await takeOnce<{ token: string; name: string }>(c), c.actor.name) } },
   { method: 'POST', pattern: both('/connections'), run: async c => {
    const input = await readInput(c.request)
-   if(input.provider&&!['github','aws','knowbe4','gitlab','bitbucket','azuredevops'].includes(String(input.provider))&&!isDirectory(String(input.provider))&&!isScopedCloud(String(input.provider)))throw new Refusal('Choose a supported source provider; no credential was sent.')
+   if(input.provider&&!['github','aws','knowbe4','gitlab','bitbucket','azuredevops','uptime'].includes(String(input.provider))&&!isDirectory(String(input.provider))&&!isScopedCloud(String(input.provider)))throw new Refusal('Choose a supported source provider; no credential was sent.')
+   if (input.provider === 'uptime') { const created = await connectUptime(c.env, c.actor, input, c.now); return done(c, '/app/connections/' + created.id, created, 201) }
    if (typeof input.provider === 'string' && isDirectory(input.provider)) { const created = await connectDirectory(c.env, c.actor, input, c.now); return done(c, '/app/connections/' + created.id + '#runs-title', created, 201) }
    if (typeof input.provider === 'string' && isScopedCloud(input.provider)) { const created = await connectScoped(c.env, c.actor, input.provider, scopedClouds[input.provider], input, c.now); return done(c, '/app/connections/' + created.id + '#runs-title', created, 201) }
    if (input.provider === 'azuredevops') {const created=await connectAzureDevops(c.env,c.actor,input,c.now);return done(c,'/app/connections/'+created.id+'#repos-title',created,201)}
