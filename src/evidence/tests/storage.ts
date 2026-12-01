@@ -120,6 +120,50 @@ export function staleIntervals(runs: { started_at: string }[], cadence: 'hourly'
  if (now.getTime() - last > limit) out.push({ from: new Date(last + CADENCE_MS[cadence]).toISOString(), to: now.toISOString() })
  return out
 }
+type CheckObservation = Pick<Observation, 'observed_at' | 'source_kind' | 'source_ref'> & { revision: number | null; source_observed_at: string | null; resource_updated_at: string }
+function observationStale(o: CheckObservation, test: Pick<TestRow, 'revision' | 'cadence'>, now: Date) {
+ const limit = CADENCE_MS[test.cadence] * 1.5
+ return o.revision !== test.revision || now.getTime() - Date.parse(o.observed_at) > limit || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && (!o.source_observed_at || now.getTime() - Date.parse(o.source_observed_at) > limit + 3600000))
+}
+
+// Only full runs supply a historical success time. A targeted re-test can
+// restore current coverage when the rest of the population still has fresh results.
+export async function testChecks(env: Bindings, ids: string[], now: Date) {
+ const out = new Map<string, { passing: boolean; lastPassed: string | null }>()
+ if (!ids.length) return out
+ const selected = JSON.stringify(ids)
+ type Current = Pick<TestRow, 'id' | 'revision' | 'cadence'> & Omit<CheckObservation, 'revision'> & { observation_revision: number | null; result: Observation['result'] | null }
+ const [[history, current], authorities] = await Promise.all([
+  env.DB.batch([
+   env.DB.prepare(`SELECT t.id,t.enabled,(SELECT x.finished_at FROM test_runs x
+    WHERE x.test_id=t.id AND x.trigger<>'retest' AND x.outcome='complete'
+      AND x.passed>0 AND x.failed=0 AND x.unknown=0 AND x.passed+x.not_applicable=x.population
+    ORDER BY x.started_at DESC,x.rowid DESC LIMIT 1) AS last_passed
+    FROM tests t WHERE t.id IN (SELECT value FROM json_each(?))`).bind(selected),
+   env.DB.prepare(`SELECT t.id,t.revision,t.cadence,r.updated_at AS resource_updated_at,r.observed_at AS source_observed_at,
+    o.revision AS observation_revision,o.observed_at,o.result,o.source_kind,o.source_ref
+    FROM tests t LEFT JOIN resources r ON r.type=t.resource_type AND r.removed_at IS NULL
+    LEFT JOIN observations o ON o.rowid=(SELECT o2.rowid FROM observations o2 WHERE o2.test_id=t.id AND o2.resource_id=r.id ORDER BY o2.observed_at DESC,o2.rowid DESC LIMIT 1)
+    WHERE t.enabled=1 AND t.id IN (SELECT value FROM json_each(?))`).bind(selected),
+  ]),
+  sourceAuthorities(env),
+ ])
+ for (const row of history.results as { id: string; enabled: number; last_passed: string | null }[]) {
+  out.set(row.id, { passing: row.enabled === 1, lastPassed: row.last_passed })
+ }
+ const passing = new Set<string>()
+ for (const row of current.results as Current[]) {
+  // An exclusion belongs to the current definition, independent of whether
+  // the excluded resource's collector can still be read.
+  if (row.result === 'not applicable' && row.observation_revision === row.revision) continue
+  if (row.result === 'pass') passing.add(row.id)
+  if (row.result !== 'pass' ||
+   observationStale({ ...row, revision: row.observation_revision }, row, now) ||
+   (row.source_kind === 'source-observed' && sourceAuthorityGap(row.source_ref, authorities))) out.get(row.id)!.passing = false
+ }
+ for (const [id, status] of out) status.passing &&= passing.has(id)
+ return out
+}
 export interface ControlTestStatus { tests: number; pass: number; fail: number; unknown: number; notApplicable: number; untested: number; failingSources: string[] }
 export async function controlTestStatus(env: Bindings, now: Date) {
  const links = (await env.DB.prepare('SELECT tc.test_id,tc.control_id,t.cadence,t.revision,t.resource_type FROM test_controls tc JOIN tests t ON t.id=tc.test_id WHERE t.enabled=1').all<{ test_id: string; control_id: string; cadence: 'hourly' | 'daily'; revision: number; resource_type: string }>()).results
@@ -134,7 +178,7 @@ export async function controlTestStatus(env: Bindings, now: Date) {
   for (const o of results) {
    // Readiness never carries a pass across a missed run, revised definition,
    // changed resource, or stale collector, even before the next cron runs.
-   const stale = o.revision !== link.revision || now.getTime() - Date.parse(o.observed_at) > CADENCE_MS[link.cadence] * 1.5 || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && (!o.source_observed_at || now.getTime() - Date.parse(o.source_observed_at) > CADENCE_MS[link.cadence] * 1.5 + 3600000))
+   const stale = observationStale(o, link, now)
    if(o.source_kind==='source-observed'&&sourceAuthorityGap(o.source_ref,authorities))status.unknown++
    else if (o.result === 'fail') { status.fail++; if (!status.failingSources.includes(o.source_label)) status.failingSources.push(o.source_label) }
    else if (stale || o.result === 'unknown') status.unknown++

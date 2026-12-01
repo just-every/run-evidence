@@ -24,6 +24,11 @@ export const reportColumns = {
  trust_report_decisions:['request_id','decision','reason','reviewed_by','reviewed_name','reviewed_at','expires_at','revoked_at','revoked_by'],
 } as const
 export const reportTables=Object.keys(reportColumns)
+export const trustControlColumns = {
+ trust_control_categories:['id','name','published'],
+ trust_control_tests:['category_id','test_id'],
+} as const
+export const trustControlTables = Object.keys(trustControlColumns)
 export const trustLocal = {
  trust_report_credentials:['request_id','request_hash','grant_hash'],
  trust_credentials:['id','kind','subject_id','token_hash','created_at','expires_at','used_at'],

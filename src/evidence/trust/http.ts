@@ -11,6 +11,7 @@ import { flushTrustDeliveries } from './delivery'
 import { ownerTrustPage,ownerUpdatePage } from './owner-view'
 import { ownerReports,publishReport,reviewReportRequest,revokeReport } from './reports'
 import { ownerReportsPage } from './report-view'
+import { saveControlCategory } from './control-status'
 const both=(p:string)=>new RegExp(`^/(?:app|api)/trust${p}$`),id=`(${uuid})`
 export function trustHandler(clock:()=>Date=()=>new Date()) {
  const routes:Route[]=[
@@ -34,6 +35,8 @@ export function trustHandler(clock:()=>Date=()=>new Date()) {
    done(c,'/app/trust/reports',await revokeReport(c.env,c.actor,m[1],c.now))},
   {method:'POST',pattern:both('/settings'),run:async c=>done(c,'/app/trust',await saveSettings(c.env,c.actor,await readInput(c.request),c.now))},
   {method:'POST',pattern:both('/categories'),run:async c=>done(c,'/app/trust',await addCategory(c.env,c.actor,await readInput(c.request),c.now),201)},
+  {method:'POST',pattern:both('/control-categories'),errorReturn:'/app/trust#control-status',run:async c=>done(c,'/app/trust#control-status',await saveControlCategory(c.env,c.actor,await readInput(c.request),c.now),201)},
+  {method:'POST',pattern:both(`/control-categories/${id}`),errorReturn:'/app/trust#control-status',run:async(c,m)=>done(c,'/app/trust#control-status',await saveControlCategory(c.env,c.actor,await readInput(c.request),c.now,m[1]))},
   {method:'POST',pattern:both('/subscribers'),run:async c=>done(c,'/app/trust',await addSubscriptions(c.env,c.actor,await readInput(c.request),c.now),201)},
   {method:'GET',pattern:both('/subscribers/export'),run:async c=>json(await subscriberExport(c.env))},
   {method:'POST',pattern:both('/customers'),run:async c=>{const result=await grantCustomer(c.env,c.actor,await readInput(c.request),c.now);return c.isApi?json(result,201):reviewFrame('Customer access issued',`<h1>Customer access issued</h1><p>${escape(result.email)} · expires ${escape(result.expires_at)}</p><p>${escape(result.reason)}</p><ul>${result.records.map(r=>`<li>${escape(r.title)} · read${r.submit?' and submit':''}</li>`).join('')}</ul><p>Copy this link for the approved recipient. It is shown once.</p><p><a href="${escape(result.url)}">${escape(result.url)}</a></p><p><a href="/app/trust">Trust updates</a></p>`,true,c.actor.name)}},

@@ -50,6 +50,7 @@ export async function validateRelationships(env:Store,id:string) {
  invalid(`SELECT 1 FROM ${t('trust_reports')} t JOIN ${t('receipts')} r ON r.id=t.receipt_id
   JOIN ${t('exhibits')} e ON e.id=r.exhibit_id WHERE r.sha256<>t.sha256 OR e.media_type<>'application/pdf'
   OR r.origin='source-observed' LIMIT 1`,'Report listing contradicts its original PDF receipt.')
+ invalid(`SELECT 1 FROM ${t('trust_control_categories')} c WHERE (SELECT COUNT(*) FROM ${t('trust_control_tests')} x WHERE x.category_id=c.id) NOT BETWEEN 1 AND 50 LIMIT 1`,'Invalid trust control category test selection.')
  invalid(`SELECT 1 FROM ${t('exhibits')} e WHERE NOT EXISTS(SELECT 1 FROM ${t('receipts')} r WHERE r.exhibit_id=e.id) LIMIT 1`,'Exhibit has no immutable receipt.')
  invalid(`SELECT 1 FROM ${t('receipts')} r JOIN ${t('receipts')} old ON old.id=r.supersedes WHERE old.requirement_id<>r.requirement_id OR old.id=r.id LIMIT 1`,'Invalid receipt supersession.')
  invalid(`WITH RECURSIVE chain(start,id) AS (SELECT id,supersedes FROM ${t('receipts')} WHERE supersedes IS NOT NULL UNION SELECT chain.start,r.supersedes FROM chain JOIN ${t('receipts')} r ON r.id=chain.id WHERE r.supersedes IS NOT NULL) SELECT 1 FROM chain WHERE start=id LIMIT 1`,'Cyclic receipt supersession.')
