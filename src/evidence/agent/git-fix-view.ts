@@ -41,7 +41,8 @@ export function gitFixPanel(obligation: Obligation, failure: Failure, history: G
   const reported = work.length ? table(['Assignee outcome', 'Recorded by', 'When'], work.map(item => [
    escape((JSON.parse(item.body) as GitFixDecision).reason), escape(item.actor_name), escape(usDateTime(item.at)),
   ])) : ''
-  const record = obligation.state === 'open' ? `<form method="post" action="/app/remediation/${obligation.id}/done"><input type="hidden" name="git_request" value="${row.id}"><label>Assignee outcome<input name="body" maxlength="1000" required></label><button>Record work for re-test</button></form>` : ''
+  const canReport = obligation.state === 'open' || (obligation.state === 'awaiting verification' && !work.length)
+  const record = canReport ? `<form method="post" action="/app/remediation/${obligation.id}/done"><input type="hidden" name="git_request" value="${row.id}"><label>Assignee outcome<input name="body" maxlength="1000" required></label><button>Record work for re-test</button></form>` : ''
   const proof = outcome.length ? table(['Re-test result', 'Evaluated', 'Observation', 'Collection run'], outcome.map(item => {
    const recheck = JSON.parse(item.body) as GitFixRetest
    return [stateChip(recheck.result), escape(usDateTime(item.at)), `<code>${escape(item.observation_id)}</code>`, `<code>${escape(recheck.collection)}</code>`]

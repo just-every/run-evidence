@@ -6,7 +6,7 @@ import { parseCriteria } from '../tests/criteria'
 import { CADENCE_MS, type Observation } from '../tests/storage'
 import { Refusal } from '../upload'
 import { requireObligation, type Obligation } from '../remedy/storage'
-import { currentGitFix, gitFixEvent, gitFixKinds, gitFixState, type GitFixDecision, type GitFixProposal, type GitFixWork } from '../remedy/git-fix'
+import { currentGitFix, gitFixEvent, gitFixKinds, gitFixState, gitFixWork, type GitFixDecision, type GitFixProposal, type GitFixWork } from '../remedy/git-fix'
 
 export async function branchFailure(c: OwnerContext, obligation: Obligation) {
  if (obligation.state !== 'open') return null
@@ -126,9 +126,10 @@ export async function reportGitFix(c: OwnerContext, obligation: string, request:
  const work: GitFixWork = { cycle, proposal, reason: note, last_read_at: source.last_success_at }
  const [saved] = await c.env.DB.batch([
   gitFixEvent(c.env, id, obligation, gitFixKinds.reported, c.actor, at, work, approval.observation_id,
-   `EXISTS (SELECT 1 FROM obligations WHERE id=? AND state='open' AND (${gitFixState})=?)
+   `EXISTS (SELECT 1 FROM obligations WHERE id=? AND (${gitFixState})=?
+     AND (state='open' OR (state='awaiting verification' AND (${gitFixWork}) IS NULL)))
     AND EXISTS (SELECT 1 FROM connections WHERE id=? AND status='active' AND last_success_at=?)`,
-   obligation, approval.id, source.id, source.last_success_at),
+   obligation, approval.id, proposal, source.id, source.last_success_at),
   c.env.DB.prepare(`UPDATE obligations SET state='awaiting verification' WHERE id=?
    AND EXISTS (SELECT 1 FROM obligation_events WHERE id=?)`).bind(obligation, id),
   fixAudit(c, id, obligation, 'reported', proposal, note),

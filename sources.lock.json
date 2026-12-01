@@ -3596,7 +3596,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "aada738987400d4d60c88de04063231097c0d1bf6f40763e3b5e9b8eb706fb74",
+      "sha256": "257025952f840b1b892091f01ff3b9c7a9c4f4176fcb2c3728be3a0529ac561c",
       "executable": false
     },
     "DEMO.md": {
@@ -3672,7 +3672,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "6d5cf1a70407db6521e7428543a10d04b95664b8c880ac9385919051a346cc07",
+      "sha256": "12e89b886b038f49373be622172e3891c8a379db08a0afb6706f2d806d7e206d",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -4780,11 +4780,11 @@
       "executable": false
     },
     "src/evidence/agent/git-fix-view.ts": {
-      "sha256": "315f6c77c73a5df4453fba971d2a6e9a791f778ffbe8aab99040342431676208",
+      "sha256": "d452bc379034a5eb25a476dbf9c650ebd46e6ede2dfe3f7abb0ac47fe4a3181d",
       "executable": false
     },
     "src/evidence/agent/git-fix.ts": {
-      "sha256": "3efc23409b2c9edfdddf99a632cdd107509b9355f8ff1263aa261caa1fc72f34",
+      "sha256": "257d2aaabb652ef81a6be3c77b6b20eeba8b2d8c509b9b13de22012d7409bf28",
       "executable": false
     },
     "src/evidence/agent/http.ts": {

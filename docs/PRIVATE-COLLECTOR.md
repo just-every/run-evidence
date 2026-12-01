@@ -57,13 +57,15 @@ Review the failed observation, commit, new ref and assignee. **Reject request**
 records a decision without issuing work. **Approve exact branch request**
 assigns the work and displays the local Git command for you to give to the
 assignee. They run it in the registered repository using their own Git access.
-Use the obligation's **Work** section to record the assignee's outcome.
+Enter the assignee's outcome in **Git drift investigation** and select
+**Record work for re-test**.
 
-Run the same collector again after approval. A failed re-test leaves the
-obligation open. A fresh read that passes the original test revision verifies
-the branch count and closes the obligation. The investigation keeps the
-original failure, decision and re-test history together. The collector reads
-counts and cannot attest to the identity of an individual new branch.
+Run the same collector again after recording the outcome. A failed re-test
+leaves the obligation open. A new read that passes the original test revision
+verifies the branch count and closes the obligation. The investigation keeps
+the original failure, decision, assignee outcome and linked re-tests together.
+The approver records which work the assignee reports. The collector verifies
+the branch count independently.
 
 The receiving credential is stored as SHA-256 only and is never recoverable
 from lists, history or exports. Rotate to invalidate a lost token immediately;
