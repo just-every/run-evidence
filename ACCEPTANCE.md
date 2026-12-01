@@ -1196,7 +1196,7 @@ Core · target · **partial**
 7. Publish live status for an access-control category, then fail its linked MFA test: a signed-out browser sees "under review" with no resource detail.
 8. Pass the re-test: the category shows monitored again. A stale collector also drops the category to "under review".
 
-**Evidence.** `tests/trust.mjs` covers owner selection and publication, signed-out HTML and feed, MFA failure, stale checks and collection, recovery, withdrawal and custody restore. `/trust` shows the category name, status and oldest of the linked tests' latest successful full check times.
+**Evidence.** `tests/trust.mjs` covers owner selection and publication, signed-out HTML and feed, MFA failure, stale checks and collection, recovery, withdrawal and custody restore. The public trust center shows the category name, status and oldest of the linked tests' latest successful full check times.
 **Gap.** Salesforce and HubSpot auto-approval and click-through NDA remain open.
 
 #### TRUST-003 — Trust-center updates, subscribers and subprocessor-change notices
