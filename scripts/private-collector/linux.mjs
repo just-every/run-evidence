@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
-const singleDeviceFilesystems = new Set(['ext2', 'ext3', 'ext4', 'xfs', 'f2fs'])
+const supportedFilesystems = new Set(['ext2', 'ext3', 'ext4', 'xfs'])
 const backingTypes = /^(part|lvm|mpath|raid\d+)$/
 
 async function read(command, args) {
@@ -30,7 +30,7 @@ export async function collectLinuxRoot() {
  if (process.platform !== 'linux') throw new Error('Linux is required')
  const mount = await read('findmnt', ['--kernel', '--target', '/', '--noheadings', '--output', 'MAJ:MIN,FSTYPE'])
  const [device, filesystem] = mount.split(/\s+/)
- if (!/^\d+:\d+$/.test(device) || !singleDeviceFilesystems.has(filesystem) || mount.includes('\n')) throw new Error('Unsupported root mount')
+ if (!/^\d+:\d+$/.test(device) || !supportedFilesystems.has(filesystem) || mount.includes('\n')) throw new Error('Unsupported root mount')
  // Start at the mounted block device and follow only its backing devices.
  // A crypt device on another mount or below a sibling disk is irrelevant.
  const { blockdevices: devices } = JSON.parse(await read('lsblk', ['--json', '--inverse', '--output', 'NAME,TYPE,MAJ:MIN', '--', '/dev/block/' + device]))

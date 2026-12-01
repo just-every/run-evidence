@@ -63,8 +63,8 @@ environment. Use the enrollment page's command with `--linux-root` and
 schedule it hourly. It needs Node.js 22+, `findmnt` and `lsblk`.
 
 The probe follows the backing devices of the mounted root filesystem and
-checks for a dm-crypt layer on each path. It supports ext2, ext3, ext4, XFS
-and F2FS on block devices. Unsupported filesystems, ambiguous device layouts
+checks for a dm-crypt layer on each path. It supports the mounted root block
+volume on ext2, ext3, ext4 and XFS. Unsupported filesystems, ambiguous layouts
 and missing permissions produce an unreadable result. The collector sends
 the label, source time and encryption boolean or a fixed unreadable status.
 

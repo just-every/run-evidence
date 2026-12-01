@@ -4,13 +4,14 @@ import { json, uuid } from '../door'
 import { boundedBody, Refusal } from '../upload'
 import { prepareResourceUpsert } from '../resources'
 import { runForType } from '../tests/engine'
+import { withCollectionClock } from '../connect/clock'
 import { startRun } from '../connect/runs'
 import { authenticateCollector } from './storage'
 import { collectorProfile, linuxProfile, validateReport } from './profile'
 // Receiving door for the reviewed collector only. Ordinary API tokens and
 // owner cookies never acquire source-observation authority here.
 export function collectorHandler(clock: () => Date) {
- return async (request: Request, original: Bindings): Promise<Response | null> => {
+ return (request: Request, original: Bindings): Promise<Response | null> => withCollectionClock(clock, async () => {
   const url = new URL(request.url), match = new RegExp(`^/collectors/(${uuid})/observations$`).exec(url.pathname)
   if (!match) return null
   const env = runtimeBindings(original), now = clock()
@@ -51,5 +52,5 @@ export function collectorHandler(clock: () => Date) {
    await runForType(env, resourceType, now)
    return json(result, 201)
   } catch (e) { return json({ error: e instanceof Refusal ? e.message : 'Collector storage unavailable; no completed read is claimed.' }, e instanceof Refusal ? e.status : 503) }
- }
+ })
 }

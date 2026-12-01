@@ -3,7 +3,7 @@ import { done, json, ownerRoutes, readInput, text, uuid, type Route } from '../d
 import { catalogue, linuxEncryptionTest } from './catalogue'
 import { parseCriteria } from './criteria'
 import { runTest } from './engine'
-import { addException, catalogueFor, defineTest, latestRevision, parseDefinition, remediationStep, requireTest, reviseTest, staleIntervals, testControls, type TestRow } from './storage'
+import { addException, catalogueFor, defineTest, latestRevision, linuxCurrentGap, parseDefinition, remediationStep, requireTest, reviseTest, staleIntervals, testControls, type TestRow } from './storage'
 import { testPage, testsPage, type TestDetail } from './view'
 import { filterRows, openTest, state, workspaceRows, type Show } from './workspace'
 import type { Bindings } from '../../auth.server'
@@ -13,22 +13,36 @@ const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 export async function testSummaries(env: Bindings, now: Date) {
  const rows = (await env.DB.prepare('SELECT t.*,(SELECT MAX(started_at) FROM test_runs r WHERE r.test_id=t.id) AS last_run FROM tests t ORDER BY t.created_at,t.id').all<TestRow & { last_run: string | null }>()).results
- const latest = (await env.DB.prepare('SELECT o.test_id,o.result FROM observations o JOIN test_runs r ON r.id=o.run_id WHERE r.started_at=(SELECT MAX(started_at) FROM test_runs x WHERE x.test_id=o.test_id)').all<{ test_id: string; result: string }>()).results
- return rows.map(t => { const results = latest.filter(o => o.test_id === t.id).map(o => o.result); return { ...t, failing: results.filter(r => r === 'fail').length, status: !t.last_run ? 'never run' : results.includes('fail') ? 'failing' : results.includes('unknown') ? 'unknown' : results.length ? 'passing' : 'no resources', stale: !!t.last_run && now.getTime() - Date.parse(t.last_run) > (t.cadence === 'hourly' ? 3600000 : 86400000) * 1.5 } })
+ const latest = (await env.DB.prepare(`SELECT o.test_id,CASE WHEN (${linuxCurrentGap()}) IS NULL THEN o.result ELSE 'unknown' END AS result
+  FROM observations o JOIN tests t ON t.id=o.test_id JOIN test_runs tr ON tr.id=o.run_id JOIN resources r ON r.id=o.resource_id
+  LEFT JOIN connections c ON r.source_ref='linux-root:'||c.id AND c.id=r.unique_id
+  WHERE CASE WHEN t.catalogue_id=? THEN o.rowid=(SELECT x.rowid FROM observations x WHERE x.test_id=o.test_id AND x.resource_id=o.resource_id ORDER BY x.observed_at DESC,x.rowid DESC LIMIT 1)
+  ELSE tr.started_at=(SELECT MAX(started_at) FROM test_runs x WHERE x.test_id=o.test_id) END`).bind(now.toISOString(), linuxEncryptionTest.id).all<{ test_id: string; result: string }>()).results
+ return rows.map(t => {
+  const results = latest.filter(o => o.test_id === t.id).map(o => o.result)
+  const failing = results.filter(r => r === 'fail').length, unknown = results.filter(r => r === 'unknown').length
+  const status = !t.last_run ? 'never run' : failing ? 'failing' : unknown ? 'unknown' : results.length ? 'passing' : 'no resources'
+  const stale = !!t.last_run && now.getTime() - Date.parse(t.last_run) > (t.cadence === 'hourly' ? 3600000 : 86400000) * 1.5
+  return { ...t, failing, status, stale: stale && t.catalogue_id !== linuxEncryptionTest.id,
+   ...(t.catalogue_id === linuxEncryptionTest.id ? { current: { population: results.length, failed: failing, unknown, passed: results.filter(r => r === 'pass').length, not_applicable: results.filter(r => r === 'not applicable').length } } : {}) }
+ })
 }
 export async function testDetail(env: Bindings, testId: string, now: Date): Promise<TestDetail> {
  const t = await requireTest(env, testId)
  const [revisions, runs, latest, exceptions] = await env.DB.batch([
   env.DB.prepare('SELECT revision,criteria_json,excluded_json,cadence,actor,reason,at FROM test_revisions WHERE test_id=? ORDER BY revision').bind(testId),
   env.DB.prepare('SELECT r.id,r.trigger,r.started_at,r.revision,l.library_revision,r.population,r.passed,r.failed,r.unknown,r.not_applicable FROM test_runs r JOIN run_library_revisions l ON l.run_id=r.id WHERE r.test_id=? ORDER BY r.started_at DESC,r.rowid DESC LIMIT 200').bind(testId),
-  env.DB.prepare(`SELECT o.id,o.resource_id,r.display_name,o.source_kind,r.source_label,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at,o.revision,(SELECT l.library_revision FROM run_library_revisions l WHERE l.run_id=o.run_id) AS library_revision,o.exception_id AS exception,(SELECT id FROM obligations b WHERE b.test_id=o.test_id AND b.resource_id=o.resource_id) AS obligation FROM observations o JOIN resources r ON r.id=o.resource_id WHERE o.test_id=? AND r.removed_at IS NULL AND o.rowid=(SELECT o2.rowid FROM observations o2 WHERE o2.test_id=o.test_id AND o2.resource_id=o.resource_id ORDER BY o2.observed_at DESC,o2.rowid DESC LIMIT 1) ORDER BY r.display_name`).bind(testId),
+  env.DB.prepare(`SELECT o.id,o.resource_id,r.display_name,o.source_kind,r.source_label,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at,o.revision,${linuxCurrentGap()} AS current_gap,(SELECT l.library_revision FROM run_library_revisions l WHERE l.run_id=o.run_id) AS library_revision,o.exception_id AS exception,(SELECT id FROM obligations b WHERE b.test_id=o.test_id AND b.resource_id=o.resource_id) AS obligation FROM observations o JOIN tests t ON t.id=o.test_id JOIN resources r ON r.id=o.resource_id LEFT JOIN connections c ON r.source_ref='linux-root:'||c.id AND c.id=r.unique_id WHERE o.test_id=? AND r.removed_at IS NULL AND o.rowid=(SELECT o2.rowid FROM observations o2 WHERE o2.test_id=o.test_id AND o2.resource_id=o.resource_id ORDER BY o2.observed_at DESC,o2.rowid DESC LIMIT 1) ORDER BY r.display_name`).bind(now.toISOString(), testId),
   env.DB.prepare('SELECT id,resource_id,reason,approved_name,approved_at,expires_at,revoked_at FROM test_exceptions WHERE test_id=? ORDER BY approved_at').bind(testId),
  ])
  const runRows = runs.results as TestDetail['runs']
  // Per-item SLA status and linked tracker tickets (REMEDY-002, WORK-002).
  const own = (await obligations(env, now)).filter(o => o.test_id === testId)
  const tickets = own.length ? (await env.DB.prepare(`SELECT k.obligation_id,k.remote_key,k.remote_url,k.remote_status,k.remote_assignee,k.sync_state,k.last_synced_at,d.label FROM tickets k JOIN tracker_destinations d ON d.id=k.destination_id WHERE k.obligation_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(own.map(o => o.id))).all<TestDetail['latest'][number]['tickets'][number] & { obligation_id: string }>()).results : []
- const latestRows = (latest.results as Omit<TestDetail['latest'][number], 'sla' | 'due' | 'tickets'>[]).map(o => { const ob = own.find(x => x.id === o.obligation); return { ...o, sla: ob ? (ob.state === 'risk accepted' ? 'risk accepted' : ob.sla.status) : null, due: ob?.sla.due ?? null, tickets: tickets.filter(t => t.obligation_id === o.obligation).map(t => ({ ...t, stale: !t.last_synced_at || now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000 })) } })
+ const latestRows = (latest.results as (Omit<TestDetail['latest'][number], 'sla' | 'due' | 'tickets'> & { current_gap: string | null })[]).map(({ current_gap, ...o }) => {
+  const ob = own.find(x => x.id === o.obligation)
+  return { ...o, ...(current_gap ? { result: 'unknown', reason: current_gap, actual_json: '{}' } : {}), sla: ob ? (ob.state === 'risk accepted' ? 'risk accepted' : ob.sla.status) : null, due: ob?.sla.due ?? null, tickets: tickets.filter(t => t.obligation_id === o.obligation).map(t => ({ ...t, stale: !t.last_synced_at || now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000 })) }
+ })
  const manualRequirement = t.catalogue_id === linuxEncryptionTest.id && latestRows.some(o => o.result === 'unknown')
   ? await env.DB.prepare('SELECT q.id FROM requirements q JOIN library_adoptions a ON a.control_id=q.control_id JOIN test_controls tc ON tc.control_id=a.control_id WHERE tc.test_id=? AND a.library_id=? ORDER BY q.created_at,q.rowid LIMIT 1').bind(testId, linuxEncryptionTest.controls[0]).first<{ id: string }>()
   : null

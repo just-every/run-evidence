@@ -6,6 +6,7 @@ import { collectionContext } from './run-context'
 import { collectionMinutes } from './interval'
 import type { Bindings } from '../../auth.server'
 import { auditStatement } from '../door'
+import { Refusal } from '../upload'
 import type { Connection } from './storage'
 // COLLECTION-001 run bookkeeping shared by every connector: an interrupted run
 // is closed as failed (never resumed silently), one run per connection holds
@@ -35,12 +36,23 @@ export async function startRun(env: Bindings, connection: Connection, revision: 
    if(JSON.stringify(retained).length>250000)retained={...metadata,gaps:['Collection coverage exceeds the portable row bound; detailed coverage unavailable. Reduce source scope and read again.'],received_at:received}
    if(outcome==='complete')outcome='partial'
   }
-  await env.DB.batch([
+  const token = connection.collector_token_hash
+  const held = "EXISTS(SELECT 1 FROM collection_runs r JOIN connections c ON c.id=r.connection_id WHERE r.id=? AND r.finished_at IS NULL AND c.status='active' AND c.collector_token_hash=?)"
+  // Abort the entire batch if rotation, revocation or interruption won the race.
+  const guard = token ? [env.DB.prepare(`SELECT CASE WHEN ${held} THEN 1 ELSE json('collector claim lost') END`).bind(run, token)] : []
+  try { await env.DB.batch([
+   ...guard,
    ...resourceUpdates,
    env.DB.prepare('UPDATE collection_runs SET finished_at=?,outcome=?,coverage_json=?,error_code=? WHERE id=?').bind(received, outcome, JSON.stringify(retained), error, run),
    ...(connectionUpdate ? [connectionUpdate] : []),
    auditStatement(env, system, 'collection.' + outcome, 'connection:' + connection.id, completed, outcome === 'failed' ? 'failed' : 'succeeded', error),
-  ])
+  ]) } catch (error) {
+   if (token && !await env.DB.prepare(`SELECT 1 WHERE ${held}`).bind(run, token).first()) {
+    await env.DB.prepare("UPDATE collection_runs SET finished_at=?,outcome='failed',error_code='authority_changed' WHERE id=? AND finished_at IS NULL").bind(received, run).run()
+    throw new Refusal('The collector claim is no longer active.', 409)
+   }
+   throw error
+  }
   if(connectionUpdate){const live=await env.DB.prepare('SELECT status FROM connections WHERE id=?').bind(connection.id).first<{status:string}>();if(live?.status!=='active')await runForConnection(env,connection.id,completed)}
   return { run, outcome }
  }

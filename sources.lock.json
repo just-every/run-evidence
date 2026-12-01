@@ -3669,7 +3669,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "398548cdb53f51ab4860e5236802240c6eee37369b82872580fec3c199b78cbb",
+      "sha256": "497228a595cc778f40ac8f41a6882bd02be780a6efec97f17fcaa46d4b732da1",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -4621,7 +4621,7 @@
       "executable": false
     },
     "scripts/private-collector/linux.mjs": {
-      "sha256": "25df435a34ac55543ad799709fa86493dd0d07ea7a61b411f02c74c851134cc7",
+      "sha256": "855c1b3199190c35eac6c57d7cddb997a128076ead873636aba35637aa377800",
       "executable": false
     },
     "scripts/verify.mjs": {
@@ -5097,7 +5097,7 @@
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "567f862a178cb7c63ac1f76bb775e6b730960a1832f856194c178de2672681ed",
+      "sha256": "965565923d3c31216964d08998314aeeddad459c405151dc6d5e929d245f9492",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
@@ -5105,11 +5105,11 @@
       "executable": false
     },
     "src/evidence/collector/storage.ts": {
-      "sha256": "d3d5e5a3f2fb4708f9c0609770ff0fbec8d9ee91696edf45b0e77397404b0ca6",
+      "sha256": "4eb82cc886e6d221635065c7214df799007fee7a95c00caf32901e304b9cedf8",
       "executable": false
     },
     "src/evidence/collector/view.ts": {
-      "sha256": "ee1cb1d6c4544f3aec707ee4e985d9adf641339d42cc699a0d5d0648bdb8d3a9",
+      "sha256": "70cb2c702a7291f6bd396acd62170ae613aa6689c31eab195c5db3e68c89dff1",
       "executable": false
     },
     "src/evidence/connect/azuredevops-catalogue.ts": {
@@ -5237,7 +5237,7 @@
       "executable": false
     },
     "src/evidence/connect/runs.ts": {
-      "sha256": "5aebf99951ccb52048e538c7157b0dc325835bffe6b18ae65e593fc6d8c80c87",
+      "sha256": "5d6fa2ec6020e3f397463be761aa351c1c7e44b404805d0b45b1cb959d6d13bf",
       "executable": false
     },
     "src/evidence/connect/schedule.ts": {
@@ -6709,27 +6709,27 @@
       "executable": false
     },
     "src/evidence/tests/engine.ts": {
-      "sha256": "24a0b21e5ccc07317654f5071145935aee3033cd5b3ced6206e5d624580056bd",
+      "sha256": "66b6cc31723cb8f80631ec8653e80e6b614f4b9a7d2cbe60af3125874d47efa0",
       "executable": false
     },
     "src/evidence/tests/http.ts": {
-      "sha256": "219b8a238b3a90211c0fc93400f62ea6a5d0e82850042a87ca8f9498efe7257a",
+      "sha256": "797fd19b430affcb693a8ccb26fa17e56c79204a6345e005334ed82ede0f14d1",
       "executable": false
     },
     "src/evidence/tests/storage.ts": {
-      "sha256": "af592f8eae626dee37c320f2bb1270aecfdfbaacb3ec0b4ec4473bc24ffbce3b",
+      "sha256": "1c5f7a6f0a1610ab9f36035b2d8a0c2782d81a70c186ffca830f2130f62bcca7",
       "executable": false
     },
     "src/evidence/tests/view.ts": {
-      "sha256": "d9d30fc97a80dc6fbc8908f687f817ecb7aa3c1db66fd9cd3b1364e62c91b7fb",
+      "sha256": "e1450ff28d8e23f72736c9e2d7a8fcad7f476fe6a17f8db8aae20ef880729cf5",
       "executable": false
     },
     "src/evidence/tests/workspace-view.ts": {
-      "sha256": "a262fd214ad72b589be347cba1b13874c7993aabf55f4aa5f2539c675f20f467",
+      "sha256": "d6c3665a56fdd54cd7fb760c899be59eb29d065bce6ccfdef8a3d966c7bb272c",
       "executable": false
     },
     "src/evidence/tests/workspace.ts": {
-      "sha256": "5f7d1e3f4869758d2a745c921a822bb23456437b9153bc4093f86e9dd2634258",
+      "sha256": "d54b06dc786fcfd706d2db632f46c6a52afd51eb716393686af6c10185cad4bd",
       "executable": false
     },
     "src/evidence/training/course-review.ts": {
@@ -8561,7 +8561,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "7a075b0fd52bbd20cd3ecd9cfe8b45422b76a5944a77aed6944953cf1b9b7d20",
+      "sha256": "4d6268f47590493c00eccdd3b0078424cb3516ec15c12094150d3f689ef12b84",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runtime } from './helpers/runtime.mjs'
 const app = await runtime(), dir = await mkdtemp(join(tmpdir(), 'evidence-private-source-')), repo = join(dir, 'service')
-let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload, laptop, linuxTest
+let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload, laptop, linuxTest, manualReceipt
 const server = createServer(async (req, res) => {
  try {
   const chunks = []; for await (const chunk of req) chunks.push(chunk)
@@ -88,7 +88,8 @@ try {
   const fixture = async (name, args, value) => {
    await writeFile(join(bin, name), `#!/usr/bin/env node\nif (JSON.stringify(process.argv.slice(2)) !== ${JSON.stringify(JSON.stringify(args))} || process.env.EVIDENCE_COLLECTOR_TOKEN) process.exit(7)\nconsole.log(${JSON.stringify(value)})\n`, { mode: 0o700 })
   }
-  await fixture('findmnt', ['--kernel', '--target', '/', '--noheadings', '--output', 'MAJ:MIN,FSTYPE'], '253:4 ext4')
+  const mount = fs => fixture('findmnt', ['--kernel', '--target', '/', '--noheadings', '--output', 'MAJ:MIN,FSTYPE'], `253:4 ${fs}`)
+  await mount('ext4')
   const topology = (type, children) => fixture('lsblk', ['--json', '--inverse', '--output', 'NAME,TYPE,MAJ:MIN', '--', '/dev/block/253:4'],
    JSON.stringify({ blockdevices: [{ name: 'private-root-volume', type, 'maj:min': '253:4', children }] }))
   const collect = async () => { await clockNow(app); return cli(laptop.token, null, laptop.id, label, `${bin}:${process.env.PATH}`) }
@@ -125,7 +126,8 @@ try {
   assert.equal((await collect()).code, 0)
   const pass = await detail()
   assert.equal(pass.latest[0].result, 'pass'); assert.equal(pass.manualRequirement, null)
-  await topology('lvm', [])
+  // F2FS can span devices outside the topology of its primary block volume.
+  await mount('f2fs')
   const unreadable = await collect()
   assert.equal(unreadable.code, 1)
   assert.deepEqual(Object.keys(lastPayload).sort(), ['error', 'observedAt', 'outcome', 'revision'])
@@ -141,14 +143,27 @@ try {
   proof.set('file', new File(['Dated root-volume encryption review for ' + label], 'root-volume-review.txt'))
   const uploaded = await app.fetch('/app/requirements/' + unknown.manualRequirement.id + '/uploads', { method: 'POST', headers: { origin: app.origin }, body: proof })
   assert.equal(uploaded.status, 303)
-  assert.equal((await get(uploaded.headers.get('location').replace('/app/', '/api/'))).origin, 'manually-asserted')
+  manualReceipt = uploaded.headers.get('location').replace('/app/', '/api/')
+  assert.equal((await get(manualReceipt)).origin, 'manually-asserted')
   assert.equal((await detail()).latest[0].result, 'unknown')
+  await mount('ext4')
   await topology('crypt', [])
   assert.equal((await collect()).code, 0)
   const connection = () => get('/api/connections/' + laptop.id)
   const retained = (await connection()).runs
   assert.deepEqual(retained.map(r => JSON.parse(r.coverage_json).root_volume_encrypted ?? null), [true, null, true, false])
-  await app.clock(new Date(Date.now() + 3 * 3600000).toISOString()); await app.tick()
+  assert.ok(retained.every(r => r.finished_at === JSON.parse(r.coverage_json).received_at), 'Collection receipts use the installation clock')
+  const lastRead = Date.parse(retained[0].started_at)
+  await app.clock(new Date(lastRead + 149 * 60000).toISOString())
+  assert.equal((await detail()).latest[0].result, 'pass')
+  await app.clock(new Date(lastRead + 151 * 60000).toISOString())
+  const expired = await detail()
+  assert.equal(expired.latest[0].result, 'unknown'); assert.match(expired.latest[0].reason, /stale/)
+  assert.equal(expired.runs[0].passed, 1)
+  assert.equal((await get('/api/tests')).tests.find(t => t.id === linuxTest).status, 'unknown')
+  assert.match(await (await app.fetch('/app/tests?integration=Linux+laptop+collector')).text(), /1 unknown/)
+  assert.match(await (await app.fetch('/app/tests/' + linuxTest)).text(), /Manual proof required/)
+  await app.tick()
   const stale = await detail()
   assert.equal(stale.latest[0].result, 'unknown'); assert.match(stale.latest[0].reason, /stale/)
   assert.ok(stale.manualRequirement)
@@ -169,7 +184,8 @@ try {
   const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
   const retained = new TextDecoder().decode(raw)
   assert.ok(!retained.includes(issued.token) && !retained.includes(laptop.token) && !retained.includes('collector_token_hash'))
-  const target = await runtime()
+  const beforeRestore = await get('/api/connections/' + laptop.id)
+  const target = await runtime({ origin: 'http://127.0.0.1:8788', ownerEmail: 'restore-owner@example.test' })
   try {
    await target.signin(); await clockNow(target)
    const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history':'unverified acknowledged' }, body: raw })
@@ -180,10 +196,18 @@ try {
    assert.equal(state.connection.status, 'inactive after restore')
    const restoredLaptop = await (await target.fetch('/api/connections/' + laptop.id)).json()
    assert.equal(restoredLaptop.connection.status, 'inactive after restore')
-   assert.deepEqual(restoredLaptop.runs.map(r => JSON.parse(r.coverage_json).root_volume_encrypted ?? null), [true, null, true, false])
+   assert.deepEqual(restoredLaptop.runs, beforeRestore.runs)
+   assert.deepEqual(await (await target.fetch(manualReceipt)).json(), await get(manualReceipt))
    const restoredTest = await (await target.fetch('/api/tests/' + linuxTest)).json()
    assert.equal(restoredTest.latest[0].result, 'unknown')
    assert.ok(restoredTest.runs.some(r => r.failed === 1) && restoredTest.runs.some(r => r.passed === 1))
+   const disconnected = await (await target.fetch('/app/connections/' + laptop.id)).text()
+   assert.ok(!disconnected.includes('--origin '), 'A restored connection offers no command before rotation')
+   const reconnected = await target.fetch(`/app/collectors/${laptop.id}/rotate`, { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/json' }, body: '{}' })
+   assert.equal(reconnected.status, 200)
+   const command = /--origin (\S+) --connection/.exec(await reconnected.text())?.[1]
+   assert.equal(command, target.origin, 'Restored collectors must send the new token only to the receiving installation')
+   assert.equal((await get('/api/connections/' + laptop.id)).connection.api_base, app.origin)
    const fresh = await post(`/api/collectors/${issued.id}/rotate`, {}, 200, target)
    await clockNow(target); assert.equal((await cli(fresh.token)).code, 1, 'PORTABLE-001 fresh credentials still require explicit collection reauthorization')
    await post('/api/archive/reauthorize', { capability: 'collections', subject: issued.id }, 200, target)
