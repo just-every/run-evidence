@@ -1,4 +1,4 @@
-# Move in from Vanta, Drata or Secureframe
+# Move in to Evidence
 
 Evidence reads each incumbent separately from its documented export, makes no provider calls and is not affiliated with any of them. Compatibility has been checked against fixtures built from each provider's published schema (Vanta's Manage and Auditor API responses, Secureframe's API responses, Drata's evidence package); this release has not been run against a live tenant, and the live-account journey is a named gap. Credentials are never read from a ZIP and nothing is connected by importing: reconnect each source from **Connections** to start fresh observations.
 
@@ -47,3 +47,9 @@ Open **Import history**, then the import's **Durable import journal** to inspect
 **Undo imported additions** removes active links admitted by that import. It preserves the original ZIP, manifest, immutable receipts, files, actors, provenance and approvals. It does not delete later native uploads, control edits or decisions. Repeated Undo or Continue actions resume the recorded reversal direction.
 
 For exact parser limits and technical custody behavior, read [Drata evidence move-in](DRATA-IMPORT.md). Include import custody in your [Evidence archive](BACKUP-RESTORE.md).
+
+## Comp AI
+
+In the Comp AI auditor view, choose **Export All Evidence** and enable **Include raw JSON files** if you want structured automation runs. In Evidence, open **Move in → Comp AI**, upload the downloaded ZIP, and check the counts and any refused rows. Choose **Save review for approval**, then **Approve and import**. Check **Import history** to view or export the admitted records and download the original ZIP. [Comp AI export dialog](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/app/src/app/%28app%29/%5BorgId%5D/auditor/%28overview%29/components/ExportEvidenceButton.tsx)
+
+Evidence reads the organization’s `manifest.json`, task summaries, attachments, automation reports and available run JSON. It keeps dates and source IDs and labels the records as imported history. Missing-file notices and invalid or duplicate runs appear in the preview. Detailed run logs and results stay in the original ZIP. Uploading the same ZIP again opens the existing review. **Undo imported additions** unlinks the records and preserves the ZIP. The upload limits are 20 MiB compressed, 25 MiB expanded and 10 MiB per file. Compatibility was tested with an invented export matching Comp AI’s published exporter. [ZIP layout](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/api/src/trigger/evidence-export/export-organization-evidence.ts) [Run JSON shape](https://github.com/trycompai/comp/blob/333225283685cd4e1cc1c8b70df3c102a9530f59/apps/api/src/tasks/evidence-export/evidence-json-builder.ts)

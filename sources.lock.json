@@ -3681,7 +3681,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "c3c459b97ee7586f085be1b0b443a9f485f673f1c7213847fdafc0278acfbc07",
+      "sha256": "9065ee9a24e3417b1143b20bcaa51be58e6fa67ede380dabb14a82d18fe80c89",
       "executable": false
     },
     "docs/OPERATIONS.md": {
@@ -8225,7 +8225,7 @@
       "executable": false
     },
     "tests/helpers/comp-ai-journey.mjs": {
-      "sha256": "6a156a4f73d93c9dd270e8247e0b42bb5a45b1c94159670bd05f983dc52802c5",
+      "sha256": "efcc67d9f92b499f1521ec672d10c1af807d68ab38516e29fa47467f092e0824",
       "executable": false
     },
     "tests/helpers/control-browser.mjs": {

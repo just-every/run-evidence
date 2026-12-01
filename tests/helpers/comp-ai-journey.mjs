@@ -60,12 +60,16 @@ export async function migrateCompAI() {
   assert.match(await (await alpha.fetch('/app/import/' + review.id)).text(), /Save reviewed counts/)
   assert.deepEqual(await records(alpha), [])
   assert.equal((await post(alpha, at(review.id) + '/commit', { approve: 'commit', fingerprint: 'unreviewed' })).status, 409)
-  const plan = await post(alpha, at(review.id) + '/mapping', { mapping: { identity: [] } })
-  assert.equal(plan.status, 200)
-  const approved = { approve: 'commit', fingerprint: (await plan.json()).review.fingerprint }
-  const commit = await post(alpha, at(review.id) + '/commit', approved)
-  assert.equal(commit.status, 200)
-  assert.equal((await commit.json()).job.state, 'completed')
+  const appPath = '/app/import/' + review.id
+  const form = (action, body) => alpha.fetch(appPath + '/' + action, {
+   method: 'POST', headers: { origin: alpha.origin }, body: new URLSearchParams(body),
+  })
+  assert.equal((await form('mapping', {})).status, 303)
+  const saved = await (await alpha.fetch(at(review.id))).json()
+  const approved = { approve: 'commit', fingerprint: saved.review.fingerprint }
+  assert.equal((await form('commit', approved)).status, 303)
+  const committed = await (await alpha.fetch(at(review.id))).json()
+  assert.equal(committed.job.state, 'completed')
 
   const admitted = await records(alpha)
   assert.equal(admitted.length, 20)
@@ -98,8 +102,14 @@ export async function migrateCompAI() {
   assert.deepEqual(await records(beta), [])
   const betaUpload = await upload(beta, path, fixture)
   assert.equal(betaUpload.status, 201)
-  assert.notEqual((await betaUpload.json()).review.id, review.id)
+  const betaId = (await betaUpload.json()).review.id
+  assert.notEqual(betaId, review.id)
   assert.deepEqual(await records(beta), [])
+  const betaPlan = await post(beta, at(betaId) + '/mapping', { mapping: { identity: [] } })
+  assert.equal(betaPlan.status, 200)
+  const betaCommit = await post(beta, at(betaId) + '/commit', { approve: 'commit', fingerprint: (await betaPlan.json()).review.fingerprint })
+  assert.equal((await betaCommit.json()).job.state, 'completed')
+  assert.deepEqual(await records(alpha), admitted)
 
   const undone = await post(alpha, at(review.id) + '/undo', { approve: 'undo' })
   assert.equal(undone.status, 200)
@@ -108,7 +118,8 @@ export async function migrateCompAI() {
   assert.deepEqual(await source(alpha, review.id), fixture)
   assert.equal((await (await upload(alpha, path, fixture)).json()).review.id, review.id)
   assert.deepEqual(await records(alpha), [])
-  assert.equal((await (await beta.fetch('/api/import')).json()).imports.length, 1)
+  assert.equal((await records(beta)).length, admitted.length)
+  assert.deepEqual(await source(beta, betaId), fixture)
  } finally {
   await beta?.close()
   await alpha.close()
