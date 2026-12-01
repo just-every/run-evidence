@@ -8662,7 +8662,7 @@
       "executable": false
     },
     "tests/helpers/portable-format.mjs": {
-      "sha256": "72ccf5c3a2ac06eeabc3bd4c40b45091649794bcea7d52f7ab06a4a9276555b2",
+      "sha256": "52ace9cf3f6051eaf8e86af3617ac7a86dc4cae9a12ecb9558ee88bebe0e8ab2",
       "executable": false
     },
     "tests/helpers/portable-journey.mjs": {
