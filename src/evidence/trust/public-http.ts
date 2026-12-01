@@ -1,5 +1,5 @@
 import { runtimeBindings,type Bindings } from '../../auth.server'
-import { auditStatement, readInput } from '../door'
+import { auditStatement, readInput, text } from '../door'
 import { safeHeaders } from '../review/frame'
 import { capabilityAllowed } from '../archive/capabilities'
 import { Refusal } from '../upload'
@@ -9,7 +9,8 @@ import { customerAccess,grantActor,grantRecords,submitToRecord } from './grants'
 import { publicFeed } from './data'
 import { subprocessorList } from './updates'
 import { deliveryWebhook } from './events'
-import { confirmationPage,trustMessage,trustPublicPage } from './public-view'
+import { answerQuestion, questionLimit } from './questions'
+import { confirmationPage,trustMessage,trustPublicPage,trustQuestionPage } from './public-view'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:safeHeaders})
 export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
  return async(request:Request,original:Bindings):Promise<Response|null>=>{
@@ -36,12 +37,21 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     const result=await confirm(env,token,now)
     return wantsJson?json(result):trustMessage('Subscription confirmed','You will receive updates in the categories you selected.')
    }
-   const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
-   if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!customer)throw new Refusal('Not found.',404)
+   const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/questions|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
+   const isQuestion=path==='/trust/questions'||!!customer&&path.endsWith('/questions')
+   if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!isQuestion&&!customer)throw new Refusal('Not found.',404)
    const grant=customer?await customerAccess(env,customer[1],now):null
    if(customer&&!grant)throw new Refusal('Not found.',404)
    const rules=await settings(env)
    if(!rules.public_enabled||!await capabilityAllowed(env,'shares'))throw new Refusal('Trust center is unavailable.',404)
+   if(isQuestion) {
+    if(request.method!=='POST')throw new Refusal('Method not allowed.',405)
+    if(![env.AUTH_ORIGIN,'null'].includes(request.headers.get('origin')??'')||request.headers.get('sec-fetch-site')==='cross-site')throw new Refusal('Same-origin request required.',403)
+    const question=text(await readInput(request,8192),'question',questionLimit)
+    const page=customer?'/trust/customer/'+customer[1]:'/trust'
+    const answer=answerQuestion(question,await publicFeed(env,grant?.id??null,null,now),page)
+    return wantsJson?json(answer):trustQuestionPage(page,answer)
+   }
    if(path==='/trust/subscribe') {
     if(request.method!=='POST')throw new Refusal('Method not allowed.',405)
     // Bearer-free sign-up is same-origin. Public pages use no-referrer, which

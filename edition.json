@@ -14,7 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +482,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +904,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2678,6 +2672,30 @@
       }
     },
     {
+      "id": "runeditrun/base-history-fc087ac",
+      "role": "module",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      }
+    },
+    {
       "id": "runeditrun/base-history-4a78339",
       "role": "module",
       "source": {
@@ -3285,6 +3303,7 @@
           "src/evidence/trust/owner-view.ts",
           "src/evidence/trust/public-http.ts",
           "src/evidence/trust/public-view.ts",
+          "src/evidence/trust/questions.ts",
           "src/evidence/trust/subscribers.ts",
           "src/evidence/trust/updates.ts",
           "src/evidence/ui.ts",
