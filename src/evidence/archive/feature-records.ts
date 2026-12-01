@@ -1,7 +1,7 @@
 import { validateManifestArchive } from '../connect/manifest-archive'
 import { sha,fail } from './format'
 import { pages,staged,type Store } from './registry'
-import { validateExtraction } from '../vendor/review-model'
+import { auditReportPassage, validateExtraction } from '../vendor/review-model'
 import { validChoice } from '../answer/format'
 import { publicBase } from '../net'
 import { DAY } from '../remedy/storage'
@@ -64,9 +64,9 @@ export async function validateFeatureRecords(env:Store,id:string) {
      else if(c.kind==='audit-report'){
       const r=await env.DB.prepare(`SELECT r.vendor_id,r.document_id,r.snapshot_json,r.snapshot_hash FROM ${t('vendor_document_reviews')} r JOIN ${t('vendor_review_decisions')} d ON d.review_id=r.id AND d.decision='approved' AND d.snapshot_hash=r.snapshot_hash WHERE r.id=?`).bind(c.source_id).first<any>()
       if(!r)fail('Missing retained SOC report review.')
-      const s=JSON.parse(r.snapshot_json),page=s.pages.findIndex((p:string)=>p.includes(c.quote))
-      if(page<0||c.revision!==r.snapshot_hash+':'+s.document_sha256)fail('Invalid retained SOC report passage.')
-      expected=`/app/vendors/${r.vendor_id}/document-reviews/${c.source_id}/pages/${page+1}`
+      const s=JSON.parse(r.snapshot_json),passage=auditReportPassage(s,c.quote)
+      if(!passage||c.revision!==r.snapshot_hash+':'+s.document_sha256)fail('Invalid retained SOC report passage.')
+      expected=`/app/vendors/${r.vendor_id}/document-reviews/${c.source_id}/pages/${passage.page}`
      }else if(c.kind==='approved-answer'){
       const id=c.source_id.slice(0,36),qid=c.source_id.slice(37),d=await env.DB.prepare(`SELECT d.questionnaire_id,d.snapshot_json,d.snapshot_hash FROM ${t('questionnaire_drafts')} d JOIN ${t('questionnaire_approvals')} a ON a.draft_id=d.id AND a.snapshot_hash=d.snapshot_hash WHERE d.id=?`).bind(id).first<any>()
       const a=d?JSON.parse(d.snapshot_json).answers.find((a:any)=>a.id===qid):null

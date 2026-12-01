@@ -7,6 +7,8 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { resolve, extname, join } from 'node:path'
 import { chromium } from 'playwright'
 import { runtime } from './helpers/runtime.mjs'
+import { vendorOcrAssets, vendorOcrContentType } from '../scripts/vendor-ocr-assets.mjs'
+import { vendorOcrBrowser } from './helpers/vendor-ocr-browser.mjs'
 const app = await runtime(), output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT ?? '.cache/browser/vendor')
 let browser, server, origin
 const api = async (path, body) => { const r = await app.fetch(path, { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const text = await r.text(); assert.ok(r.status < 300, path + text); return JSON.parse(text) }
@@ -58,6 +60,11 @@ try {
  server = createServer(async (req, res) => {
   try {
    const url = new URL(req.url, origin), path = resolve('public', '.' + url.pathname)
+   const asset = url.pathname.slice(1)
+   if (Object.hasOwn(vendorOcrAssets, asset)) {
+    res.writeHead(200, { 'content-type': vendorOcrContentType(asset) })
+    res.end(await readFile(vendorOcrAssets[asset])); return
+   }
    if (path.startsWith(resolve('public') + '/') && /\.(css|woff2?|svg|png|js)$/.test(path)) { res.writeHead(200, { 'content-type': ({ '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.js': 'text/javascript' })[extname(path)] }); res.end(await readFile(path)); return }
    const chunks = []; for await (const chunk of req) chunks.push(chunk)
    const headers = { ...req.headers, host: new URL(app.origin).host }; if (headers.origin === origin) headers.origin = app.origin
@@ -75,7 +82,12 @@ try {
   const supplierPath = new URL(links[width].url).pathname
   const context = await browser.newContext({ viewport: { width, height: 1000 } })
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-  const capture = async name => { await page.evaluate(() => document.fonts.ready); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}`); await page.screenshot({ path: join(output, `${width}-${name}.png`), fullPage: true }) }
+  const capture = async name => {
+   await page.waitForLoadState('load')
+   await page.evaluate(() => document.fonts.ready)
+   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}`)
+   await page.screenshot({ path: join(output, `${width}-${name}.png`), fullPage: true })
+  }
   // The supplier needs no sign-in: the link shows only its own requests.
   await page.goto(origin + supplierPath)
   await page.getByRole('heading', { name: 'Security information for Acme Notes' }).waitFor()
@@ -204,6 +216,7 @@ try {
   assert.match(await page.locator('pre').innerText(),/opérators/)
   await page.getByRole('link',{name:'Download original text report',exact:true}).waitFor()
   await capture('vendor-text-source')
+  await vendorOcrBrowser({ page, context, origin, person: person.id, program: reportProgram.id, otherVendor: vendor.id, capture })
   // ERASE-001: privacy requests, hold review and the confirmed receipt use the
   // existing application shell at both required widths.
   await page.goto(origin + '/app/privacy')

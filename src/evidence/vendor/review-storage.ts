@@ -1,12 +1,12 @@
 import type { Bindings } from '../../auth.server'
 import { auditStatement,text,oneOf,type Actor,type Input } from '../door'
-import { Refusal } from '../upload'
+import { boundedBody, Refusal } from '../upload'
 import { requirePerson } from '../program/people'
 import { addMonths } from '../cadence'
 import { sha } from '../archive/format'
 import { documentBytes,documents,profileOf,storeDocument,type DocumentRow } from './storage'
 import { answersOf,requestsOf } from './diligence'
-import { extractFields,readDocumentPages,validateExtraction,fieldKinds,type Extraction } from './review-model'
+import { extractFields,readDocumentPages,readPdfText,validateExtraction,fieldKinds,maxSourceCharacters,type Extraction } from './review-model'
 export interface Review {id:string;document_id:string;vendor_id:string;revision:number;snapshot_json:string;snapshot_hash:string;reason:string;proposed_by:string;proposed_at:string}
 const digest=(s:string)=>sha(new TextEncoder().encode(s))
 export async function reviewOf(env:Bindings,vendor:string,id:string) {const row=await env.DB.prepare('SELECT * FROM vendor_document_reviews WHERE vendor_id=? AND id=?').bind(vendor,id).first<Review>();if(!row)throw new Refusal('Document review not found.',404);return row}
@@ -26,6 +26,45 @@ export async function prepareReview(env:Bindings,vendor:string,document:string,a
  const bytes=await documentBytes(env,doc);if(!bytes)throw new Refusal('Original bytes are unavailable or changed.',409)
  const source=await readDocumentPages(bytes,doc.filename,doc.media_type)
  return append(env,vendor,document,{...extractFields(document,doc.sha256,source.pages,doc.kind),source_format:source.source_format},'Initial extraction; all pages need human review',actor,now)
+}
+
+export async function ocrSource(env: Bindings, vendor: string, document: string) {
+ const doc = (await documents(env, vendor)).find(d => d.id === document)
+ if (!doc) throw new Refusal('Document not found.', 404)
+ if (doc.kind !== 'soc2') throw new Refusal('On-device OCR supports SOC 2 PDFs.', 422)
+ const bytes = await documentBytes(env, doc)
+ if (!bytes) throw new Refusal('Original bytes are unavailable or changed.', 409)
+ return { doc, pages: await readPdfText(bytes) }
+}
+
+export async function prepareOcrReview(env: Bindings, vendor: string, document: string, request: Request, actor: Actor, now: Date) {
+ const body = await boundedBody(request, 1024 * 1024)
+ let input: { document_sha256?: unknown; pages?: unknown } | null
+ try { input = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body)) }
+ catch { throw new Refusal('Send OCR results as UTF-8 JSON.') }
+ const { doc, pages } = await ocrSource(env, vendor, document)
+ if (input?.document_sha256 !== doc.sha256) throw new Refusal('OCR results must match the retained original PDF fingerprint.', 409)
+ const recognized = input.pages
+ if (!Array.isArray(recognized) || recognized.length !== pages.length ||
+  recognized.some(text => typeof text !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text))) {
+  throw new Refusal('Send one OCR result per original PDF page.')
+ }
+ if (pages.every(page => page.trim())) throw new Refusal('Every page has searchable text. Use Prepare cited review.', 422)
+ const ocrPages: number[] = [], unreadable: string[] = []
+ for (const [i, native] of pages.entries()) {
+  const text = (recognized[i] as string).trim()
+  if (native.trim()) {
+   if (text) throw new Refusal('OCR cannot replace a page with native PDF text.')
+   continue
+  }
+  pages[i] = text
+  if (text) ocrPages.push(i + 1)
+  else unreadable.push(`Page ${i + 1}: unreadable after OCR. Inspect the original PDF page.`)
+ }
+ if (pages.join('').length > maxSourceCharacters) throw new Refusal('Review source exceeds 500,000 text characters.', 413)
+ const snapshot = extractFields(document, doc.sha256, pages, doc.kind)
+ snapshot.unresolved.push(...unreadable)
+ return append(env, vendor, document, { ...snapshot, source_format: 'pdf', ocr_pages: ocrPages }, 'On-device OCR proposal; compare recognized text with the original pages', actor, now)
 }
 // Final supplier answers are immutable. Retain a lossless, paginated JSON
 // transcript beside them; citations resolve to this exact source snapshot.
@@ -53,9 +92,17 @@ export async function correctReview(env:Bindings,vendor:string,id:string,input:I
  const snapshot=JSON.parse(prior.snapshot_json) as Extraction,field=snapshot.fields.find(f=>f.id===input.field_id),added=typeof input.field_id==='string'&&input.field_id.startsWith('new:')?input.field_id.slice(4):''
  if(!field&&!fieldKinds.includes(added as typeof fieldKinds[number]))throw new Refusal('Choose a proposed field or the kind of an omitted field.')
  const value=text(input,'value',4000),quote=text(input,'quote',4000),page=Number(text(input,'page',3))
- if(!quote.toLowerCase().includes(value.toLowerCase())||!snapshot.pages[page-1]?.includes(quote))throw new Refusal('The corrected value must be supported by the cited original passage.')
- if(field)Object.assign(field,{value,quote,page})
- else {snapshot.fields.push({id:'field-'+(snapshot.fields.length+1),kind:added as typeof fieldKinds[number],value,quote,page});snapshot.unresolved=snapshot.unresolved.filter(s=>!s.startsWith(added+':'))}
+ const transcription = input.reviewer_transcription === 'yes'
+ const passageExists = transcription ? snapshot.ocr_pages?.includes(page) : snapshot.pages[page - 1]?.includes(quote)
+ if (!quote.toLowerCase().includes(value.toLowerCase()) || !passageExists) throw new Refusal('The corrected value must be supported by the cited original passage.')
+ const passage = { value, quote, page, ...(transcription ? { reviewer_transcription: true as const } : {}) }
+ if (field) {
+  delete field.reviewer_transcription
+  Object.assign(field, passage)
+ } else {
+  snapshot.fields.push({ id: 'field-' + (snapshot.fields.length + 1), kind: added as typeof fieldKinds[number], ...passage })
+  snapshot.unresolved = snapshot.unresolved.filter(s => !s.startsWith(added + ':'))
+ }
  return append(env,vendor,prior.document_id,snapshot,text(input,'reason',500),actor,now)
 }
 export async function bridgeState(env:Bindings,vendor:string,snapshot:Extraction,now:Date) {

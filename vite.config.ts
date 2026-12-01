@@ -1,8 +1,10 @@
 import { cloudflare } from '@cloudflare/vite-plugin'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { readFileSync } from 'node:fs'
 import { demoSockets } from './src/modules/demo/vite.mjs'
+import { vendorOcrAssets, vendorOcrContentType } from './scripts/vendor-ocr-assets.mjs'
 
 // Only `vite dev` loads the local-only entry and the checkout's dev key; a build
 // keeps src/server.ts and never sees either (rer build checks its output).
@@ -15,4 +17,24 @@ const serve = { main: './src/server.dev.ts', vars: { ...local('RER_DEV_ORIGIN'),
 // The app and the standalone private collector share this SDK catalog.
 const server = { fs: { allow: ['src', 'public', 'node_modules', 'scripts/private-collector/ai-sdks.json'], deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'] } }
 
-export default defineConfig(({ command, isPreview }) => ({ server, plugins: [demoSockets(), cloudflare({ inspectorPort: false, viteEnvironment: { name: 'ssr' }, persistState: { path: process.env.RER_STATE_DIR ?? '.wrangler/state' }, ...(command === 'serve' && !isPreview ? { config: serve } : process.env.RER_DEV_ORIGIN ? { config: { vars: local('RER_DEV_ORIGIN') } } : {}) }), tanstackStart(), react()] }))
+function vendorOcr(): Plugin {
+ return {
+  name: 'evidence-vendor-ocr',
+  configureServer(server) {
+   server.middlewares.use((request, response, next) => {
+    const path = request.url?.split('?')[0].slice(1) ?? ''
+    if (!Object.hasOwn(vendorOcrAssets, path)) return next()
+    response.setHeader('Content-Type', vendorOcrContentType(path))
+    response.end(readFileSync(vendorOcrAssets[path]))
+   })
+  },
+  generateBundle() {
+   if (this.environment.name !== 'client') return
+   for (const [fileName, path] of Object.entries(vendorOcrAssets)) {
+    this.emitFile({ type: 'asset', fileName, source: readFileSync(path) })
+   }
+  },
+ }
+}
+
+export default defineConfig(({ command, isPreview }) => ({ server, plugins: [vendorOcr(), demoSockets(), cloudflare({ inspectorPort: false, viteEnvironment: { name: 'ssr' }, persistState: { path: process.env.RER_STATE_DIR ?? '.wrangler/state' }, ...(command === 'serve' && !isPreview ? { config: serve } : process.env.RER_DEV_ORIGIN ? { config: { vars: local('RER_DEV_ORIGIN') } } : {}) }), tanstackStart(), react()] }))

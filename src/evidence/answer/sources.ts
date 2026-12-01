@@ -5,8 +5,8 @@ import { Refusal } from '../upload'
 import { sha } from '../archive/format'
 import { documentBytes,documents } from '../vendor/storage'
 import { receipt,storedBytes } from '../storage'
-import type { Extraction } from '../vendor/review-model'
 import { policyChoice, type PolicyChoice } from './binary'
+import { auditReportPassage, type Extraction } from '../vendor/review-model'
 export interface Source {id:string;kind:string;source_id:string;quote:string;revision:string;period_from:string;period_to:string;state:string;href:string;fingerprint:string}
 export interface DraftSource {citation:Source;choice?:PolicyChoice}
 async function resolvePassage(env:Bindings,kind:string,id:string,quote:string,now:Date,chain=new Set<string>(),draft=false) {
@@ -59,13 +59,13 @@ async function resolvePassage(env:Bindings,kind:string,id:string,quote:string,no
   if(!r)throw new Refusal('Choose the latest exact approved SOC report review.',409)
   const doc=(await documents(env,r.vendor_id)).find(d=>d.id===r.document_id),snapshot=JSON.parse(r.snapshot_json) as Extraction
   if(!doc||!['soc1','soc2'].includes(doc.kind)||doc.sha256!==snapshot.document_sha256||!await documentBytes(env,doc)||await env.DB.prepare('SELECT 1 FROM vendor_documents WHERE supersedes=?').bind(doc.id).first())throw new Refusal('The approved report was superseded or its original bytes are unavailable.',409)
-  const page=snapshot.pages.findIndex(p=>p.includes(quote));if(page<0)throw new Refusal('The passage is absent from the approved report.')
-  body=snapshot.pages[page];revision=r.snapshot_hash+':'+doc.sha256
+  const passage=auditReportPassage(snapshot,quote);if(!passage)throw new Refusal('Choose a passage from the approved report. OCR passages must cite a reviewed field.')
+  body=passage.text;revision=r.snapshot_hash+':'+doc.sha256
   const period=snapshot.fields.find(f=>f.kind==='period')?.value??'',dates=period.match(/\d{4}-\d\d-\d\d/g)
   if(!period.trim())throw new Refusal('Review a cited report period or as-of date before using this report as an answer source.',409)
   from=dates?.[0]??period;to=dates?.at(-1)??''
-  state=snapshot.fields.some(f=>(f.kind==='exception'||(f.kind==='opinion'&&f.value!=='unqualified'))&&(f.quote.includes(quote)||quote.includes(f.quote)))?'fail':'approved'
-  href=`/app/vendors/${r.vendor_id}/document-reviews/${id}/pages/${page+1}`
+  state=snapshot.fields.some(f=>(!snapshot.ocr_pages||f.page===passage.page)&&(f.kind==='exception'||(f.kind==='opinion'&&f.value!=='unqualified'))&&(f.quote.includes(quote)||quote.includes(f.quote)))?'fail':'approved'
+  href=`/app/vendors/${r.vendor_id}/document-reviews/${id}/pages/${passage.page}`
  }else if(kind==='approved-answer'){
   const draft=id.slice(0,36),qid=id.slice(37)
   if(id[36]!==':'||!qid)throw new Refusal('Choose a prior answer as draftId:questionId.')
