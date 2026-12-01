@@ -10,7 +10,7 @@ interface DeskProfile {
 
 const profile: DeskProfile = source
 const boundedText = (value: string, limit: number) =>
- typeof value === 'string' && value.length > 0 && value.length <= limit && value.trim() === value
+ typeof value === 'string' && value.length > 0 && value.length <= limit && value.trim() === value && !/[\x00-\x1f\x7f]/.test(value)
 
 if (!boundedText(profile.purpose, 300) || !profile.purpose.includes('{deployment}') ||
     !boundedText(profile.deskIntro, 300) || !(cadences as readonly string[]).includes(profile.defaultCadence)) {

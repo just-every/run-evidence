@@ -3,6 +3,7 @@ import type { RefusedForm } from './form-state'
 import { themeFrame } from '../base/theme-frame'
 import { fontHead } from '../base/font-head'
 import branding from '../branding.json'
+import { brandAccent, installationTheme, seedTheme } from '../branding'
 import { evidenceProfile } from '../evidence-profile'
 import { cadences, groups, period, type Receipt } from './model'
 import type { desk } from './storage'
@@ -14,14 +15,14 @@ export type { PageOptions } from './shell'
 export const headers = { 'cache-control': 'no-store', 'referrer-policy': 'strict-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' }
 
 export async function page(title: string, body: string, status = 200, options: PageOptions = {}) {
- const frame = await themeFrame({ href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor === '#16181d' ? undefined : branding.primaryColor })
+ const frame = await themeFrame({ href: seedTheme, productName: branding.name, accentColor: brandAccent })
  const styles = ['/shell.css', '/components.css', '/desk.css', ...(options.styles ?? [])].map(href=>`<link rel="stylesheet" href="${escape(href)}">`).join('')
  const scripts = (options.scripts ?? []).map(src=>`<script src="${escape(src)}" defer></script>`).join('')
  return new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · ${escape(branding.name)}</title>${fontHead}${frame.head}${styles}${scripts}</head><body class="evidence-app">${appShell(title, body, options, options.member ? null : await shellFacts())}</body></html>`, { status, headers: { ...headers, 'content-type':'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${scripts ? "script-src 'self'; connect-src 'self'; " : ''}${frame.policy}` } })
 }
 // Signed out: the sign-in frame Base draws for /setup and local sign-in, never the owner chrome.
 export async function signedOutPage(request: Request) {
- const frame = await themeFrame({ href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor }), url = new URL(request.url)
+ const frame = await themeFrame({ href: installationTheme, productName: branding.name, accentColor: branding.primaryColor }), url = new URL(request.url)
  const body = `<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in required · ${escape(branding.name)}</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>Owner sign-in required</h1><p>This page belongs to the owner of this ${escape(branding.name)} installation. Sign in to open it.</p><p><a href="/signin?returnTo=${encodeURIComponent(url.pathname + url.search)}">Sign in to ${escape(branding.name)}</a></p></main></body></html>`
  return new Response(request.method === 'HEAD' ? null : body, { status: 401, headers: { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${frame.policy}` } })
 }
@@ -37,7 +38,7 @@ function requirementCard(r: DeskRequirement, selected: string) {
 }
 function addControl() {
  const scope = evidenceProfile.initialScope
- const scopeField = scope ? `<label>${escape(scope.label)}<select name="initial_scope"><option value="">Unspecified</option>${options(scope.choices)}</select></label>` : ''
+ const scopeField = scope ? `<label>${escape(scope.label)}<select name="initial_scope"><option value="">Unspecified</option>${scope.choices.map(choice => `<option value="${escape(choice)}">${escape(choice)}</option>`).join('')}</select></label>` : ''
  return slab(`<section class="add-control" aria-labelledby="add-control-title"><h2 id="add-control-title">Add a control</h2><form method="post" action="/app/controls"><label>Control in plain words<input name="name" maxlength="300" required placeholder="Review who can access customer data"></label><label>Group<select name="group" aria-label="Group">${options(groups)}</select></label>${scopeField}<label>Named proof<input name="proof" maxlength="300" required placeholder="Dated access review screenshot"></label><label>Cadence<select name="cadence" aria-label="Cadence">${options(cadences, evidenceProfile.defaultCadence)}</select></label><button>Add control</button></form></section>`, 'control-slab')
 }
 export async function deskPage(data: Awaited<ReturnType<typeof desk>>, owner: string, overdue: OverdueHold[] = [], query = '') {

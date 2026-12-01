@@ -2953,6 +2953,7 @@
           "src/app.server.ts",
           "src/auth.server.ts",
           "src/branding.json",
+          "src/branding.ts",
           "src/demo-data.ts",
           "src/demo-tests.ts",
           "src/demo.ts",

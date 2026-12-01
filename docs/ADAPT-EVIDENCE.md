@@ -9,8 +9,8 @@ shows a two-venue business using the extension points below.
 `APP_NAME` and `PRIMARY_COLOR` are the installer branding answers in
 `rer-setup.json`. Local setup reads and saves them in `src/branding.json`.
 For an adaptation kept in Git, commit the business's name and six-digit hex
-colour in that file. The name appears in the installed Lobby, sign-in and app
-chrome. The colour sets the installed app's primary actions. Keep the project,
+colour in that file. The installed Lobby, sign-in, setup and app chrome use
+the configured name and primary action colour. Keep the project,
 package, Worker, database and run-site identities as declared.
 
 Set `purpose` and `deskIntro` in `src/evidence-profile.json`. For a named
@@ -25,7 +25,7 @@ the installation.
 Keep the seed's built-in control groups. Use `initialScope` in
 `src/evidence-profile.json` for a business category that describes where a
 control applies, such as a venue, warehouse or system. Set a `label` and
-one to 25 distinct `choices` of up to 200 characters each. Set
+one to 25 distinct, single-line `choices` of up to 200 characters each. Set
 `initialScope` to `null` to omit the create-form selector.
 
 The desk saves a selected value as an attributed control-scope addition in
@@ -38,7 +38,8 @@ authenticated session. Scope values already recorded remain available if
 the selector choices change.
 
 Use **Export definitions and mappings (JSON)** on a control for a snapshot
-of its current scope. The full Evidence archive preserves scope history and
+of its current scope. Evidence restores controls from the complete archive.
+The full Evidence archive preserves scope history and
 its original actor attribution. A new kind of record outside existing scope
 needs a migration and a portability change. See the archive registry and
 schema in `src/evidence/archive/` and test export and restore together.

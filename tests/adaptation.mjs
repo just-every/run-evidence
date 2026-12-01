@@ -19,6 +19,17 @@ const search = async (app, query, date = '') => {
 }
 
 try {
+ const firstLobby = await (await app.fetch('/')).text()
+ assert.match(firstLobby, /Finish setup · Harbour &amp; Vine/)
+ assert.match(firstLobby, /href="\/installation-theme.css"/)
+ const signIn = await (await app.fetch('/signin')).text()
+ assert.match(signIn, /Harbour &amp; Vine/)
+ assert.match(signIn, /href="\/installation-theme.css"/)
+ const theme = await app.fetch('/installation-theme.css')
+ assert.equal(theme.status, 200)
+ assert.match(theme.headers.get('content-type'), /^text\/css/)
+ assert.match(await theme.text(), /@import url\("\/rer-theme\.css"\);\s+:root\{--rer-accent:#6B253F;--rer-accent-text:#ffffff\}/)
+ assert.equal((await app.fetch('/api/desk?q=fitzroy')).status, 401)
  await app.signin()
  const lobby = await (await app.fetch('/')).text()
  assert.match(lobby, /Harbour &amp; Vine keeps cellar, service and bottle shop records/)
@@ -58,14 +69,24 @@ try {
  const receipt = await (await app.fetch(receiptPath)).json()
  await app.clock('2026-10-12T12:00:00Z')
  const scopePath = '/api/controls/' + fitzroy.control_id + '/scope'
- const removal = await app.fetch(scopePath, {
+ const updateScope = (action, reason) => app.fetch(scopePath, {
   method: 'POST',
   headers: { origin: app.origin, 'content-type': 'application/json' },
-  body: JSON.stringify({ asset: 'Fitzroy', action: 'removed', reason: 'Cellar moved' }),
+  body: JSON.stringify({ asset: 'Fitzroy', action, reason }),
  })
- assert.equal(removal.status, 200)
+ assert.equal((await updateScope('removed', 'Cellar moved')).status, 200)
+ assert.equal((await updateScope('added', 'Temporary Fitzroy handover')).status, 200)
+ assert.equal((await updateScope('removed', 'Handover completed')).status, 200)
  assert.deepEqual(await search(app, 'fitzroy'), [])
  assert.equal((await search(app, 'fitzroy', '&date=2026-10-11')).length, 1)
+ const reportPath = '/api/controls/' + fitzroy.control_id + '/report?from=2026-10-10&to=2026-10-12'
+ const report = await (await app.fetch(reportPath)).json()
+ assert.deepEqual(report.changes.map(row => [row.asset, row.action, row.reason, row.actor_name]), [
+  ['Fitzroy', 'added', 'Selected when creating the control.', 'Evidence owner'],
+  ['Fitzroy', 'removed', 'Cellar moved', 'Evidence owner'],
+  ['Fitzroy', 'added', 'Temporary Fitzroy handover', 'Evidence owner'],
+  ['Fitzroy', 'removed', 'Handover completed', 'Evidence owner'],
+ ])
  console.log('PASS adapted Lobby, desk, create, dated scope search and control JSON export')
 
  const archive = await app.fetch('/api/archive/export')
@@ -74,8 +95,10 @@ try {
  assert.equal(journal.status, 200)
  const bytes = await archive.arrayBuffer()
  const archiveHeaders = { 'content-type': 'application/octet-stream', 'x-evidence-journal': JSON.stringify(await journal.json()) }
- restored = await runtime()
+ restored = await runtime({ origin: 'http://127.0.0.1:8788', ownerEmail: 'recovery@example.test' })
  await restored.signin()
+ assert.deepEqual(await search(restored, 'fitzroy'), [])
+ assert.equal((await restored.fetch('/installation-theme.css')).status, 404)
  for (const dryRun of [true, false]) {
   const response = await restored.fetch('/api/archive/restore' + (dryRun ? '?dry-run=1' : ''), {
    method: 'POST',
@@ -88,6 +111,7 @@ try {
  assert.equal((await search(restored, 'carlton'))[0].cadence, 'monthly')
  assert.equal((await search(restored, 'fitzroy', '&date=2026-10-11'))[0].cadence, 'weekly')
  assert.deepEqual((await (await restored.fetch(exportPath)).json()).scope, [])
+ assert.deepEqual((await (await restored.fetch(reportPath)).json()).changes, report.changes)
  const download = await restored.fetch(receiptPath + '/download')
  assert.equal(download.status, 200)
  assert.equal(createHash('sha256').update(Buffer.from(await download.arrayBuffer())).digest('hex'), receipt.sha256)
