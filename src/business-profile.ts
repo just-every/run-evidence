@@ -1,5 +1,5 @@
-import savedBranding from './branding.json'
-import { groups } from './evidence/model'
+import savedBranding from './branding.json' with { type: 'json' }
+import { groups } from './evidence/model.ts'
 
 interface BusinessProfile {
  name?: string

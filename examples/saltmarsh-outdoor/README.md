@@ -16,3 +16,7 @@ Open the requirement as the owner. The upload form defaults to **Sensitive** bec
 Create a second control, `Review storefront refund overrides`, in **Access**. In **Access**, invite warehouse lead Rowan Ellis at `rowan@example.test` and grant **Contributor** for **One control**, selecting the damaged-stock control. From the private dev browser, open `/signin` and switch to Rowan. Open the Proof desk to upload a synthetic receiving log. Rowan sees the assigned control and receipt history for ordinary proof. The refund control, retained-file downloads and the archive stay outside this grant. Revoke the grant on Access and try the previous requirement address again.
 
 Use a disposable copy for [upgrade and recovery](../../docs/ADAPTING-EVIDENCE.md). Keep real logs, invitation material and recovery files outside Git.
+
+## Release rehearsal
+
+The repository had one published tag, `v0.1.0`. The rehearsal kept the Saltmarsh profile in a business-only `config/business.json` commit at that tag, then merged the newer branch candidate. Git kept the profile automatically. A separate rehearsal with business wording written directly into `src/evidence/view.ts` produced a content conflict there. Keep the release's renderer and move that wording to `deskIntro` in the profile.

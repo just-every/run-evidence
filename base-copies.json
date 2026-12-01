@@ -151,6 +151,15 @@
       },
       "modes": {
         "RUN-LOCALLY.md": "100644"
+      },
+      "adapted": {
+        "RUN-LOCALLY.md": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "RUN-LOCALLY.md": {
+          "sha256": "6c3d3f79fca6639bcbf4167c6df8dae30d18c1ce6975cfe19bce3e9f0de02ad8",
+          "mode": "100644"
+        }
       }
     },
     {

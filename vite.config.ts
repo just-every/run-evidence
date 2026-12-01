@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { existsSync, readFileSync } from 'node:fs'
 import { demoSockets } from './src/modules/demo/vite.mjs'
-import { validateBusinessProfile } from './src/business-profile'
+import { validateBusinessProfile } from './src/business-profile.ts'
 
 // Only `vite dev` loads the local-only entry and the checkout's dev key; a build
 // keeps src/server.ts and never sees either (rer build checks its output).
