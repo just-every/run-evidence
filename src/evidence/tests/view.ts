@@ -16,6 +16,7 @@ export async function testsPage(workspace: WorkspaceView | null, types: string[]
 }
 export interface TestDetail {
  test: TestRow; criteria: Criterion[]; entry?: CatalogueEntry
+ manualRequirement: { id: string; guidance: string } | null
  revisions: { revision: number; criteria_json: string; excluded_json: string; cadence: string; actor: string; reason: string; at: string }[]
  controls: { id: string; name: string; library_id: string | null }[]
  runs: { id: string; trigger: string; started_at: string; revision: number; library_revision: number; population: number; passed: number; failed: number; unknown: number; not_applicable: number }[]
@@ -33,7 +34,7 @@ function resultsSlab(d: TestDetail) {
  const sources = [...new Set(d.latest.map(o => o.source_label))], revised = new Set(d.latest.map(o => o.revision)).size > 1
  const remediation = rows.some(o => o.obligation), sla = rows.some(o => o.sla), tickets = rows.some(o => o.tickets.length)
  const head = ['Resource', 'Result', 'Reason', 'Observed', 'Source', ...(remediation ? ['Remediation'] : []), ...(sla ? ['SLA'] : []), ...(tickets ? ['Tickets'] : [])]
- const cells = rows.map(o => [escape(o.display_name), resultChip(o.result) + (o.exception ? ' ' + stateChip('excepted') : ''), escape(explain(o)), escape(usDateTime(o.observed_at) + (revised ? ` · rev ${o.revision}` : '')), `<span class="source-chip" title="${escape(o.source_label)}">${escape(kind[o.source_kind] ?? o.source_kind)}</span>`,
+ const cells = rows.map(o => [escape(o.display_name), resultChip(o.result) + (o.exception ? ' ' + stateChip('excepted') : ''), escape(explain(o)) + (d.manualRequirement && o.result === 'unknown' ? `<br><a href="/app/requirements/${escape(d.manualRequirement.id)}">Manual proof required</a><br><small>${escape(d.manualRequirement.guidance)}</small>` : ''), escape(usDateTime(o.observed_at) + (revised ? ` · rev ${o.revision}` : '')), `<span class="source-chip" title="${escape(o.source_label)}">${escape(kind[o.source_kind] ?? o.source_kind)}</span>`,
   ...(remediation ? [o.obligation ? `<a href="/app/remediation/${o.obligation}">Remediate</a>` : '—'] : []),
   ...(sla ? [o.sla ? stateChip(o.sla) + (o.due ? `<br><small>by ${escape(usDate(o.due))}</small>` : '') : '—'] : []),
   ...(tickets ? [o.tickets.map(k => `${k.remote_url ? `<a href="${escape(k.remote_url)}" rel="noreferrer">${escape(k.remote_key)}</a>` : escape(k.remote_key ?? k.label)} ${escape(k.remote_status || k.sync_state)}${k.remote_assignee ? ' · ' + escape(k.remote_assignee) : ''}${k.stale ? ' ' + stateChip('stale') : ''}<br><small>${escape(k.label)}, read ${escape(k.last_synced_at ? usDateTime(k.last_synced_at) : 'never')}</small>`).join('<br>') || '—'] : [])])

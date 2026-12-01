@@ -1,3 +1,4 @@
+import { collectorProfile, gitProfile, linuxProfile } from '../collector/profile'
 import {githubFindings,reconcileGithubFindingCounts,type CodeFinding} from './github-findings'
 import {retainSourceFindings} from '../vuln/source'
 import {runAzureDevops} from './azuredevops-collect'
@@ -32,7 +33,7 @@ const repositorySchema: ResourceSchema = { fields: { private: 'boolean', archive
 const organizationSchema: ResourceSchema = { fields: { login: 'string', two_factor_requirement_enabled: 'boolean', departed_members: 'number', readable: 'boolean' }, required: [] }
 async function collectConnection(env: Bindings, connection: Connection, trigger: 'schedule' | 'manual', now: Date): Promise<{ run: string | null; outcome: string }> {
  if (!await capabilityAllowed(env,'collections',connection.id)) return {run:null,outcome:'inactive after restore'}
- if (connection.provider === 'private-git') throw new Refusal('Run the installed read-only collector on its private computer.', 409)
+ if (collectorProfile(connection.provider)) throw new Refusal('Run the installed read-only collector on its private computer.', 409)
  if (connection.provider === 'azuredevops') return runAzureDevops(env,connection,trigger,now)
  if (connection.provider === 'bitbucket') return runBitbucket(env,connection,trigger,now)
  if (connection.provider === 'gitlab') return runGitlab(env,connection,trigger,now)
@@ -140,7 +141,7 @@ export const runCollection=(env:Bindings,connection:Connection,trigger:'schedule
 // Backoff is a lower bound even when a shorter schedule becomes due.
 export async function collectDue(env: Bindings, now: Date) {
  const events=await collectEvents(env,now,async (scoped,id,clock)=>runCollection(scoped,await requireConnection(scoped,id),'manual',clock))
- const { results } = await env.DB.prepare("SELECT * FROM connections WHERE status='active' AND provider!='private-git' AND (next_attempt_at IS NULL OR next_attempt_at<=?)").bind(now.toISOString()).all<Connection>()
+ const { results } = await env.DB.prepare("SELECT * FROM connections WHERE status='active' AND provider NOT IN (?,?) AND (next_attempt_at IS NULL OR next_attempt_at<=?)").bind(gitProfile.provider, linuxProfile.provider, now.toISOString()).all<Connection>()
  const due = results.filter(connection => !connection.last_attempt_at || Date.parse(connection.last_attempt_at) + collectionMinutes(connection) * 60000 <= now.getTime())
  for (const connection of due) await runCollection(env, connection, 'schedule', now)
  return due.length + events

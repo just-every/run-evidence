@@ -2926,6 +2926,7 @@
           "scripts/library-check.mjs",
           "scripts/private-collector.mjs",
           "scripts/private-collector/git.mjs",
+          "scripts/private-collector/linux.mjs",
           "scripts/verify.mjs",
           "seed.json",
           "src/app.server.ts",

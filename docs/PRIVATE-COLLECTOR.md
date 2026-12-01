@@ -54,3 +54,24 @@ restore the connection inactive. The owner must issue a fresh token before the
 installed collector can report again. No third-party collector or model receives
 these records; data stays in this installation and its private custody archives.
 The collector costs USD $0 from Evidence; local execution and hosting are yours.
+
+## Linux laptop encryption
+
+From **Connections → Enroll a Linux laptop**, review the data declaration,
+enroll the laptop and save its receiving token in the local service
+environment. Use the enrollment page's command with `--linux-root` and
+schedule it hourly. It needs Node.js 22+, `findmnt` and `lsblk`.
+
+The probe follows the backing devices of the mounted root filesystem and
+checks for a dm-crypt layer on each path. It supports ext2, ext3, ext4, XFS
+and F2FS on block devices. Unsupported filesystems, ambiguous device layouts
+and missing permissions produce an unreadable result. The collector sends
+the label, source time and encryption boolean or a fixed unreadable status.
+
+Open **Tests → Linux laptop root volume is encrypted** for each laptop's
+hourly result and retained run history. An unreadable or never-reporting
+laptop shows Unknown. Hourly results also become Unknown after 2½ hours
+without a successful read. Use **Manual proof required** beside an unknown
+laptop to attach a dated, laptop-specific exhibit to the Device posture
+report requirement. The exhibit remains independently attributable as
+manual evidence. The automated result requires a fresh collector read.

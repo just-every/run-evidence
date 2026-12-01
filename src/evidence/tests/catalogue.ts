@@ -8,6 +8,7 @@ import { azureCatalogue } from '../cloud/azure'
 import { identityCatalogue } from '../identity/catalogue'
 import { attestationTest, policyTests } from '../policy/templates'
 import { trainingTest } from '../training/courses'
+import { linuxProfile } from '../collector/profile'
 // The published LIBRARY-001 test catalogue for connectors Evidence ships. Each
 // entry names criteria, the evaluated resource type, mapped library controls,
 // cadence and remediation per provider. Classes the provider cannot expose are
@@ -15,12 +16,32 @@ import { trainingTest } from '../training/courses'
 export interface Remediation { console: string; api: string; terraform?: string; noTerraform?: string }
 export interface CatalogueEntry {
  id: string; name: string; providers: string[]; resourceType: string; evidenceClass: string
- criteria?: Criterion[]; cadence: 'hourly' | 'daily'; category: 'code' | 'identity' | 'vulnerability' | 'cloud' | 'policy' | 'personnel'; severity: 'critical' | 'high' | 'medium' | 'low'
+ criteria?: Criterion[]; cadence: 'hourly' | 'daily'; category: 'code' | 'identity' | 'vulnerability' | 'cloud' | 'policy' | 'personnel' | 'device'; severity: 'critical' | 'high' | 'medium' | 'low'
  controls: string[]; configuration: boolean; remediation: Record<string, Remediation>
  unsupported?: boolean; manualRequirement?: string
 }
 export const catalogueRevision = 1
+export const linuxEncryptionTest = {
+ id: 'linux-root.encryption',
+ name: 'Linux laptop root volume is encrypted',
+ providers: [linuxProfile.provider],
+ resourceType: linuxProfile.resourceType,
+ evidenceClass: 'Root-volume encryption',
+ criteria: [{ attribute: 'root_volume_encrypted', op: 'equals', value: true }],
+ cadence: 'hourly',
+ category: 'device',
+ severity: 'high',
+ controls: ['END-01'],
+ configuration: true,
+ manualRequirement: 'Attach a dated record of root-volume encryption that identifies this laptop to the Device posture report requirement.',
+ remediation: { 'linux-root': {
+  console: 'Back up the laptop and follow the distribution’s documented procedure for setting up an encrypted root volume.',
+  api: 'Run the installed Linux collector again after making the change to verify the mounted root volume.',
+  noTerraform: 'The laptop operating system manages local disk encryption.',
+ } },
+} satisfies CatalogueEntry
 export const catalogue: CatalogueEntry[] = [
+ linuxEncryptionTest,
  { id: 'github.branch-protection', name: 'Default branch is protected', providers: ['github'], resourceType: 'github.repository', evidenceClass: 'Branch protection',
   criteria: [{ attribute: 'branch_protection', op: 'equals', value: true }], cadence: 'hourly', category: 'code', severity: 'high', controls: ['CHG-02', 'CHG-01'], configuration: true,
   remediation: { github: {

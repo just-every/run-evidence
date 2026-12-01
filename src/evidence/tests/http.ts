@@ -1,6 +1,6 @@
 import { Refusal } from '../upload'
 import { done, json, ownerRoutes, readInput, text, uuid, type Route } from '../door'
-import { catalogue } from './catalogue'
+import { catalogue, linuxEncryptionTest } from './catalogue'
 import { parseCriteria } from './criteria'
 import { runTest } from './engine'
 import { addException, catalogueFor, defineTest, latestRevision, parseDefinition, remediationStep, requireTest, reviseTest, staleIntervals, testControls, type TestRow } from './storage'
@@ -29,7 +29,10 @@ export async function testDetail(env: Bindings, testId: string, now: Date): Prom
  const own = (await obligations(env, now)).filter(o => o.test_id === testId)
  const tickets = own.length ? (await env.DB.prepare(`SELECT k.obligation_id,k.remote_key,k.remote_url,k.remote_status,k.remote_assignee,k.sync_state,k.last_synced_at,d.label FROM tickets k JOIN tracker_destinations d ON d.id=k.destination_id WHERE k.obligation_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(own.map(o => o.id))).all<TestDetail['latest'][number]['tickets'][number] & { obligation_id: string }>()).results : []
  const latestRows = (latest.results as Omit<TestDetail['latest'][number], 'sla' | 'due' | 'tickets'>[]).map(o => { const ob = own.find(x => x.id === o.obligation); return { ...o, sla: ob ? (ob.state === 'risk accepted' ? 'risk accepted' : ob.sla.status) : null, due: ob?.sla.due ?? null, tickets: tickets.filter(t => t.obligation_id === o.obligation).map(t => ({ ...t, stale: !t.last_synced_at || now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000 })) } })
- return { test: t, criteria: parseCriteria(t.criteria_json), entry: catalogueFor(t), revisions: revisions.results as TestDetail['revisions'], controls: await testControls(env, testId), runs: runRows, latest: latestRows, exceptions: exceptions.results as TestDetail['exceptions'], stale: staleIntervals([...runRows].reverse(), t.cadence, t.created_at, now) }
+ const manualRequirement = t.catalogue_id === linuxEncryptionTest.id && latestRows.some(o => o.result === 'unknown')
+  ? await env.DB.prepare('SELECT q.id FROM requirements q JOIN library_adoptions a ON a.control_id=q.control_id JOIN test_controls tc ON tc.control_id=a.control_id WHERE tc.test_id=? AND a.library_id=? ORDER BY q.created_at,q.rowid LIMIT 1').bind(testId, linuxEncryptionTest.controls[0]).first<{ id: string }>()
+  : null
+ return { test: t, criteria: parseCriteria(t.criteria_json), entry: catalogueFor(t), revisions: revisions.results as TestDetail['revisions'], controls: await testControls(env, testId), runs: runRows, latest: latestRows, exceptions: exceptions.results as TestDetail['exceptions'], stale: staleIntervals([...runRows].reverse(), t.cadence, t.created_at, now), manualRequirement: manualRequirement ? { ...manualRequirement, guidance: linuxEncryptionTest.manualRequirement } : null }
 }
 export function testHandler(clock: () => Date) {
  const routes: Route[] = [

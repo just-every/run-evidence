@@ -1,3 +1,4 @@
+import { linuxProfile } from '../collector/profile'
 import {collectionReceiptTime} from '../connect/clock'
 import {sourceAuthorities,sourceAuthorityGap} from '../connect/source-authority'
 import { runDefinitions } from '../control-definition/storage'
@@ -25,7 +26,10 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
   // A collector read older than the cadence allows is stale: unknown, never carried forward.
   const stale = resource.source_kind === 'source-observed' && (!resource.observed_at || now.getTime() - Date.parse(resource.observed_at) > CADENCE_MS[row.cadence] * 1.5 + 3600000)
   const authority=resource.source_kind==='source-observed'?sourceAuthorityGap(resource.source_ref,authorities):null
-  const evaluated = exclusion ? { result: 'not applicable' as const, actual: {}, reason: 'Out of scope: ' + exclusion.rationale } : stale ? { result: 'unknown' as const, actual: {}, reason: `No successful source read since ${resource.observed_at ?? 'connection'}; the last read is stale` } : authority ? {result:'unknown' as const,actual:{},reason:authority} : evaluate(criteria, JSON.parse(resource.attributes_json))
+  const noRead = resource.type === linuxProfile.resourceType && !resource.observed_at
+   ? 'No usable root-volume encryption reading'
+   : `No successful source read since ${resource.observed_at ?? 'connection'}; the last read is stale`
+  const evaluated = exclusion ? { result: 'not applicable' as const, actual: {}, reason: 'Out of scope: ' + exclusion.rationale } : stale ? { result: 'unknown' as const, actual: {}, reason: noRead } : authority ? {result:'unknown' as const,actual:{},reason:authority} : evaluate(criteria, JSON.parse(resource.attributes_json))
   const exception = exceptions.find(e => e.resource_id === resource.id || e.resource_id === null)
   observations.push({ id: crypto.randomUUID(), run_id: run, test_id: testId, revision: revision.revision, resource_id: resource.id, result: evaluated.result, expected_json: revision.criteria_json, actual_json: JSON.stringify(evaluated.actual), reason: evaluated.reason, source_kind: resource.source_kind, source_ref: resource.source_ref, observed_at: at, exception_id: exception?.id ?? null, interval_from: previous })
  }
