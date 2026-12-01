@@ -1,5 +1,5 @@
 import {promiseColumns} from '../agent/promise-archive'
-import {trustColumns,trustLocal} from '../trust/archive'
+import {reportColumns,trustColumns,trustLocal} from '../trust/archive'
 import { auditColumns } from '../review/engagement/archive'
 import { codeManifestColumns } from '../connect/manifest-schema'
 import { tailoringColumns } from '../agent/tailoring-archive'
@@ -26,7 +26,7 @@ export const onboardingColumns = {
  onboarding_checklists: ['id','person_id','population_row_id','start_date','opened_at'],
  onboarding_tasks: ['checklist_id','policy_assignment_id','training_assignment_id'],
 } as const
-export const registry:Record<string,readonly string[]> = {...columns,...promiseColumns,...agentColumns,...importTableColumns,...programColumns,...libraryColumns,period_investigations:['id','control_id','period_from','period_to','snapshot_json','snapshot_hash','created_by','created_name','created_at'],period_investigation_decisions:['investigation_id','action','snapshot_hash','reason','actor_id','actor_name','decided_at'],...vendorColumns,...documentColumns,...privacyColumns,...vendorReviewColumns,...answerColumns,...tailoringColumns,...codeManifestColumns,...auditColumns,...trustColumns,tests:[...programColumns.tests,'remediation'],product_audit:[...programColumns.product_audit,'reason','revision'],operation_steps:['id','step','scheduled_at','lease_until','finished_at','outcome','processed_count','detail'],...vectorIssueColumns,...onboardingColumns}
+export const registry:Record<string,readonly string[]> = {...columns,...promiseColumns,...agentColumns,...importTableColumns,...programColumns,...libraryColumns,period_investigations:['id','control_id','period_from','period_to','snapshot_json','snapshot_hash','created_by','created_name','created_at'],period_investigation_decisions:['investigation_id','action','snapshot_hash','reason','actor_id','actor_name','decided_at'],...vendorColumns,...documentColumns,...privacyColumns,...vendorReviewColumns,...answerColumns,...tailoringColumns,...codeManifestColumns,...auditColumns,...trustColumns,tests:[...programColumns.tests,'remediation'],product_audit:[...programColumns.product_audit,'reason','revision'],operation_steps:['id','step','scheduled_at','lease_until','finished_at','outcome','processed_count','detail'],...vectorIssueColumns,...onboardingColumns,...reportColumns}
 // LOG-001: v10 archives written before audit reasons and revisions list
 // product_audit without them; their entries restore with both empty.
 export const auditColumnsBefore:readonly string[] = programColumns.product_audit

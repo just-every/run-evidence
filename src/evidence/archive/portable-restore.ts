@@ -1,4 +1,4 @@
-import {trustTables} from '../trust/archive'
+import {reportTables,trustTables} from '../trust/archive'
 import {evidenceDecisionTables} from '../review/engagement/archive'
 import { sharingTables } from '../review/engagement/archive'
 import { accessSamplingTables, auditTables } from '../review/engagement/archive'
@@ -34,7 +34,7 @@ const optionalTableGroups = [
  ['privacy_exhibit_scopes'], vendorReviewTables, answerTables, tailoringTables,
  codeManifestTables, auditTables, sharingTables, evidenceDecisionTables,
  originalTrustTables, trustGrantTables, Object.keys(onboardingColumns),
-  Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'],
+  Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'], reportTables,
 ]
 
 function matchesPortableRegistry(value: unknown) {

@@ -27,7 +27,7 @@ export async function browserBridge(app, folder) {
   }
  })
  await new Promise(done => server.listen(0, '127.0.0.1', done)); origin = 'http://127.0.0.1:' + server.address().port
- const browser = await chromium.launch({ headless: true, args: ['--use-mock-keychain', '--password-store=basic'] })
+ const browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH, args: ['--use-mock-keychain', '--password-store=basic'] })
  const output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT ?? '.cache/browser', folder); await mkdir(output, { recursive: true })
  const context = async (width, cookie = '') => {
   const c = await browser.newContext({ viewport: { width, height: 1000 } })
