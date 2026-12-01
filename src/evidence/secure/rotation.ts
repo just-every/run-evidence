@@ -9,6 +9,7 @@ const sealed = [
  { table: 'followup_channels', key: 'id', cipher: 'secret_ciphertext', iv: 'secret_iv', aad: (id: string) => id },
  { table: 'tracker_destinations', key: 'id', cipher: 'secret_ciphertext', iv: 'secret_iv', aad: (id: string) => id },
  { table: 'tracker_destinations', key: 'id', cipher: 'hook_ciphertext', iv: 'hook_iv', aad: (id: string) => id + ':hook' },
+ { table: 'vector_issue_sources', key: 'id', cipher: 'secret_ciphertext', iv: 'secret_iv', aad: (id: string) => id },
  { table: 'trust_mail_webhooks', key: 'provider', cipher: 'secret_ciphertext', iv: 'secret_iv', aad: (id: string) => 'trust-webhook-' + id },
  { table: 'flow_declarations', key: 'id', cipher: 'secret_ciphertext', iv: 'secret_iv', aad: (id: string) => 'flow-' + id },
 ]

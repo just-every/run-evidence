@@ -8,6 +8,70 @@ const label = 'Vector'
 const issuePath = (base: string, key: string) => `${base}/api/v1/issues/${encodeURIComponent(key)}`
 async function issue(base: string, token: string, key: string) { return (await call(issuePath(base, key), { headers: headers(token), label })).body }
 
+interface VectorChoice { id: string; name: string }
+export const vectorIssuePriorities = { urgent: 'critical', high: 'high', medium: 'medium', low: 'low', none: 'medium' } as const
+export interface VectorSecurityIssue {
+ id: string; identifier: string; title: string; created_at: string; resolved_at: string | null
+ status: string; category: string; severity: typeof vectorIssuePriorities[keyof typeof vectorIssuePriorities]
+}
+const incompleteIssues = () => new TrackerFailure('unavailable', 502, 'Vector returned incomplete or inconsistent issue data. Read again.')
+const choices = (value: unknown): VectorChoice[] => {
+ if (!Array.isArray(value) || value.some(v => typeof v?.id !== 'string' || !v.id || typeof v.name !== 'string' || !v.name)) throw incompleteIssues()
+ return value.map(({ id, name }) => ({ id, name }))
+}
+export async function vectorIssueChoices(base: string, token: string) {
+ const meta = (await call(`${base}/api/v1/metadata`, { headers: headers(token), label, signal: AbortSignal.timeout(10_000) })).body
+ const workspace = meta?.workspace as Partial<VectorChoice> | undefined
+ if (!workspace || typeof workspace.id !== 'string' || !workspace.id || typeof workspace.name !== 'string' || !workspace.name) throw incompleteIssues()
+ return { workspace: { id: workspace.id, name: workspace.name }, projects: choices(meta.projects), labels: choices(meta.labels) }
+}
+export const vectorIssueInstant = (value: unknown) => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value) && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null
+export const vectorIssueIdentifier = /^[A-Z]{2,10}-[1-9][0-9]*$/
+export const vectorIssueCategories = ['intake', 'backlog', 'unstarted', 'started', 'completed', 'canceled', 'duplicate']
+type NativeIssue = {
+ id?: string; identifier?: string; title?: string; createdAt?: string; completedAt?: string | null; priority?: string; version?: number
+ status?: { name?: string; category?: string }; project?: { id?: string } | null; labels?: { id?: string }[]
+}
+export async function vectorSecurityIssues(base: string, token: string, project: string, selectedLabel: string): Promise<VectorSecurityIssue[]> {
+ const issues = new Map<string, VectorSecurityIssue>(), versions = new Map<string, number>(), cursors = new Set<string>()
+ const url = new URL(`${base}/api/v1/issues`)
+ const request = { headers: headers(token), label, signal: AbortSignal.timeout(30_000) }
+ url.search = new URLSearchParams({ project, label: selectedLabel, limit: '100' }).toString()
+ let total: number | null = null
+ for (;;) {
+  const page = (await call(url.href, request)).body as { issues?: NativeIssue[]; total?: number; nextCursor?: string | null }
+  if (!Array.isArray(page?.issues) || !Number.isSafeInteger(page.total) || page.total! < 0 || (total !== null && total !== page.total)) throw incompleteIssues()
+  total = page.total!
+  // Vector allows 300 requests per minute, and each completed issue requires a detail read.
+  if (total > 200) throw new TrackerFailure('invalid', 422, 'This selection exceeds 200 issues. Choose a narrower project or label.')
+  for (const row of page.issues) {
+   const category = row?.status?.category, status = row?.status?.name
+   const created = vectorIssueInstant(row?.createdAt)
+   if (!row || typeof row.id !== 'string' || !row.id || issues.has(row.id) || typeof row.identifier !== 'string' || !vectorIssueIdentifier.test(row.identifier) ||
+    typeof row.title !== 'string' || !row.title || row.title.length > 1000 || !created || typeof status !== 'string' || !status ||
+    !category || !vectorIssueCategories.includes(category) || row.project?.id !== project || !Array.isArray(row.labels) ||
+    !row.labels.some(v => v?.id === selectedLabel) || !Number.isSafeInteger(row.version) || !Object.hasOwn(vectorIssuePriorities, row.priority ?? '')) throw incompleteIssues()
+   issues.set(row.id, { id: row.id, identifier: row.identifier, title: row.title, created_at: created, resolved_at: null, status, category, severity: vectorIssuePriorities[row.priority as keyof typeof vectorIssuePriorities] })
+   versions.set(row.id, row.version!)
+  }
+  const cursor = page.nextCursor
+  if (cursor === null && issues.size === total) break
+  if (typeof cursor !== 'string' || !cursor || cursors.has(cursor) || !page.issues.length || issues.size >= total) throw incompleteIssues()
+  cursors.add(cursor)
+  url.searchParams.set('cursor', cursor)
+ }
+ const completed = [...issues.values()].filter(i => i.category === 'completed')
+ for (let offset = 0; offset < completed.length; offset += 5) {
+  await Promise.all(completed.slice(offset, offset + 5).map(async row => {
+   const detail = (await call(issuePath(base, row.identifier), request)).body as NativeIssue
+   const resolved = vectorIssueInstant(detail?.completedAt)
+   if (detail?.id !== row.id || detail.version !== versions.get(row.id) || detail.status?.category !== 'completed' || !resolved || resolved < row.created_at) throw incompleteIssues()
+   row.resolved_at = resolved
+  }))
+ }
+ return [...issues.values()]
+}
+
 // Only the linked issue's authorized comments enter the obligation. A malformed,
 // denied, changed or incomplete page fails the whole read; no partial mirror is
 // committed. Cursors are opaque and filters remain identical on every page.
