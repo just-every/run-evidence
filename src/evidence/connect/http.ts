@@ -39,7 +39,7 @@ export function connectHandler(clock: () => Date) {
    const created = await connectGithub(c.env, c.actor, input, c.now); return done(c, '/app/connections/' + created.id + '#repos-title', created, 201)
   } },
   { method: 'GET', pattern: both(`/connections/${id}`), run: async (c, m) => { const row = await requireConnection(c.env, m[1]), repos = await repositories(c.env, row.id), history = await runs(c.env, row.id); return c.isApi ? json({ connection: safe(row), repositories: repos, runs: history, source_events:await eventHistory(c.env,row.id) }) : connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), await eventHistory(c.env,row.id)) } },
-  { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name) } },
+  { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name, c.url.searchParams.get('run')) } },
   { method: 'GET', pattern: both(`/connections/${id}/diagnosis`), run: async (c, m) => {
    const diagnosis = await collectionDiagnosis(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now)
    return c.isApi ? json(diagnosis) : collectionDiagnosisPage(diagnosis, c.actor.name)

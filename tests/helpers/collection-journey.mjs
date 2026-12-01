@@ -1,3 +1,4 @@
+import { diagnoseCollectionFailures } from './collection-diagnosis-journey.mjs'
 import { collectionScheduleJourney } from './collection-schedule-journey.mjs'
 import assert from 'node:assert/strict'
 import { runtime } from './runtime.mjs'
@@ -14,7 +15,7 @@ export async function collectionJourney() {
  }
  const at = async time => { github.clock = time; await app.clock(time) }
  try {
-  const cookie = await app.signin(); github.clock = '2026-10-11T12:00:00Z'
+  const cookie = await app.signin(); await at('2026-10-11T11:55:00Z')
   const connection = await send('/api/connections', { account: 'northstar', token: 'synthetic-evidence-1', label: 'Production repositories', api_base: apiBase }, 201), path = '/api/connections/' + connection.id
   await send(path + '/repositories', { repositories: ['northstar/web'] })
   const program = await send('/api/programs', { framework: 'soc2', name: 'Source period', legal_entity: 'Northstar', report_type: 'Type II', audit_from: '2026-10-01', audit_to: '2026-10-31' }, 201)
@@ -30,6 +31,7 @@ export async function collectionJourney() {
   await send(path + '/schedule', { minutes: '15' })
   assert.equal(JSON.parse((await get(path)).connection.config_json).collection_minutes, 15)
   assert.ok((await get('/api/audit')).entries.some(e => e.action === 'connection.schedule' && /15 minutes; previous 60 minutes/.test(e.detail)))
+  await at('2026-10-11T12:00:00Z')
   await app.tick()
   let history = (await get(path)).runs
   assert.equal(history.length, 1); assert.equal(history[0].outcome, 'complete')
@@ -160,46 +162,8 @@ export async function collectionJourney() {
   await collectionScheduleBrowser(app,[(await get(path)).connection],{suffix:'-github-resume',reportExpected:['page=11']})
   await send(path+'/schedule',{minutes:15})
   github.overrides.clear()
-  github.overrides.set('/repos/northstar/web', { status: 401, body: { message: 'Expired credential' } })
-  await at('2026-10-11T13:53:00Z'); await send(path + '/collect', {}, 201)
-  const beforeDiagnosis = await get(path), expired = beforeDiagnosis.runs[0]
-  const unknown = (await latest('github.branch-protection')).map(o => o.result)
-  assert.deepEqual(unknown, ['unknown'])
-  const query = '?from=2026-10-11&to=2026-10-11', diagnosisPath = path + '/diagnosis' + query
-  const beforeReport = await get(path + '/report' + query), outboundCalls = github.requests.length
-  const diagnosis = await get(diagnosisPath)
-  assert.equal(diagnosis.connection.id, connection.id)
-  const cited = (run, kind, asset, proposal, reason) => assert.ok(diagnosis.findings.some(f =>
-   f.run?.id === run.id && f.run.connector_revision === run.connector_revision &&
-   f.kind === kind && f.asset === asset && f.proposal === proposal && f.coverage === 'unknown' && reason.test(f.reason)))
-  cited(expired, 'authorization', 'northstar/web', 'reconnect', /credential rejected/)
-  cited(malformed, 'malformed-response', 'northstar/web', 'read-only-retry', /expected an array/)
-  cited(missingRepo, 'missed-read', 'northstar/web', 'read-only-retry', /not found or access revoked/)
-  const missedWindow = diagnosis.findings.find(f => f.kind === 'missed-read' && f.asset === 'northstar' &&
-   f.run?.id === throttled.id && f.window && f.coverage === 'unknown' && /elapsed schedule/.test(f.reason))
-  assert.deepEqual(missedWindow?.window, { from: '2026-10-11T12:50:00.000Z', to: '2026-10-11T12:55:00.000Z' })
-  assert.equal((await app.fetch(diagnosisPath, { headers: { cookie: '' } })).status, 401)
-  assert.equal((await app.fetch(diagnosisPath, { headers: { origin: 'https://foreign.test' } })).status, 403)
-  assert.equal((await app.fetch('/api/connections/00000000-0000-0000-0000-000000000000/diagnosis' + query)).status, 404)
-  assert.equal((await app.fetch(path + '/diagnosis')).status, 400)
-  const diagnosisHtml = await (await app.fetch(diagnosisPath.replace('/api/', '/app/'))).text()
-  for (const label of ['Collector failure diagnosis', 'Authorization expired or unavailable', 'Malformed source response',
-   'Missed or incomplete read', 'Findings for owner review', 'Coverage for the cited gaps is unknown']) assert.ok(diagnosisHtml.includes(label))
-  assert.ok(diagnosisHtml.includes('#run-' + expired.id))
-  const originalHtml = await (await app.fetch(path.replace('/api/', '/app/') + '/report' + query)).text()
-  assert.ok(originalHtml.includes('id="run-' + expired.id + '"'))
-  assert.equal(github.requests.length, outboundCalls, 'diagnosis reads retained history only')
-  assert.deepEqual(await get(path), beforeDiagnosis)
-  assert.deepEqual(await get(path + '/report' + query), beforeReport)
-  assert.deepEqual((await latest('github.branch-protection')).map(o => o.result), unknown)
-  github.overrides.clear()
-  await at('2026-10-11T13:54:00Z'); await send(path + '/rotate', { token: 'synthetic-evidence-2' })
-  assert.deepEqual((await latest('github.branch-protection')).map(o => o.result), unknown, 'reconnect alone cannot restore coverage')
-  assert.equal((await send(path + '/collect', {}, 201)).outcome, 'complete')
-  assert.deepEqual((await latest('github.branch-protection')).map(o => o.result), ['pass'])
-  const recoveredDiagnosis = await get(diagnosisPath)
-  assert.deepEqual(recoveredDiagnosis.findings.filter(f => !f.window), diagnosis.findings.filter(f => !f.window))
-  assert.deepEqual((await get(path + '/report' + query)).attempts.slice(0, -1), beforeReport.attempts)
+  const query = '?from=2026-10-11&to=2026-10-11'
+  const findings = await diagnoseCollectionFailures({ app, github, connection, path, query, at, get, send, latest, throttled, malformed, missingRepo })
   await at('2026-10-11T13:55:00Z')
   await send(path + '/revoke', {})
   await send(path + '/collect', {}, 201)
@@ -220,11 +184,14 @@ export async function collectionJourney() {
 
   assert.equal(JSON.parse(refused.coverage_json).interval_minutes, 15, 'COLLECTION-001 retains the schedule even when authority is revoked before any provider read')
   await target.signin()
+  assert.equal((await target.fetch(path + '/diagnosis' + query)).status, 404, 'another installation cannot read the source run')
   const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: await (await app.fetch('/api/archive/export')).arrayBuffer() })
   assert.equal(restored.status, 200, await restored.clone().text())
   const copy = await (await target.fetch(path)).json()
   assert.deepEqual((await (await target.fetch(path + '/report' + query)).json()).attempts, report.attempts); assert.deepEqual(copy.runs, (await get(path)).runs); assert.equal(JSON.parse(copy.connection.config_json).collection_minutes, 15)
   assert.equal(copy.connection.status, 'inactive after restore')
+  const restoredDiagnosis = await (await target.fetch(path + '/diagnosis' + query)).json()
+  assert.deepEqual(restoredDiagnosis.findings.filter(f => f.run && !f.window && f.run.id !== refused.id), findings.filter(f => f.run && !f.window))
   await at('2026-10-11T14:00:00Z'); await send(path + '/rotate',{token:'synthetic-evidence-2'})
   await collectionScheduleJourney(app,at)
  } finally { await app.close(); await target.close() }

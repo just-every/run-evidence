@@ -74,11 +74,18 @@ try {
   assert.equal(failed.code, 1); assert.ok(!failed.output.includes(repo))
   assert.equal((await get('/api/tests/' + supported)).latest[0].result, 'unknown')
   assert.equal((await resource()).length, 1)
-  assert.equal((await get('/api/connections/' + issued.id)).runs[0].outcome, 'failed')
+  const failure = (await get('/api/connections/' + issued.id)).runs[0]
+  assert.equal(failure.outcome, 'failed')
+  const day = failure.started_at.slice(0, 10), diagnosisPath = '/api/connections/' + issued.id + '/diagnosis?from=' + day + '&to=' + day
+  const diagnosis = await get(diagnosisPath)
+  assert.deepEqual(diagnosis.findings.map(f => [f.run?.id, f.kind, f.asset, f.coverage, f.proposal]),
+   [[failure.id, 'missed-read', 'Production service', 'unknown', 'read-only-retry']])
+  assert.match(await (await app.fetch(diagnosisPath.replace('/api/', '/app/'))).text(), /scheduler on the collector computer/)
   assert.equal(JSON.parse((await get('/api/connections/'+issued.id)).runs[0].coverage_json).received_at,app.harnessState().settings.HARNESS_NOW,'a private-source clock never overwrites the server receipt clock')
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
   const recovered = await get('/api/tests/' + supported)
   assert.equal(recovered.latest[0].result, 'pass'); assert.ok(recovered.runs.some(r => r.unknown === 1))
+  assert.deepEqual(await get(diagnosisPath), diagnosis)
  })
  await scenario('PORTABLE-001 / credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
   const second = await post('/api/collectors', { label: 'Second private service', reviewed: 'yes' })

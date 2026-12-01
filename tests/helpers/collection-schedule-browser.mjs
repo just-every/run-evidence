@@ -59,17 +59,16 @@ export async function collectionScheduleBrowser(app, connections, { suffix = '',
     await page.screenshot({ path: join(output, `${width}-${c.provider}${suffix}-restored.png`), fullPage: true })
     await page.getByLabel('Report from', { exact: true }).fill('2026-10-01')
     await page.getByLabel('Report to', { exact: true }).fill('2026-11-01')
+    await page.getByRole('button', { name: 'View collection period', exact: true }).click()
     if (diagnose) {
-     await page.getByRole('button', { name: 'Diagnose collector failures', exact: true }).click()
+     await page.getByRole('link', { name: 'Diagnose collector failures', exact: true }).click()
      await page.getByRole('heading', { name: 'Collector failure diagnosis', exact: true }).waitFor()
      const row = page.getByRole('row', { name: /Malformed source response.*northstar\/web/ }).first()
      const citation = row.getByRole('link')
      const anchor = new URL(await citation.getAttribute('href'), origin).hash
      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'diagnosis workflow overflows at ' + width)
      await citation.click()
-     await page.locator(anchor).locator('summary').waitFor()
-    } else {
-     await page.getByRole('button', { name: 'View collection period', exact: true }).click()
+     await page.locator(anchor).locator('details[open]').getByText('Gaps', { exact: true }).waitFor()
     }
     await page.getByRole('heading', { name: 'Collection period report', exact: true }).waitFor()
     await page.getByRole('heading', { name: 'Missing coverage', exact: true }).waitFor()
