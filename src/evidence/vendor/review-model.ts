@@ -1,7 +1,7 @@
 import { extractText, getDocumentProxy } from 'unpdf'
 import { Refusal } from '../upload'
 export const fieldKinds=['report-type','period','auditor','opinion','exception','subservice','cuec','finding','detail'] as const
-export interface Field {id:string;kind:typeof fieldKinds[number];value:string;page:number;quote:string}
+export interface Field {id:string;kind:typeof fieldKinds[number];value:string;page:number;quote:string;reviewer_transcription?:true}
 export interface Extraction {document_id:string;document_sha256:string;pages:string[];source_format?:'pdf'|'utf8-text'|'questionnaire';ocr_pages?:number[];fields:Field[];unresolved:string[]}
 export const maxPdfPages = 250
 export const maxSourceCharacters = 500000
@@ -72,6 +72,13 @@ export function validateExtraction(value:Extraction) {
  if (value.ocr_pages !== undefined && (value.source_format !== 'pdf' || !Array.isArray(value.ocr_pages) ||
   value.ocr_pages.some((page, i) => !Number.isInteger(page) || page <= (value.ocr_pages![i - 1] ?? 0) ||
    typeof value.pages[page - 1] !== 'string' || !value.pages[page - 1].trim()))) throw new Refusal('Invalid OCR page references.')
- for(const f of value.fields)if(!fieldKinds.includes(f.kind)||!Number.isInteger(f.page)||f.page<1||f.page>value.pages.length||typeof f.value!=='string'||!f.value.trim()||f.value.length>4000||typeof f.quote!=='string'||!f.quote.trim()||!value.pages[f.page-1].includes(f.quote))throw new Refusal('Each field must cite a real passage on its exact source page.')
+ for (const f of value.fields) {
+  if (!fieldKinds.includes(f.kind) || !Number.isInteger(f.page) || f.page < 1 || f.page > value.pages.length ||
+   typeof f.value !== 'string' || !f.value.trim() || f.value.length > 4000 ||
+   typeof f.quote !== 'string' || !f.quote.trim()) throw new Refusal('Each field must cite a real passage on its exact source page.')
+  const validPassage = f.reviewer_transcription === undefined ? value.pages[f.page - 1].includes(f.quote) :
+   f.reviewer_transcription === true && value.ocr_pages?.includes(f.page) && f.quote.length <= 4000 && f.quote.toLowerCase().includes(f.value.toLowerCase())
+  if (!validPassage) throw new Refusal('Each field must cite a real passage on its exact source page.')
+ }
  if(new Set(value.fields.map(f=>f.id)).size!==value.fields.length)throw new Refusal('Duplicate review field.')
 }

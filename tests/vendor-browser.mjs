@@ -211,7 +211,7 @@ try {
   assert.match(await page.locator('pre').innerText(),/opérators/)
   await page.getByRole('link',{name:'Download original text report',exact:true}).waitFor()
   await capture('vendor-text-source')
-  await vendorOcrBrowser({ page, context, origin, person: person.id, capture })
+  await vendorOcrBrowser({ page, context, origin, person: person.id, otherVendor: vendor.id, capture })
   // ERASE-001: privacy requests, hold review and the confirmed receipt use the
   // existing application shell at both required widths.
   await page.goto(origin + '/app/privacy')

@@ -49,6 +49,7 @@ export async function prepareOcrReview(env: Bindings, vendor: string, document: 
   recognized.some(text => typeof text !== 'string' || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text))) {
   throw new Refusal('Send one OCR result per original PDF page.')
  }
+ if (pages.every(page => page.trim())) throw new Refusal('Every page has searchable text. Use Prepare cited review.', 422)
  const ocrPages: number[] = [], unreadable: string[] = []
  for (const [i, native] of pages.entries()) {
   const text = (recognized[i] as string).trim()
@@ -91,9 +92,17 @@ export async function correctReview(env:Bindings,vendor:string,id:string,input:I
  const snapshot=JSON.parse(prior.snapshot_json) as Extraction,field=snapshot.fields.find(f=>f.id===input.field_id),added=typeof input.field_id==='string'&&input.field_id.startsWith('new:')?input.field_id.slice(4):''
  if(!field&&!fieldKinds.includes(added as typeof fieldKinds[number]))throw new Refusal('Choose a proposed field or the kind of an omitted field.')
  const value=text(input,'value',4000),quote=text(input,'quote',4000),page=Number(text(input,'page',3))
- if(!quote.toLowerCase().includes(value.toLowerCase())||!snapshot.pages[page-1]?.includes(quote))throw new Refusal('The corrected value must be supported by the cited original passage.')
- if(field)Object.assign(field,{value,quote,page})
- else {snapshot.fields.push({id:'field-'+(snapshot.fields.length+1),kind:added as typeof fieldKinds[number],value,quote,page});snapshot.unresolved=snapshot.unresolved.filter(s=>!s.startsWith(added+':'))}
+ const transcription = input.reviewer_transcription === 'yes'
+ const passageExists = transcription ? snapshot.ocr_pages?.includes(page) : snapshot.pages[page - 1]?.includes(quote)
+ if (!quote.toLowerCase().includes(value.toLowerCase()) || !passageExists) throw new Refusal('The corrected value must be supported by the cited original passage.')
+ const passage = { value, quote, page, ...(transcription ? { reviewer_transcription: true as const } : {}) }
+ if (field) {
+  delete field.reviewer_transcription
+  Object.assign(field, passage)
+ } else {
+  snapshot.fields.push({ id: 'field-' + (snapshot.fields.length + 1), kind: added as typeof fieldKinds[number], ...passage })
+  snapshot.unresolved = snapshot.unresolved.filter(s => !s.startsWith(added + ':'))
+ }
  return append(env,vendor,prior.document_id,snapshot,text(input,'reason',500),actor,now)
 }
 export async function bridgeState(env:Bindings,vendor:string,snapshot:Extraction,now:Date) {
