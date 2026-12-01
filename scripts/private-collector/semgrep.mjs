@@ -28,20 +28,33 @@ export async function collectSemgrep(repository, rules, label) {
       SEMGREP_SEND_METRICS: 'off',
     }
     const { stdout } = await execute('semgrep', [
-      'scan', '--oss-only', '--config', config, '--json', '--strict', '--verbose',
+      'scan', '--oss-only', '--config', config, '--json', '--strict', '--verbose', '--time',
       '--metrics=off', '--disable-version-check', '--disable-nosem', '--no-rewrite-rule-ids', '.',
     ], { cwd, env, timeout: 300000, maxBuffer: 16 * 1024 * 1024 })
     const scan = JSON.parse(stdout)
     if (!Array.isArray(scan.errors) || scan.errors.length || !Array.isArray(scan.results) ||
         !Array.isArray(scan.paths?.scanned) || !scan.paths.scanned.every(path => typeof path === 'string') ||
         !Array.isArray(scan.paths?.skipped) || !scan.paths.skipped.every(item => typeof item?.path === 'string') ||
+        !Array.isArray(scan.time?.rules) || !scan.time.rules.every(rule => typeof rule === 'string') ||
+        !Array.isArray(scan.time?.targets) ||
         !ruleBytes.equals(await readFile(config))) throw new Error()
 
     const normalize = path => typeof path === 'string' ? path.replace(/^\.\//, '') : ''
     const skipped = new Set(scan.paths.skipped.map(item => normalize(item?.path)))
-    // Paths with any skipped coverage cannot verify an absent match. Keep a
-    // hash for covered files, and send names only for files with findings.
+    // Semgrep's scanned paths are shared across rules and languages. A file
+    // can be scanned by a different rule after its language changes.
     const scanned = new Set(scan.paths.scanned.map(normalize).filter(path => localPath(path) && !skipped.has(path)))
+    const checked = new Set()
+    for (const target of scan.time.targets) {
+      const path = normalize(target.path)
+      if (!Array.isArray(target.match_times) || target.match_times.length !== scan.time.rules.length ||
+          !target.match_times.every(Number.isFinite)) throw new Error()
+      if (!scanned.has(path)) continue
+      for (const [i, time] of target.match_times.entries()) {
+        if (time > 0) checked.add(digest(JSON.stringify([path, scan.time.rules[i]])))
+        if (checked.size > 1000) throw new Error()
+      }
+    }
     const groups = new Map()
     for (const result of scan.results) {
       const path = normalize(result.path), rule = result.check_id, line = result.start?.line
@@ -55,7 +68,7 @@ export async function collectSemgrep(repository, rules, label) {
       group.matches++
       groups.set(key, group)
     }
-    const report = { ...base, outcome: 'complete', scope, scanned: [...scanned].map(digest).sort(), findings: [...groups.values()] }
+    const report = { ...base, outcome: 'complete', scope, filesScanned: scanned.size, checked: [...checked].sort(), findings: [...groups.values()] }
     if (scanned.size > 1000 || groups.size > 100 || Buffer.byteLength(JSON.stringify(report)) > 96000) throw new Error()
     return report
   } catch {

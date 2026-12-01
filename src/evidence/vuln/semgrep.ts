@@ -50,7 +50,7 @@ export async function recordSemgrep(env: Bindings, connection: Connection, repor
   const previous = (await env.DB.prepare('SELECT * FROM resources WHERE type=? AND source_ref=?').bind(semgrepType, ref).all<Resource>()).results
   const known = new Map(previous.map(r => [r.unique_id, r]))
   const sightings = await Promise.all(report.findings.map(async f => ({ finding: f, key: await digest(findingKey(f)) })))
-  const seen = new Set(sightings.map(f => f.key)), scanned = new Set(report.scanned)
+  const seen = new Set(sightings.map(f => f.key)), checked = new Set(report.checked)
   const policies = new Map([...new Set(report.findings.map(f => f.severity))].map(s => [s, slaFor(env, 'vulnerability', s, new Date(at))]))
 
   const retain = async (key: string, f: Finding, prior?: Resource) => {
@@ -71,7 +71,7 @@ export async function recordSemgrep(env: Bindings, connection: Connection, repor
    }),
    ...previous.filter(r => !seen.has(r.unique_id)).map(async r => {
     const f = findingAttributes(r)
-    if (f.state === 'open' && f.scope === report.scope && scanned.has(await digest(f.path))) {
+    if (f.state === 'open' && f.scope === report.scope && checked.has(r.unique_id)) {
      await retain(r.unique_id, { ...f, state: 'verified', event: 'verified', verified_at: at, run }, r)
     }
    }),
@@ -81,7 +81,7 @@ export async function recordSemgrep(env: Bindings, connection: Connection, repor
 
  const outcome = report.complete ? 'complete' : 'failed'
  const coverage = report.complete
-  ? { scope: report.scope, files_scanned: report.scanned.length, findings: report.findings.length, source_read_started_at: at, received_at: received }
+  ? { scope: report.scope, files_scanned: report.filesScanned, checked: report.checked, findings: report.findings.length, source_read_started_at: at, received_at: received }
   : { received_at: received }
  // The run, current rows and immutable history commit together. Compare the
  // exact prior run and receiving authority so a concurrent scan or rotation

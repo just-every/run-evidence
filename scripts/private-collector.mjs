@@ -32,7 +32,7 @@ exit nonzero; a delivered source failure never reports success.
 
 With --rules, use a reviewed Semgrep connection and an installed Semgrep Community
 Edition CLI. Scan one local directory using one local YAML rules file. Send the
-registered label, scope and covered-path digests, and each matching rule ID,
+registered label, scope and rule/file coverage digests, and each matching rule ID,
 relative file path, first line, severity and match count. Source contents,
 messages, rule bodies and scanner diagnostics stay local. ERROR, WARNING and
 INFO map to high, medium and low; rules can set metadata.evidence_severity

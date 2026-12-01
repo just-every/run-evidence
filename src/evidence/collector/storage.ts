@@ -31,7 +31,7 @@ export async function rotateCollector(env: Bindings, actor: Actor, id: string, n
  if (row.provider !== provider) throw new Refusal('Private collector not found.', 404)
  const token = tokenValue()
  await env.DB.batch([
-  env.DB.prepare("UPDATE connections SET collector_token_hash=?,status='active',rotated_at=?,revoked_at=NULL,last_error='' WHERE id=?").bind(await digest(token), now.toISOString(), id),
+  env.DB.prepare("UPDATE connections SET collector_token_hash=?,api_base=?,status='active',rotated_at=?,revoked_at=NULL,last_error='' WHERE id=?").bind(await digest(token), env.AUTH_ORIGIN, now.toISOString(), id),
   auditStatement(env, actor, 'collector.rotated', 'connection:' + id, now),
  ])
  return { id, token }

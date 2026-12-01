@@ -25,7 +25,7 @@ export function privateCollectorPage(c: Connection, history: Awaited<ReturnType<
    ${c.status !== 'revoked' ? `<form method="post" action="/app/connections/${c.id}/revoke"><button class="button-secondary">Revoke collector</button></form>` : ''}</section>`)
   const install = slab(`<section><h2>Install and run</h2><p>On the private computer, install Node.js 22+ and Semgrep Community Edition. Set EVIDENCE_COLLECTOR_TOKEN in your private environment and run from the Evidence source checkout.</p>
    <pre>node scripts/private-collector.mjs --origin ${escape(c.api_base)} --connection ${c.id} --label ${escape(shellQuote(c.account))} --repository /absolute/path/to/checkout --rules /absolute/path/to/rules.yml</pre>
-   <p>Run the same command after a fix. A file that is skipped, removed or outside the scan remains unverified. Register a new connection for a different checkout or rules file.</p></section>`)
+   <p>Run the same command after a fix. A finding stays open until the original rule checks its file again. Register a new connection for a different checkout or rules file. After restoring a custody archive, reconnect here and reauthorize collections in Evidence archive.</p></section>`)
   const rows = history.map(r => {
    const coverage = JSON.parse(r.coverage_json)
    return [when(r.started_at), stateChip(r.outcome ?? 'running'), r.outcome === 'complete' ? `${coverage.files_scanned} files scanned · ${coverage.findings} findings` : 'Scan incomplete']

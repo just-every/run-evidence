@@ -14,14 +14,14 @@ export function semgrepSection(list: Finding[]) {
   escape(f.severity), escape(f.label), stateChip(f.state), due(f), when(f.last_seen),
  ])
  return slab(`<section aria-labelledby="semgrep-title"><h2 id="semgrep-title">Local scanner findings</h2>
-  <p class="panel-intro">Run Semgrep Community Edition with local rules. A completed rescan verifies an absent finding only when it covers the same checkout, rules and file. <a href="/app/collectors/semgrep">Set up a Semgrep collector</a>.</p>
+  <p class="panel-intro">Run Semgrep Community Edition with local rules. A completed rescan verifies a fix when the original rule checks the file in the same scope and finds no match. <a href="/app/collectors/semgrep">Set up a Semgrep collector</a>.</p>
   ${table(['Finding', 'Severity', 'Repository', 'State', 'SLA', 'Last seen'], rows, 'Local scanner findings') || '<p class="empty-copy">No local scanner findings recorded.</p>'}</section>`)
 }
 
 export function semgrepFindingPage({ finding: f, events }: Awaited<ReturnType<typeof semgrepFinding>>, owner: string) {
  const history = table(['Event', 'Scan time', 'Evidence'], events.map(e => [
   stateChip(e.event), when(e.at),
-  e.event === 'verified' ? 'Complete same-scope scan covered this file and found no match for this rule.' : `${e.matches} ${e.matches === 1 ? 'match' : 'matches'}, first at line ${e.line} · ${escape(e.severity)}`,
+  e.event === 'verified' ? 'Complete same-scope scan ran this rule on the file and found no match.' : `${e.matches} ${e.matches === 1 ? 'match' : 'matches'}, first at line ${e.line} · ${escape(e.severity)}`,
  ]), 'Semgrep finding history')
  return page(f.rule, `<p class="page-intro"><a href="/app/vulnerabilities">All vulnerabilities</a></p>
   ${slab(`<section><h2>Semgrep finding</h2>${facts([

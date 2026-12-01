@@ -71,17 +71,17 @@ node scripts/private-collector.mjs --origin https://evidence.example \
 
 Use one local YAML rules file and the same checkout directory for each retest.
 Semgrep runs the Community Edition engine with metrics, version checks and
-inline suppressions disabled. The report contains the scope and scanned-file
-digests, plus rule IDs, relative paths, first lines, severity and match counts
+inline suppressions disabled. The report contains the scope digest, number of
+files scanned, digests for each checked rule/file pair, and rule IDs, relative paths, first lines, severity and match counts
 for findings. Code, rule bodies and raw scanner output stay on the computer.
 Rule metadata can set `evidence_severity` to critical, high, medium or low.
 Semgrep ERROR, WARNING and INFO otherwise map to high, medium and low.
 
 One finding groups the matches for one rule in one file. Its due date is fixed
-at first detection. A successful rescan verifies a fix only if the same file
-was scanned with the same rules and no match remains. An interrupted scan, a
-skipped file or a missing file leaves the finding open. A recurrence reopens
+at first detection. A successful rescan verifies a fix only if the original
+rule checked the file in the same scope and found no match. An interrupted scan,
+a skipped rule or file, or a missing file leaves the finding open. A recurrence reopens
 the same record and retains every sighting and verified fix. Scope changes
 require a separate reviewed connection. Each scan is limited to five minutes,
-1,000 covered files, 100 findings and a 96,000-byte report. Review scan outcomes
+1,000 checked rule/file pairs, 1,000 scanned files, 100 findings and a 96,000-byte report. Review scan outcomes
 in **Connections** and individual history in **Vulnerabilities**.

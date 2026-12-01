@@ -3597,7 +3597,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "18d19332f3cbd62ddf5ab4db95428c9bee726e7204d7a0f760fe0a1c79770e92",
+      "sha256": "ff8a6570eae3f5440f02d2b08d895ab5d5e4b5e3b46e14200df25204808f32f7",
       "executable": false
     },
     "DEMO.md": {
@@ -3673,7 +3673,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "761294d4be54a91fa207a4312b8787eb6468f8075260b1f17ebb62e3135935bd",
+      "sha256": "bc666fb66114840fc1390529cab77ed3506b1751862b340660834e4ae3a004e0",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -4617,7 +4617,7 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "bd329577aaa50144a39234400982158d698f1167d5cc331308109eeb9b139d08",
+      "sha256": "01fecec33a1d2dc381ed602191ebda7d03b39195906211b4a135b16ea633edeb",
       "executable": false
     },
     "scripts/private-collector/git.mjs": {
@@ -4625,7 +4625,7 @@
       "executable": false
     },
     "scripts/private-collector/semgrep.mjs": {
-      "sha256": "1e153ab50fc4a12f51e5e57ba06c514817d188403537992d335fea2cdfa9589c",
+      "sha256": "84ed49116842be2d7aa99ebd8353f37ce5f2144db8a3db199dfdce39a4e529fa",
       "executable": false
     },
     "scripts/verify.mjs": {
@@ -5109,11 +5109,11 @@
       "executable": false
     },
     "src/evidence/collector/storage.ts": {
-      "sha256": "b38735b5ef2a87a3f42f2c1e7e36d251d6764f61e13a637fc367bd7132f7592f",
+      "sha256": "82743d8575e14dcd2205dea0175aacf01a9224930f211dc7b68901034674e5b9",
       "executable": false
     },
     "src/evidence/collector/view.ts": {
-      "sha256": "0104ea927990ea33279f1c1fb7b96723f4b45f1c971f5d0472c8255376bca7f0",
+      "sha256": "a8734db39109719ea054637ae52877121cd15957ba8423f3e95190b6faaf46c3",
       "executable": false
     },
     "src/evidence/connect/azuredevops-catalogue.ts": {
@@ -5205,7 +5205,7 @@
       "executable": false
     },
     "src/evidence/connect/http.ts": {
-      "sha256": "cc334fcc83c0cc81765950df7e4af28c90c374928865a828c2b87bc0c8e7629f",
+      "sha256": "e308a5c6d72fc8db645a27108097d5263d0b6396cf026a11e1c1d771067ee6af",
       "executable": false
     },
     "src/evidence/connect/interval.ts": {
@@ -6889,15 +6889,15 @@
       "executable": false
     },
     "src/evidence/vuln/semgrep-profile.ts": {
-      "sha256": "2b324f71ada56c49722d8997d7b6829b1ebeabaf78501a34e38c1787338c042f",
+      "sha256": "c3228ec6f9f875a1c137f2097ec39fb0cdb14de169f49124cbc820617282febe",
       "executable": false
     },
     "src/evidence/vuln/semgrep-view.ts": {
-      "sha256": "f5849c9a489c5682fbfde08f95af18c866894878714dd64b40c805c155a04a54",
+      "sha256": "a1c8be3f80bb89c047921dc2248a5bb6bf0489820a59cad0c2992831ce4c3532",
       "executable": false
     },
     "src/evidence/vuln/semgrep.ts": {
-      "sha256": "4a5f76ede1a2d578be34123ece186d4d3e957bd4122645368f22ccaebf0ba801",
+      "sha256": "980759804f25465c1ed9ff8b860b9b138f63eaf5836263f606ce247edd198dcd",
       "executable": false
     },
     "src/evidence/vuln/source.ts": {
@@ -8621,7 +8621,7 @@
       "executable": false
     },
     "tests/semgrep.mjs": {
-      "sha256": "faf7ecc817abeb053f25a2bbc85720ca1ebcdc56880a0c0d6d8de2aae8faa2e0",
+      "sha256": "ec6408cf0b52d456b68cb6edc0e115e2e2ac377d64a62a2ba98a8cf315c1d022",
       "executable": false
     },
     "tests/site.mjs": {
