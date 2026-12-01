@@ -8,6 +8,7 @@ import { validDate } from '../model'
 import { requirePerson } from '../program/people'
 import { readQuestionnaire,exportAnswers,choiceValues,validChoice,type Mapping,type Question } from './format'
 import { draftSources,sources,assertSources,type DraftSource,type Source } from './sources'
+import { binaryQuestion } from './binary'
 export interface Questionnaire {id:string;program_id:string;name:string;filename:string;media_type:string;size:number;sha256:string;object_key:string;format:string;mapping_json:string;questions_json:string;created_by:string;created_at:string}
 export interface Answer {document?:PortalDocument;id:string;answer:string;state:'cited'|'flagged'|'conflicting';reason:string;citations:Source[];mapping?:{value:string;format:string;reason:string}}
 export interface Draft {id:string;questionnaire_id:string;revision:number;snapshot_json:string;snapshot_hash:string;created_by:string;created_at:string}
@@ -28,46 +29,29 @@ export async function uploadQuestionnaire(env:Bindings,request:Request,actor:Act
 }
 const words=(s:string)=>new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter(w=>!['what','does','your','with','that','this','have','from','please','describe','provide','which','when'].includes(w))??[])
 const adverse=(s:Source)=>s.state==='fail'||s.state==='unknown'
-const statement=(s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase()
-const ambiguousChoiceWords=new Set([
- 'and','or','nor','not','never','no',
- 'if','unless','except','whether','when','where','only','could','would','should','may','might',
- 'it','they','them','their','this','that','these','those','our','we','us','my','me','you',
-])
-
-function binaryAnswer(q:Question,choices:string[],statements:Map<string,Source[]>,matches:Source[]):Answer {
- const action=/^do you ([a-z][a-z0-9-]*(?: [a-z0-9-]+)+)\?$/.exec(statement(q.question))?.[1]
+function binaryAnswer(q:Question,choices:string[],selected:DraftSource[],matches:Source[]):Answer {
+ const action=binaryQuestion(q.question)
  const flag=(reason:string):Answer=>({id:q.id,answer:'',state:'flagged',reason,citations:[]})
- // Match the entire affirmative proposition, with an explicit denial for No.
- // Grammatical shortcuts, compound questions and conditions need human review.
- if(!action||action.split(/[ -]/).some(word=>ambiguousChoiceWords.has(word))){
-  return flag('Ambiguous yes/no wording. The named reviewer must resolve the question.')
+ if(!action)return flag('Ambiguous yes/no wording. The named reviewer must resolve the question.')
+ const supporting=selected.flatMap(({citation,choice})=>choice?.action===action?[{citation,choice}]:[])
+ if(!supporting.length)return flag('No approved policy directly states or denies this yes/no proposition. The named reviewer must review it.')
+ const citations=supporting.map(s=>s.citation),affirmative=supporting[0].choice.affirmative
+ const disagreement=supporting.some(({choice})=>choice.contradictory||choice.affirmative!==affirmative)
+ const objections=matches.filter(adverse)
+ if(disagreement||objections.length){
+  const reason=disagreement?'A cited policy contains opposing statements or the cited policies disagree.':'Related evidence is failing or unknown.'
+  return {id:q.id,answer:'',state:'conflicting',reason:reason+' The named reviewer must reconcile this.',citations:[...citations,...objections]}
  }
- // A buyer asking about "your" assets means the company's own assets.
- const companyAction=action.replace(/\byour\b/g,'our')
- const yes=statements.get(`we ${companyAction}.`)??[],no=statements.get(`we do not ${companyAction}.`)??[],objections=matches.filter(adverse)
- if((yes.length&&no.length)||(objections.length&&(yes.length||no.length))){
-  return {id:q.id,answer:'',state:'conflicting',reason:'Approved passages disagree or related evidence is failing or unknown. The named reviewer must reconcile them.',citations:[...yes,...no,...objections]}
- }
- const citations=yes.length?yes:no
- if(!citations.length)return flag('No approved policy directly states or denies this yes/no proposition. The named reviewer must review it.')
- const value=choices[yes.length?0:1],reason='An exact approved policy statement '+(yes.length?'affirms':'denies')+' the question.'
+ const value=choices[affirmative?0:1],reason='An exact approved policy statement '+(affirmative?'affirms':'denies')+' the question.'
  return {id:q.id,answer:value,state:'cited',reason,citations,mapping:{value,format:q.format,reason}}
 }
 
 function extractiveAnswers(questions:(Question & {portal?:unknown})[],selected:DraftSource[]):Answer[]{
- const statements=new Map<string,Source[]>()
- for(const {citation,standalonePolicy} of selected){
-  if(!standalonePolicy)continue
-  const key=statement(citation.quote).replace(/^we don['’]t /,'we do not '),citations=statements.get(key)??[]
-  citations.push(citation)
-  statements.set(key,citations)
- }
  const candidates=selected.map(({citation})=>citation).filter(s=>s.kind!=='exhibit').map(s=>({source:s,terms:words(s.quote)}))
  return questions.map(q=>{
  const terms=words(q.question),matches=candidates.filter(c=>[...c.terms].filter(w=>terms.has(w)).length>=2).map(c=>c.source)
  const choices=q.portal?[]:choiceValues(q.format)
- if(choices.length)return binaryAnswer(q,choices,statements,matches)
+ if(choices.length)return binaryAnswer(q,choices,selected,matches)
  if(!/^(?:text|free.?text|narrative)$/i.test(q.format))return {id:q.id,answer:'',state:'flagged',reason:'Required non-text answer format needs reviewed mapping; no value is inferred.',citations:[]}
  if(matches.some(adverse))return {id:q.id,answer:'',state:'conflicting',reason:'Matching evidence includes a failure or unknown; reconcile the contradiction.',citations:matches}
  const match=matches[0];return match?{id:q.id,answer:match.quote,state:'cited',reason:'Exact source excerpt; reviewer must assess relevance.',citations:[match]}:{id:q.id,answer:'',state:'flagged',reason:'No authorized matching source passage.',citations:[]}

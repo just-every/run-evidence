@@ -33,7 +33,7 @@ export function exportAnswers(filename:string,bytes:Uint8Array,mapping:Mapping,a
    const header=[...new TextDecoder().decode(entries.get('word/document.xml')!).matchAll(/<w:tr\b[^>]*>[\s\S]*?<\/w:tr>/g)][0]?.[0]??'',headers=[...header.matchAll(/<w:tc\b[^>]*>[\s\S]*?<\/w:tc>/g)].map(m=>plain(m[0]))
    const answer=answers.get(plain(cells[headers.indexOf(mapping.id)]??'')),index=headers.indexOf(mapping.answer);if(answer===undefined||!cells[index])return row
    const old=cells[index],props=/<w:tcPr\b[^>]*>[\s\S]*?<\/w:tcPr>/.exec(old)?.[0]??'',replacement=old.slice(0,old.indexOf('>')+1)+props+`<w:p><w:r><w:t xml:space="preserve">${xml(answer)}</w:t></w:r></w:p></w:tc>`
-   return row.replace(old,replacement)
+   return row.replace(old,()=>replacement)
   })
  }else{
   const table=parseTable(filename,bytes),answerCol=table.headers.indexOf(mapping.answer),idCol=table.headers.indexOf(mapping.id),col=(n:number):string=>n<26?String.fromCharCode(65+n):col(Math.floor(n/26)-1)+col(n%26)
@@ -47,8 +47,12 @@ export function exportAnswers(filename:string,bytes:Uint8Array,mapping:Mapping,a
    if(!idCell)return row
    const raw=/<v>([\s\S]*?)<\/v>/.exec(idCell[1])?.[1],qid=/\bt="s"/.test(idCell[0])?strings[Number(raw)]:plain(idCell[1]),answer=answers.get(qid)
    if(answer===undefined)return row
-   const ref=col(answerCol)+n,pattern=new RegExp(`<c\\b[^>]*r="${ref}"[^>]*(?:/>|>[\\s\\S]*?<\\/c>)`),old=pattern.exec(row)?.[0],attrs=old?old.slice(0,old.indexOf('>')).replace(/\bt="[^"]*"/g,'').replace(/\/$/,''):`<c r="${ref}"`,replacement=attrs+` t="inlineStr"><is><t xml:space="preserve">${xml(answer)}</t></is></c>`
-   return old?row.replace(old,replacement):row.replace('</row>',replacement+'</row>')
+   const ref=col(answerCol)+n,pattern=new RegExp(`<c\\b[^>]*r="${ref}"[^>]*?(?:/>|>[\\s\\S]*?<\\/c>)`),old=pattern.exec(row)?.[0],attrs=old?old.slice(0,old.indexOf('>')).replace(/\bt="[^"]*"/g,'').replace(/\/$/,''):`<c r="${ref}"`,replacement=attrs+` t="inlineStr"><is><t xml:space="preserve">${xml(answer)}</t></is></c>`
+   if(old)return row.replace(old,()=>replacement)
+   const column=col(answerCol)
+   const next=[...row.matchAll(/<c\b[^>]*\br="([A-Z]+)\d+"/g)].find(([,c])=>c.length>column.length||(c.length===column.length&&c>column))
+   const at=next?.index??row.lastIndexOf('</row>')
+   return row.slice(0,at)+replacement+row.slice(at)
   })
  }
  return zip(files)

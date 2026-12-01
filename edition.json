@@ -2956,6 +2956,7 @@
           "src/evidence/agent/types.ts",
           "src/evidence/agent/view.ts",
           "src/evidence/answer/archive.ts",
+          "src/evidence/answer/binary.ts",
           "src/evidence/answer/format.ts",
           "src/evidence/answer/http.ts",
           "src/evidence/answer/portal-documents.ts",
