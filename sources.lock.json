@@ -6309,7 +6309,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/sprinto.ts": {
-      "sha256": "ea89f11df3c10d3cb7cd52b8abf82418773defaf72b637ac093e677293adad92",
+      "sha256": "dd19dd3933e9fccf302f2c62413c1a65c6f024f17faf472a42b68e357192c2ec",
       "executable": false
     },
     "src/evidence/import/bundle/vanta-documents.ts": {
@@ -6941,7 +6941,7 @@
       "executable": false
     },
     "src/evidence/tabular.ts": {
-      "sha256": "86e37f036242b23570ce513931a41e36d32401e7c853f2640c22bf128433a220",
+      "sha256": "6325ec34bc1d2e702290837b80495bcc15eb69a3b8dedd5d6632ff789998b90d",
       "executable": false
     },
     "src/evidence/tests/catalogue.ts": {
@@ -7025,7 +7025,7 @@
       "executable": false
     },
     "src/evidence/trust/grants.ts": {
-      "sha256": "0f839b5d4384443f6351b7e9dffb3629fad7b80ee847f32823037456c83e7978",
+      "sha256": "04479a7eef8b03458dee2a94ad809fc23b1a620b96d99ad160b3fb96de92fd2f",
       "executable": false
     },
     "src/evidence/trust/http.ts": {
@@ -7049,7 +7049,7 @@
       "executable": false
     },
     "src/evidence/trust/public-http.ts": {
-      "sha256": "5a94f63c1ec894ba81c0736760031a26815ce235eb3721be05e1bc8efd0eb7f4",
+      "sha256": "cabee19fab65813ca6f966571d9a9e6f157b19cd935e4ee67882616b22266e3a",
       "executable": false
     },
     "src/evidence/trust/public-view.ts": {
@@ -8617,7 +8617,7 @@
       "executable": false
     },
     "tests/helpers/move-in-browser.mjs": {
-      "sha256": "0196af035f2f60073ca4b40354cc8c06a8a3a9d8528b028cd10b7c0ada89e3b3",
+      "sha256": "3856c53eb7e2e999a4c75142ff4c6ddfe0819ca7d713f63e6836cbd6a75f9d98",
       "executable": false
     },
     "tests/helpers/native-fields-fixture.mjs": {
@@ -8745,7 +8745,7 @@
       "executable": false
     },
     "tests/helpers/sprinto-journey.mjs": {
-      "sha256": "6d603aab4d24d5894a56a0bb60d734fa4733ee772bcef88a620c40ac1ea2556b",
+      "sha256": "77fa1943326715e2968785875f20843b9160569d51fd12ad97da61ba6d731021",
       "executable": false
     },
     "tests/helpers/step.mjs": {
@@ -8981,7 +8981,7 @@
       "executable": false
     },
     "tests/trust.mjs": {
-      "sha256": "62106225018ac47120e87ba9d0459fea658c58bfa9e387eb73e7f17f046e09aa",
+      "sha256": "c0fc1da33b2e525272835c2a3d4395e285d91b29eca51160c0110e7b2d96b1ab",
       "executable": false
     },
     "tests/uptime.mjs": {

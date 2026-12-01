@@ -81,11 +81,8 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     if(grant) {
      const cited=answer.citations.filter(c=>c.href.startsWith(page+'#')).map(c=>c.id)
      if(cited.length)await auditStatement(env,grantActor(grant),'trust.customer-read',grant.id,clock(),'succeeded','Q&A statement citations: '+cited.join(', ')).run()
-     // A grant can expire or be revoked while reading the body or rendering.
-     // Check the current grant after all other awaited work, before disclosure.
-     const live=await currentCustomerGrant(env,grant.id)
-     if(!live||live.revoked_at||live.expires_at<=clock().toISOString())throw new Refusal('Not found.',404)
     }
+    await checkDisclosure(grant?.id)
     return response
    }
    if(path==='/trust/subscribe') {
@@ -114,10 +111,22 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
    const submissions=grant?(await env.DB.prepare('SELECT * FROM trust_submissions WHERE grant_id=? ORDER BY submitted_at,id').bind(grant.id).all<import('./grants').Submission>()).results:[]
    if(grant)await auditStatement(env,grantActor(grant),'trust.customer-read',grant.id,now,'succeeded','Named records: '+updates.filter(u=>permissions.some(p=>p.update_id===u.id)).map(u=>u.id).join(', ')).run()
    const legalEntities=wantsJson?[]:(await env.DB.prepare("SELECT DISTINCT legal_entity FROM programs WHERE trim(legal_entity)<>'' ORDER BY legal_entity").all<{legal_entity:string}>()).results.map(p=>p.legal_entity)
-   return wantsJson?json({updates,subprocessors,categories:categoryRows,control_status:controlStatus,permissions,submissions,reports}):trustPublicPage(updates,subprocessors,categoryRows,controlStatus,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities,reports)
+   const response=wantsJson?json({updates,subprocessors,categories:categoryRows,control_status:controlStatus,permissions,submissions,reports}):await trustPublicPage(updates,subprocessors,categoryRows,controlStatus,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities,reports)
+   await checkDisclosure(grant?.id)
+   return withoutHeadBody(request,response)
   }catch(error) {
    if(error instanceof Refusal)return wantsJson?json({error:error.message},error.status):new Response(error.message+'\n',{status:error.status,headers:{...safeHeaders,'content-type':'text'+'/'+'plain; charset=utf-8'}})
    return json({error:'Trust storage unavailable; no result is claimed.'},503)
+  }
+
+  // A grant or publication can change while sources are read and a page is rendered.
+  async function checkDisclosure(grantId?:string) {
+   if(grantId) {
+    const live=await currentCustomerGrant(env,grantId)
+    if(!live||live.revoked_at||live.expires_at<=clock().toISOString())throw new Refusal('Not found.',404)
+    return
+   }
+   if(!(await settings(env)).public_enabled||!await capabilityAllowed(env,'shares'))throw new Refusal('Trust center is unavailable.',404)
   }
  }
 }

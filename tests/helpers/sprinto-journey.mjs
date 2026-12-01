@@ -25,7 +25,7 @@ export async function migrateSprinto(app) {
  assert.equal((await upload(csv, { headers: { cookie: '' } })).status, 401)
  for (const [bad, reason] of [
   ['Name,Status\nBackups,Passing', /missing columns: Control name, Framework, Owner, Last checked/],
-  [original + 'too,few,fields\n', /record 16 has a different number of fields/i],
+  [original + '\ntoo,few,fields\n', /record 17 has a different number of fields/i],
   [original + '"foo"bar,,,,\n', /unexpected quote/],
  ]) {
   const response = await upload(bad)

@@ -33,7 +33,9 @@ export async function revokeCustomer(env:Bindings,actor:Actor,id:string,now:Date
 }
 export const grantActor=(grant:CustomerGrant)=>({id:grant.id,name:'Approved customer',kind:'token' as const})
 export async function currentCustomerGrant(env:Bindings,id:string) {
- return env.DB.prepare('SELECT revoked_at,expires_at FROM trust_customer_grants WHERE id=?').bind(id).first<Pick<CustomerGrant,'revoked_at'|'expires_at'>>()
+ return env.DB.prepare(`SELECT revoked_at,expires_at FROM trust_customer_grants WHERE id=?
+  AND EXISTS(SELECT 1 FROM trust_settings WHERE singleton=1 AND public_enabled=1)
+  AND NOT EXISTS(SELECT 1 FROM portable_capabilities WHERE capability='shares' AND subject='*' AND authorized_at IS NULL)`).bind(id).first<Pick<CustomerGrant,'revoked_at'|'expires_at'>>()
 }
 export async function customerAccess(env:Bindings,token:string,now:Date) {
  if(!/^[a-f0-9]{64}$/.test(token))return null

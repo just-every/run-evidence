@@ -81,6 +81,23 @@ export async function moveInAndPrepare(page, origin, width, capture, scratch, no
  assert.match(await page.locator('.import-review-panels').innerText(),/undone/)
  await compAIBrowserJourney(page, origin, width, capture)
 
+ await page.goto(origin+'/app/import')
+ await page.getByLabel('Controls report CSV').setInputFiles({
+  name: 'Controls.csv', mimeType: 'text/csv',
+  buffer: Buffer.from('Control name,Status,Framework,Owner,Last checked,Additional notes\nBackup testing,Passing,SOC 2,Alex,2026-09-15,Retained only\n'),
+ })
+ await page.getByRole('button', { name: 'Check Sprinto CSV and review' }).click()
+ await page.getByText(/Columns retained in the original CSV only: Additional notes/).waitFor()
+ await page.getByRole('button', { name: 'Save review for approval' }).click()
+ await page.getByRole('checkbox', { name: /I reviewed the reconciliation/ }).check()
+ await page.getByRole('button', { name: 'Approve and import', exact: true }).click()
+ await page.getByRole('heading', { name: 'Durable import journal' }).waitFor()
+ await page.locator('.import-reconciliation').getByRole('link', { name: /Frameworks/ }).click()
+ await page.locator('.import-records').getByText('Backup testing').waitFor()
+ await page.getByRole('checkbox', { name: /Unlink this import/ }).check()
+ await page.getByRole('button', { name: 'Undo imported additions', exact: true }).click()
+ assert.match(await page.locator('.import-review-panels').innerText(), /undone/)
+
  await page.goto(origin+'/app/agent')
  await page.getByLabel('Agent label').fill('Audit preparation assistant')
  const expires=new Date(now().getTime()+86400000).toISOString().slice(0,16)

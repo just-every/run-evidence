@@ -383,6 +383,11 @@ try {
  await app.clock('2026-11-03T12:00:01.000Z')
  assert.deepEqual(await ask(shortPage, 'Do disaster recovery tests happen each quarter?', { status: 404 }), { error: 'Not found.' })
 
+ await post('/api/trust/settings', { postal_address: '80 Test Street', notice_days: 30, public_enabled: false })
+ assert.deepEqual(await ask(customerPage, restrictedQuestion, { status: 404 }), { error: 'Not found.' })
+ assert.equal((await app.fetch(customerPage + '/feed', { headers: { cookie: '' } })).status, 404)
+ assert.equal((await ask('/trust', question, { status: 404 })).error, 'Trust center is unavailable.')
+ await post('/api/trust/settings', { postal_address: '80 Test Street', notice_days: 30, public_enabled: true })
  await post(`/api/trust/customers/${grant.id}/revoke`, {})
  assert.deepEqual(await ask(customerPage, restrictedQuestion, { status: 404 }), { error: 'Not found.' })
  assert.deepEqual((await ask('/trust', restrictedQuestion)).citations, [])

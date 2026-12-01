@@ -29,7 +29,7 @@ export function parseSprinto(bytes: Uint8Array): ParsedBundle {
  if (extra.length) rows.warnings.push('Columns retained in the original CSV only: ' + extra.join(', ') + '.')
  const cls = 'frameworks_controls', type = 'control'
  for (const [index, record] of table.rows.entries()) {
-  const number = index + 2
+  const number = table.recordNumbers![index]
   const path = `${sprintoSource}#record=${number}`
   const value = (column: string) => record[headers.get(column.toLowerCase())!] || null
   const fields = {

@@ -2,7 +2,7 @@ import { unzip } from './import/zip'
 import { Refusal } from './upload'
 // Spreadsheet input for reviewed imports: RFC 4180 CSV or the first worksheet
 // of an XLSX workbook. Cells come back as trimmed text keyed by header.
-export interface Table { headers: string[]; rows: Record<string, string>[] }
+export interface Table { headers: string[]; rows: Record<string, string>[]; recordNumbers?: number[] }
 export const MAX_ROWS = 2000
 export function parseCsv(text: string, { strict = false } = {}): Table {
  const records: string[][] = []; let field = '', record: string[] = [], quoted = false, closedQuote = false
@@ -18,13 +18,16 @@ export function parseCsv(text: string, { strict = false } = {}): Table {
   else field += c
  }
  if (quoted) throw new Refusal('The CSV has an unterminated quoted field.')
- if (field !== '' || record.length) { record.push(field); records.push(record) }
- const nonempty = records.filter(r => r.some(cell => cell.trim() !== ''))
+ if (field !== '' || record.length || closedQuote) { record.push(field); records.push(record) }
+ const nonempty = records.flatMap((cells, index) =>
+  cells.some(cell => cell.trim() !== '') ? [{ cells, number: index + 1 }] : [])
  if (strict && nonempty.length) {
-  const index = nonempty.findIndex(r => r.length !== nonempty[0].length)
-  if (index !== -1) throw new Refusal(`CSV record ${index + 1} has a different number of fields than the header.`)
+  const invalid = nonempty.find(row => row.cells.length !== nonempty[0].cells.length)
+  if (invalid) throw new Refusal(`CSV record ${invalid.number} has a different number of fields than the header.`)
  }
- return table(nonempty)
+ const parsed = table(nonempty.map(row => row.cells))
+ if (strict) parsed.recordNumbers = nonempty.slice(1).map(row => row.number)
+ return parsed
 }
 const xmlText = (value: string) => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&')
 const column = (ref: string) => [...ref.replace(/\d+$/, '')].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1
