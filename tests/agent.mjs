@@ -4,6 +4,7 @@ import { answerJourney } from './helpers/answer-journey.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { periodAgentJourney } from './helpers/period-agent-journey.mjs'
+import { uploadReviewJourney } from './helpers/upload-review-journey.mjs'
 import { runtime } from './helpers/runtime.mjs'
 const app=await runtime()
 let active='',passed=0,ownerCookie='',credential,control,proposal,receipt
@@ -121,6 +122,10 @@ try {
   await app.clock('2026-10-11T12:01:00Z');assert.equal((await agent('/api/agent/desk',undefined,expiring.token)).status,401)
   await assert.rejects(app.db.prepare('UPDATE agent_tokens SET revoked_at=NULL,revoked_by=NULL WHERE id=?').bind(credential.grant.id).run(),/immutable_agent_token/)
  })
+ let uploadReviewChecks
+ await scenario('AGENT-007 / PDF review cites exact pages and records owner decisions without changing proof or readiness',async()=>{
+  uploadReviewChecks=await uploadReviewJourney(app)
+ })
  await scenario('PORTABLE-001 / Public archive round trip retains exact proposals and decisions while closing folders and disabling credentials',async()=>{
   const issued=await owner('/api/agent/tokens',{label:'Portable agent history',expires_at:'2026-10-20T00:00:00Z'});assert.equal(issued.status,201)
   const portable=await issued.json()
@@ -136,11 +141,13 @@ try {
    assert.ok(!metadata.includes(secret));assert.ok(!metadata.includes(hash))
   }
   assert.ok(!metadata.includes('token_hash'))
-  const destination=await runtime()
+  const destination=await runtime({ownerEmail:'restore-owner@example.test'})
   try {
    await destination.signin()
+   await uploadReviewChecks.verifyIsolation(destination)
    const restored=await destination.fetch('/api/archive/restore',{method:'POST',headers:{origin:destination.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore', 'x-evidence-erasure-history':'unverified acknowledged'},body:bytes})
    assert.equal(restored.status,200)
+   await uploadReviewChecks.verifyRestore(destination)
    const after=await (await destination.fetch('/api/agent')).json()
    assert.deepEqual(after.proposals,before.proposals)
    assert.deepEqual(after.tokens.map(({credential_present,...row})=>row),before.tokens.map(({credential_present,...row})=>row))

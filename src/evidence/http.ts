@@ -9,12 +9,30 @@ import { authorize } from './authz/gate'
 import { scopedControls, unrestricted } from './authz/roles'
 import { guardRead, recordState, sensitiveIds } from './secure/records'
 import { deskPage, requirementPage, receiptPage, page, headers, escape, signedOutPage } from './view'
+import { oneOf, ownerRoutes, readInput, text, uuid } from './door'
+import { decideUploadReview, dispositions, uploadReview } from './agent/upload-review'
 const redirect = (location: string) => new Response(null, { status: 303, headers: { ...headers, location } })
 // Only the harness supplies a clock function. No header, URL or runtime binding sets time.
 export function evidenceHandler(clock: () => Date = () => new Date()) {
+ const decideReview = ownerRoutes([{
+  method: 'POST', pattern: new RegExp(`^/app/receipts/(${uuid})/review-decision$`), run: async (c, match) => {
+   if (c.delegate) throw new Refusal('Owner access required.', 403)
+   const row = await receipt(c.env, match[1])
+   if (!row) throw new Refusal('Receipt not found.', 404)
+   const input = await readInput(c.request, 2048)
+   const disposition = oneOf(input, 'disposition', dispositions), fingerprint = text(input, 'fingerprint', 64)
+   const review = await uploadReview(c.env, row, await storedBytes(c.env, row))
+   await decideUploadReview(c.env, c.actor, row, review, fingerprint, disposition, c.now)
+   return redirect('/app/receipts/' + row.id)
+  },
+ }], clock)
  return async (request: Request, original: Bindings): Promise<Response | null> => {
   const url = new URL(request.url), path = url.pathname
   if (!(path === '/app' || path.startsWith('/app/') || path === '/api/desk' || path.startsWith('/api/receipts/'))) return null
+  if (path.endsWith('/review-decision')) {
+   const response = await decideReview(request, original)
+   if (response) return response
+  }
   const env = runtimeBindings(original), isApi = path.startsWith('/api/')
   const json = (data: { error: string } | unknown, status = 200): Response | Promise<Response> => !isApi && status >= 400 ? problem((data as { error: string }).error, status, status === 403 ? '/me' : '/app', status === 403) : Response.json(data, { status, headers })
   if (url.origin !== env.AUTH_ORIGIN || (request.headers.has('host') && request.headers.get('host')?.toLowerCase() !== url.host.toLowerCase())) return json({ error:'Invalid host.' },403)
@@ -82,8 +100,12 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
      if (!bytes) return json({ error:'Unavailable bytes. The receipt is retained.' },410)
      return new Response(bytes, { headers: { ...headers, 'content-type':'application/octet-stream', 'content-disposition': `attachment; filename="exhibit"; filename*=UTF-8''${encodeURIComponent(row.filename).replace(/'/g,'%27')}`, 'content-length':String(bytes.byteLength), 'content-security-policy':"default-src 'none'; sandbox" } })
     }
-    row.available = !!await storedBytes(env,row)
-    return isApi ? json(row) : receiptPage(row,session.operator.displayName,verdict.delegate ? undefined : await recordState(env,row.id))
+    const bytes = await storedBytes(env,row)
+    row.available = !!bytes
+    if (isApi) return json(row)
+    if (verdict.delegate) return receiptPage(row,session.operator.displayName)
+    const [restricted, review] = await Promise.all([recordState(env,row.id), uploadReview(env,row,bytes)])
+    return receiptPage(row,session.operator.displayName,restricted,review)
    }
    return json({ error:'Not found.' },404)
   } catch (error) {

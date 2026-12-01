@@ -78,11 +78,14 @@ export const oneOf = <T extends string>(input: Input, key: string, values: reado
 // The reason is the one the actor entered where the door asks for one; the
 // revision is the subject's exact stored revision, version or edition that the
 // action produced or acted on. Both stay empty where neither exists.
-export interface AuditContext { reason?: string; revision?: string | number; ifChanged?: boolean }
+export interface AuditContext { reason?: string; revision?: string | number; once?: boolean; ifChanged?: boolean }
 export function auditStatement(env: Bindings, actor: Actor & { kind?: 'owner' | 'token' | 'system' }, action: string, subject: string, at: Date, outcome: 'succeeded' | 'refused' | 'failed' | 'uncertain' = 'succeeded', detail = '', context: AuditContext = {}) {
- // Guard an audit entry in the same batch when the preceding write is conditional.
- const values = context.ifChanged ? 'SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1' : 'VALUES(?,?,?,?,?,?,?,?,?,?,?)'
- return env.DB.prepare('INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at,reason,revision) ' + values).bind(crypto.randomUUID(), actor.kind ?? 'owner', actor.id, actor.name, action, subject, outcome, detail.slice(0, 500), at.toISOString(), (context.reason ?? '').slice(0, 1000), String(context.revision ?? '').slice(0, 100))
+ const revision = String(context.revision ?? '').slice(0, 100)
+ const values = [crypto.randomUUID(), actor.kind ?? 'owner', actor.id, actor.name, action, subject, outcome, detail.slice(0, 500), at.toISOString(), (context.reason ?? '').slice(0, 1000), revision]
+ const insert = 'INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at,reason,revision)'
+ if (context.once) return env.DB.prepare(insert + ' SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM product_audit WHERE action=? AND subject=? AND revision=? AND outcome=?)' + (context.ifChanged ? ' AND changes()=1' : '')).bind(...values, action, subject, revision, outcome)
+ if (context.ifChanged) return env.DB.prepare(insert + ' SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1').bind(...values)
+ return env.DB.prepare(insert + ' VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(...values)
 }
 // Record only the admitted identity and door, never a credential, query or body.
 export async function auditDoorRefusal(env: Bindings, actor: Actor & { kind?: 'owner' | 'token' }, request: Request, now: Date, status: number, reason: string) {

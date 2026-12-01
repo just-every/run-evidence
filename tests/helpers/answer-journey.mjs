@@ -356,14 +356,15 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
 // Exercise installed extension APIs through the shipped popup, without API shims.
 async function installedPortalBrowsers({app,program,reviewer,source,quote,post,get,origin,output}){
  const {chromium}=await import('playwright'),{resolve,join}=await import('node:path')
+ const {tmpdir}=await import('node:os'),browserRoot=join(tmpdir(),'rer-browsers')
  const extension=resolve('./public/portal-extension')
  const {createServer}=await import('node:net'),reservation=createServer();await new Promise(done=>reservation.listen(0,'127.0.0.1',done));const debugPort=reservation.address().port;await new Promise(done=>reservation.close(done))
- for(const [name,executablePath] of [
-  ['Chrome','/tmp/rer-browsers/latest/chrome-linux64/chrome'],
-  ['Edge','/tmp/rer-browsers/edge-latest/opt/microsoft/msedge/msedge'],
-  ['Brave','/tmp/rer-browsers/brave-latest/opt/brave.com/brave/brave'],
+ for(const [name,relativePath] of [
+  ['Chrome','latest/chrome-linux64/chrome'],
+  ['Edge','edge-latest/opt/microsoft/msedge/msedge'],
+  ['Brave','brave-latest/opt/brave.com/brave/brave'],
  ]){
-  const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--use-mock-keychain','--password-store=basic','--enable-unsafe-extension-debugging','--remote-debugging-port='+debugPort,'--disable-extensions-except='+extension]})
+  const browser=await chromium.launch({executablePath:join(browserRoot,relativePath),headless:true,args:['--no-sandbox','--use-mock-keychain','--password-store=basic','--enable-unsafe-extension-debugging','--remote-debugging-port='+debugPort,'--disable-extensions-except='+extension]})
   try{
    const cdp=await browser.newBrowserCDPSession(),{id}=await cdp.send('Extensions.loadUnpacked',{path:extension,enableInIncognito:true})
    // Grant the local test installation through the browser's real site-access settings.
