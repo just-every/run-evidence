@@ -31,13 +31,13 @@
       "label": "Brand colour",
       "kind": "colour",
       "required": true,
-      "default": "#303a40",
+      "default": "#16181d",
       "group": "application"
     },
     {
       "name": "OWNER_EMAIL",
       "label": "Owner email",
-      "help": "Sign-in links for this address appear in the local development outbox; no email is sent.",
+      "help": "Local development uses the private owner link printed by rer dev. No email is sent.",
       "kind": "email",
       "required": true,
       "prefill": "account-email",

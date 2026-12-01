@@ -249,35 +249,15 @@ start anyway. Reusing a checkout's running server is never refused for memory.
 
 ## Back up and restore this installation
 
-Use `/app/import` above for owner move-in. The low-level `rer export` and
-`rer import` commands below back up and restore this installation. They do not
-use the shared door's reviewed plan, reconciliation or Undo, and their `.rer` archive cannot be uploaded to that screen.
+Use the [Evidence archive and erasure journal](docs/BACKUP-RESTORE.md) to back
+up controls, scope history, receipts and retained exhibit bytes. Stop dev and
+restore into a separate empty destination. Preserve the original installation
+through verification.
 
-Reset is destructive local cleanup; preserve a backup of any data you need to
-keep before resetting. Archive export saves under
-`exports/`: normalized relative paths such as `exports/x.rer` and
-`./exports/x.rer`, and absolute paths inside this checkout's `exports/`, are
-accepted. An absolute path outside the checkout is also accepted. Export
-refuses other paths in the checkout, `..` segments, unsafe symlinks and any
-path served by the app. Archive restore requires an empty destination and `--yes`
-confirms the restore.
-
-To back up and restore this installation locally, run these in order from the same checkout:
-
-```sh
-rer dev --stop
-rer export --output exports/x.rer
-rer reset --yes
-rer import --input exports/x.rer --yes
-rer setup --owner-email you@example.com
-rer dev
-```
-
-Stop the running app so no operation can write during the backup. Export saves
-its domain data before reset removes the local installation. Reset makes the
-destination empty, as import requires. Import restores the saved domain data;
-setup then establishes the owner and private local configuration excluded from
-the archive. Start development to use the restored installation.
+Base's `rer export` and `rer import` commands handle a separate `.rer`
+transfer, and `/app/import` is the reviewed move-in door. For an adapted
+Evidence installation, keep the matching source and rehearse the upgrade in
+a new worktree. [Adaptation and upgrade guide](docs/ADAPT-EVIDENCE.md)
 
 Other supported operations are `rer verify`, `rer deploy` and `rer describe`.
 

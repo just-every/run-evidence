@@ -51,6 +51,7 @@ import { scimHandler } from './evidence/authz/scim'
 import { lobbyResponse } from './base/lobby'
 import { setupStateResponse } from './base/setup-state'
 import { identity } from './identity'
+import { installationThemeResponse } from './branding'
 import { shellFacts, withShellScope } from './evidence/shell-context'
 import { provideShellFacts } from './evidence/shell'
 // The production Worker and workerd harness share this complete owner HTTP door.
@@ -73,6 +74,8 @@ export function createAppResponse(clock: () => Date = () => new Date()) {
  return (request: Request, env: Bindings) => withCollectionClock(clock,()=>withShellScope(request, env, () => respond(request, env)))
  async function respond(request: Request, env: Bindings) {
   const path = new URL(request.url).pathname
+  const theme = installationThemeResponse(path, request.method)
+  if (theme) return theme
   if (/^\/(?:app(?:\/|$)|api(?:\/|$)|auth(?:\/|$)|v1(?:\/|$)|collectors\/|hooks\/|signin$|setup$)/.test(path)) {
    const missing = configurationFailures(runtimeBindings(env))
    if (missing.length) return configurationRefusal(missing)

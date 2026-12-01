@@ -5,12 +5,13 @@ import { createOperatorAuth, createAuthHandler, createSignInHandler, devNotFound
 import { operatorMail } from './mail.server.mjs'
 import { createOwnerClaimHandler } from './modules/owner-claim/index.mjs'
 import branding from './branding.json'
+import { installationTheme } from './branding'
 import { auditedAuthentication } from './evidence/audit/auth'
 import { loadSubjects, mfaFetch, ssoHooks, ssoProviders, type Subjects } from './evidence/authz/sso'
 import { authFailurePage } from './evidence/member-frame'
 
 // The edition's declared theme (public/rer-theme.css), as Base frames link it.
-const theme = { href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor }
+const theme = { href: installationTheme, productName: branding.name, accentColor: branding.primaryColor }
 
 export interface Bindings {
  ASSETS?: Fetcher

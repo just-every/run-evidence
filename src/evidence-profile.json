@@ -1,0 +1,6 @@
+{
+  "purpose": "{deployment}’s controls, proof and review folders, in one private workspace.",
+  "deskIntro": "One business, owner-written controls and manual proof.",
+  "defaultCadence": "daily",
+  "initialScope": null
+}

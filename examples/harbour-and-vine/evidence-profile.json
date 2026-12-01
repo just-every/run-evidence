@@ -1,0 +1,9 @@
+{
+  "purpose": "{deployment} keeps cellar, service and bottle shop records together for both Melbourne venues.",
+  "deskIntro": "Keep weekly sign-offs and supporting records for the wine bar and bottle shop.",
+  "defaultCadence": "weekly",
+  "initialScope": {
+    "label": "Venue",
+    "choices": ["Fitzroy", "Carlton"]
+  }
+}

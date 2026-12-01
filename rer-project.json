@@ -31,6 +31,6 @@
   "verifyWorkflow": "verify.yml",
   "setup": {
     "path": "rer-setup.json",
-    "sha256": "28bfebf4e54f161ddf83829a4a5724b489a3fde3c14db9e7aa01a1f6056e0173"
+    "sha256": "7c0ffffb2f542390a6fc76d4a164b3b444a4c2aa8946e6343b43c03f72d19192"
   }
 }
