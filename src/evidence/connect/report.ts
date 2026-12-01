@@ -40,7 +40,7 @@ type RetainedGap = string | { asset?: string; account?: string; class?: string; 
 function failureKind(reason: string, fallback: FailureKind): FailureKind {
  if (/credential (?:rejected|unreadable|unavailable)|rejected the credential|refused the API key|connection is (?:revoked|needs reconnect|inactive)|authorized .* identity changed|account binding changed|expired (?:credential|token|scope)/i.test(reason)) return 'authorization'
  if (/schema drift|malformed|expected an? (?:array|object)|invalid (?:response|JSON)|identity mismatch/i.test(reason)) return 'malformed-response'
- if (/pagination incomplete|durable cursor retained|not returned|not found or access revoked|unreadable|interrupted|transport failure|rate limited|\bstale\b/i.test(reason)) return 'missed-read'
+ if (/pagination incomplete|durable cursor retained|not returned|no longer listed|not found or access revoked|unreadable|interrupted|transport failure|rate limited|\bstale\b/i.test(reason)) return 'missed-read'
  return fallback
 }
 
@@ -53,15 +53,15 @@ export async function collectionDiagnosis(env: Bindings, id: string, from: strin
  const findings = report.attempts.flatMap(run => {
   if (!run.outcome) return []
   const coverage = JSON.parse(run.coverage_json) as { context?: { account?: string }; gaps?: RetainedGap[]; failure_asset?: string }
-  const account = coverage.context?.account ?? report.connection.account, citation = runCitation(run)
+  const account = coverage.context?.account || report.connection.account, citation = runCitation(run)
   const gaps = (coverage.gaps ?? []).map(gap => {
    const reason = typeof gap === 'string' ? gap : gap.reason
-   const asset = typeof gap === 'string' ? account : gap.asset ?? gap.account ?? account
+   const asset = typeof gap === 'string' ? account : gap.asset || gap.account || account
    return { ...finding(failureKind(reason, 'coverage-gap'), asset, reason, citation), evidence_class: typeof gap === 'string' ? null : gap.class ?? null }
   })
   const error = run.error_code
   if (error && (!error.startsWith('nothing readable:') || !gaps.length)) {
-   gaps.unshift({ ...finding(failureKind(error, 'missed-read'), coverage.failure_asset ?? account, error, citation), evidence_class: null })
+   gaps.unshift({ ...finding(failureKind(error, 'missed-read'), coverage.failure_asset || account, error, citation), evidence_class: null })
   }
   if (!gaps.length && run.outcome !== 'complete') {
    return [{ ...finding('coverage-gap', account, 'This attempt has no retained failure detail.', citation), evidence_class: null }]
