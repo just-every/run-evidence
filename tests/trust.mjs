@@ -46,7 +46,7 @@ async function liveControlStatus(app) {
  const mfa = await post('/api/tests', {name:testName,resourceType:'trust_mfa_register',cadence:'hourly',category:'identity',controls:['AC-05'],criteria:JSON.stringify([{attribute:'mfa_enforced',op:'equals',value:true}])})
  const collector = await post('/api/collectors', {label:sourceName,reviewed:'yes'})
  const policy = await post('/api/tests', {name:policyTestName,resourceType:'private.git.repository',cadence:'hourly',category:'code',criteria:JSON.stringify([{attribute:'branches',op:'min',value:1}])})
- const collect = time => post(`/collectors/${collector.id}/observations`, {revision:'private-git/v1',outcome:'complete',observedAt:at(time),resource:{uniqueId:sourceName,displayName:sourceName,attributes:{branches:1,heads:1,head:'a'.repeat(40),latest_commit_at:at('12:00'),bare:false}}}, 201, {cookie:'',authorization:'Bearer '+collector.token})
+ const collect = (time, source = collector, label = sourceName) => post(`/collectors/${source.id}/observations`, {revision:'private-git/v1',outcome:'complete',observedAt:at(time),resource:{uniqueId:label,displayName:label,attributes:{branches:1,heads:1,head:'a'.repeat(40),latest_commit_at:at('12:00'),bare:false}}}, 201, {cookie:'',authorization:'Bearer '+source.token})
  const run = test => post(`/api/tests/${test.id}/run`, {}, 200)
  hidden.push(mfa.id, policy.id, collector.id)
  await post(path, {name:privateName,test_ids:[mfa.id]})
@@ -95,6 +95,24 @@ async function liveControlStatus(app) {
   await post('/api/archive/reauthorize', {capability:'shares',subject:'*'}, 200, {}, target)
   assert.deepEqual((await (await visitor('/trust/feed', target)).json()).control_status, [{name,status:'Under review',last_successful_check_at:at('14:36')}])
  } finally { await target.close() }
+
+ const excludedName = 'Internal sandbox policy repository'
+ hidden.push(excludedName)
+ await app.clock(at('15:40'))
+ const excludedCollector = await post('/api/collectors', {label:excludedName,reviewed:'yes'})
+ await collect('15:40', excludedCollector, excludedName)
+ const policyDetail = await (await app.fetch('/api/tests/'+policy.id)).json()
+ const excludedResource = policyDetail.latest.find(row => row.display_name === excludedName).resource_id
+ hidden.push(excludedCollector.id, excludedResource)
+ await expectStatus('Monitored', at('15:31'))
+
+ await app.clock(at('15:41'))
+ await post(`/api/connections/${excludedCollector.id}/revoke`, {}, 200)
+ await expectStatus('Under review', at('15:31'))
+ await post(`/api/tests/${policy.id}/revisions`, {excluded:`${excludedResource} sandbox outside the published control scope`,reason:'Scope to production repositories'}, 200)
+ await expectStatus('Under review', at('15:31'))
+ await app.clock(at('15:42')); await run(policy)
+ await expectStatus('Monitored', at('15:31'))
 
  await post(path+'/'+published.id, {name,test_ids:published.test_ids,published:false}, 200)
  assert.deepEqual((await (await visitor('/trust/feed')).json()).control_status, [])

@@ -6718,7 +6718,7 @@
       "executable": false
     },
     "src/evidence/tests/storage.ts": {
-      "sha256": "af1d9e7b6ee644bbb557792a6c55e73d1703af08b64fb6121fc0b3e4ac1f6793",
+      "sha256": "f87671ba48aca70001f9531e48f0e685045160c1b8d46fb1e317370e28d5724c",
       "executable": false
     },
     "src/evidence/tests/view.ts": {
@@ -8630,7 +8630,7 @@
       "executable": false
     },
     "tests/trust.mjs": {
-      "sha256": "2447674572e678045abcebf8ca05d3be08aaa90b87d39796a0c0cb214ed5499c",
+      "sha256": "beafd2ab6e927c90febc1a9279aa94e1cd8c53d2415bd7ff0bbe3dd28ebd9fe4",
       "executable": false
     },
     "tests/vendor-browser.mjs": {

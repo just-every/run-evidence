@@ -136,7 +136,7 @@ export async function testChecks(env: Bindings, ids: string[], now: Date) {
  const [[history, current], authorities] = await Promise.all([
   env.DB.batch([
    env.DB.prepare(`SELECT t.id,t.enabled,(SELECT x.finished_at FROM test_runs x
-    WHERE x.test_id=t.id AND x.revision=t.revision AND x.trigger<>'retest' AND x.outcome='complete'
+    WHERE x.test_id=t.id AND x.trigger<>'retest' AND x.outcome='complete'
       AND x.passed>0 AND x.failed=0 AND x.unknown=0 AND x.passed+x.not_applicable=x.population
     ORDER BY x.started_at DESC,x.rowid DESC LIMIT 1) AS last_passed
     FROM tests t WHERE t.id IN (SELECT value FROM json_each(?))`).bind(selected),
@@ -153,8 +153,11 @@ export async function testChecks(env: Bindings, ids: string[], now: Date) {
  }
  const passing = new Set<string>()
  for (const row of current.results as Current[]) {
+  // An exclusion belongs to the current definition, independent of whether
+  // the excluded resource's collector can still be read.
+  if (row.result === 'not applicable' && row.observation_revision === row.revision) continue
   if (row.result === 'pass') passing.add(row.id)
-  if (!row.result || row.result === 'fail' || row.result === 'unknown' ||
+  if (row.result !== 'pass' ||
    observationStale({ ...row, revision: row.observation_revision }, row, now) ||
    (row.source_kind === 'source-observed' && sourceAuthorityGap(row.source_ref, authorities))) out.get(row.id)!.passing = false
  }
