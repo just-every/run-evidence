@@ -8,8 +8,11 @@ import type { Review } from '../types'
 import { emailKey } from './check'
 import type { IdentityGroup, ParsedBundle } from './parse'
 import { identityGroups } from './parse'
-import { sprintoSource } from './sprinto'
+import { VANTA_DOCUMENTS } from './vanta-documents'
+import type { Provider } from './classes'
 export const BUNDLE_MAPPING_VERSION = 'move-in-records-1'
+export const importNamespace = (provider: Provider, shape: string, digest: string) =>
+ (shape === VANTA_DOCUMENTS ? VANTA_DOCUMENTS : provider.toLowerCase() + '-package') + ':' + digest
 export interface IdentityDecision { group: string; decision: 'same' | 'separate' | 'link-existing' }
 export interface BundleMapping { identity: IdentityDecision[] }
 export interface RecordValue {
@@ -47,14 +50,13 @@ export async function validateBundleMapping(env: Bindings, parsed: ParsedBundle,
  return { identity: identity.sort((a, b) => a.group.localeCompare(b.group)) }
 }
 export function bundleInputs(review: Review, parsed: ParsedBundle, mapping: BundleMapping, existing: Map<string, string>) {
- const namespace = parsed.provider.toLowerCase() + '-package:' + review.archive_sha256
- const original = parsed.provider === 'Sprinto' ? sprintoSource : 'export.zip'
- const source: SourceBundle = { records: [], artifacts: [artifact(original, parsed.archive)], diagnostics: parsed.summary.warnings.map(message => ({ severity: 'warning' as const, code: 'EXPORT_WARNING', message })) }
+ const namespace = importNamespace(parsed.provider, parsed.summary.shape, review.archive_sha256)
+ const source: SourceBundle = { records: [], artifacts: [artifact('export.zip', parsed.archive)], diagnostics: parsed.summary.warnings.map(message => ({ severity: 'warning' as const, code: 'EXPORT_WARNING', message })) }
  const artifactHash = sha256(parsed.archive)
  for (const row of parsed.rows) {
   const kind = row.class + ':' + row.type
   const payload = { class: row.class, type: row.type, id: row.id, path: row.path, fields: row.fields, verdict: row.verdict, reason: row.reason ?? null, file: row.file ?? null }
-  source.records.push({ namespace, kind, sourceId: row.id, payload: payload as unknown as Json, payloadHash: payloadHash(payload), artifactHash, location: { artifact: original, pointer: row.path } })
+  source.records.push({ namespace, kind, sourceId: row.id, payload: payload as unknown as Json, payloadHash: payloadHash(payload), artifactHash, location: { artifact: 'export.zip', pointer: row.path } })
  }
  const decision = (email: string) => mapping.identity.find(d => d.group === 'email:' + emailKey(email))
  const importer: ImportMapping = { version: BUNDLE_MAPPING_VERSION, map(record) {

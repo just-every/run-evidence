@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { runtime } from './helpers/runtime.mjs'
 import { fixture,zip,digest } from './fixtures/drata/fixture.mjs'
 import { migrateVanta,migrateSecureframe } from './helpers/migrate-journey.mjs'
-import { migrateSprinto } from './helpers/sprinto-journey.mjs'
+import { migrateVantaDocuments } from './helpers/vanta-documents-journey.mjs'
 let app,target,passed=0
 const scenario=async(name,fn)=>{await fn();passed++;console.log('PASS '+name)}
 const post=(app,path,body)=>app.fetch(path,{method:'POST',headers:{origin:app.origin,'content-type':'application/json'},body:JSON.stringify(body)})
@@ -135,6 +135,6 @@ try{
  })
  await scenario('MIGRATE-001 / Vanta: an API-pages export is previewed, identities are resolved by the owner, every record class reconciles as source, admitted, unsupported and refused, exhibits keep bytes and digest, imported history stays distinct from a reconnected source, and export, restore and undo keep the additions',migrateVanta)
  await scenario('MIGRATE-001 / Secureframe: its API-pages export reconciles the same ten classes, names what Secureframe does not export, and undoes without deleting custody',migrateSecureframe)
- await scenario('Sprinto Controls CSV preserves historical rows, reports refusals, deduplicates retries and isolates installations',()=>migrateSprinto(app))
+ await scenario('MIGRATE-001 / Vanta Documents: preview and admit original files, deduplicate uploads, isolate installations and preserve custody through undo and restore',()=>migrateVantaDocuments(app))
  console.log(`${passed} import scenarios passed`)
 }finally{await app?.close();await target?.close()}

@@ -26,7 +26,7 @@ export const docsSections: DocsSection[] = [
     { slug: 'programs', file: 'docs/PROGRAMS.md', title: 'Programs, tests and remediation', summary: 'SOC 2, ISO 27001, HIPAA and PCI DSS programs, continuous tests, remediation clocks and risks.', source: programs },
   ] },
   { title: 'Move in', pages: [
-    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from another provider', summary: 'Review and approve historical data from Vanta, Drata, Secureframe or Sprinto.', source: moveIn },
+    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from Vanta, Drata or Secureframe', summary: 'Review an export, approve admission and undo it. Includes the ZIP from Vanta Documents.', source: moveIn },
     { slug: 'drata-import', file: 'docs/DRATA-IMPORT.md', title: 'Drata import reference', summary: 'The supported package shape, limits and the provenance each admitted file keeps.', source: drataImport },
   ] },
   { title: 'Reference', pages: [

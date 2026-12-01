@@ -8,8 +8,8 @@ import { reviewPage, shapePage } from './view'
 import { moveInPage, bundleReviewPage } from './bundle/view'
 import { BUNDLE_MAPPING_VERSION, identityReview, validateBundleMapping, type BundleMapping } from './bundle/plan'
 import { importedRecords, reconcile, mappedExisting, recordsCsv } from './bundle/records'
-import { classes, type Provider } from './bundle/classes'
-import { sprintoSource, SPRINTO_CSV_LIMIT } from './bundle/sprinto'
+import { classes } from './bundle/classes'
+import { VANTA_DOCUMENTS } from './bundle/vanta-documents'
 import type { BundleSummary } from './bundle/parse'
 import type { Mapping, Review } from './types'
 import { auditStatement } from '../door'
@@ -25,7 +25,8 @@ async function input(request:Request,review:Review){
  const controls=JSON.parse(review.summary_json).controls as {id:string}[]
  return{fingerprint:form.get('fingerprint'),approve:form.get('approve'),mapping:controls.map((_,i)=>({source_id:form.get('source_id_'+i),action:form.get('action_'+i),name:form.get('name_'+i),proof:form.get('proof_'+i),group:form.get('group_'+i),cadence:form.get('cadence_'+i),requirement_id:form.get('requirement_id_'+i),covered_from:form.get('covered_from_'+i),covered_to:form.get('covered_to_'+i)}))}
 }
-const download=(bytes:Uint8Array,name:string)=>new Response(bytes as BodyInit,{headers:{...headers,'content-type':'application/octet-stream','content-disposition':`attachment; filename="${name}"`,'content-security-policy':"default-src 'none'; sandbox",'content-length':String(bytes.length)}})
+const download=(bytes:Uint8Array,name:string,originalName?:string)=>new Response(bytes as BodyInit,{headers:{...headers,'content-type':'application/octet-stream','content-disposition':`attachment; filename="${name}"`+(originalName?`; filename*=UTF-8''${encodeURIComponent(originalName).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16))}`:''),'content-security-policy':"default-src 'none'; sandbox",'content-length':String(bytes.length)}})
+const uploadSources={drata:'Drata',vanta:'Vanta',secureframe:'Secureframe',[VANTA_DOCUMENTS]:VANTA_DOCUMENTS} as const
 // Call before evidenceHandler, which owns the broader /app namespace.
 export function importHandler(clock:()=>Date=()=>new Date()){
  return async(request:Request,original:Bindings):Promise<Response|null>=>{
@@ -40,10 +41,11 @@ export function importHandler(clock:()=>Date=()=>new Date()){
   const session=signedIn
   // LOG-001: every import write (upload, mapping, commit, resume, undo) is
   // audited with its outcome, including refusals and storage failures.
-  const door=/^\/(?:app|api)\/import\/(drata|vanta|secureframe|sprinto)$/.exec(path)
-  const write=request.method==='POST'?(door||/^\/(?:app|api)\/import\/[a-f0-9-]+\/(mapping|commit|resume|undo)$/.exec(path)):null
+  const upload=/^\/(?:app|api)\/import\/(drata|vanta|secureframe|vanta-documents)$/.exec(path)
+  const actionWrite=/^\/(?:app|api)\/import\/[a-f0-9-]+\/(mapping|commit|resume|undo)$/.exec(path)
+  const write=request.method==='POST'?(upload?'staged':actionWrite?.[1]):undefined
   const note:{detail:string;revision?:string}={detail:''}
-  const audit=(outcome:'succeeded'|'refused'|'failed',detail='')=>write?auditStatement(env,{id:session.operatorId,name:session.operator.displayName},'import.'+(door?'staged':write[1]),'import:'+(/\/import\/([a-f0-9-]{36})/.exec(path)?.[1]??'upload'),clock(),outcome,detail||(outcome==='succeeded'?note.detail:''),{revision:note.revision}).run():Promise.resolve()
+  const audit=(outcome:'succeeded'|'refused'|'failed',detail='')=>write?auditStatement(env,{id:session.operatorId,name:session.operator.displayName},'import.'+write,'import:'+(/\/import\/([a-f0-9-]{36})/.exec(path)?.[1]??'upload'),clock(),outcome,detail||(outcome==='succeeded'?note.detail:''),{revision:note.revision}).run():Promise.resolve()
   try{
    const response=await route()
    if(response.status<400)await audit('succeeded');else await audit('refused','HTTP '+response.status)
@@ -60,14 +62,13 @@ export function importHandler(clock:()=>Date=()=>new Date()){
   async function route():Promise<Response>{
    if(['/app/import','/api/import'].includes(path)&&['GET','HEAD'].includes(request.method))return api?json({imports:await reviews(env)}):moveInPage(await reviews(env),session.operator.displayName)
    if(path==='/app/import/shape'&&['GET','HEAD'].includes(request.method))return shapePage(session.operator.displayName)
-   if(door&&request.method==='POST'){
-    const csv=door[1]==='sprinto',limit=csv?SPRINTO_CSV_LIMIT:MAX_ARCHIVE
-    if(!request.headers.get('content-type')?.startsWith('multipart/form-data;'))throw new Refusal(`Upload a ${csv?'CSV':'ZIP'} using the file form.`)
-    const bytes=await boundedBody(request,limit+65536)
+   if(upload&&request.method==='POST'){
+    if(!request.headers.get('content-type')?.startsWith('multipart/form-data;'))throw new Refusal('Upload a ZIP using the file form.')
+    const bytes=await boundedBody(request,MAX_ARCHIVE+65536)
     let form:FormData;try{form=await new Response(bytes,{headers:{'content-type':request.headers.get('content-type')!}}).formData()}catch{throw new Refusal('Invalid upload form.')}
-    const file=form.get('file');if(!(file instanceof File)||!file.size||file.size>limit)throw new Refusal(csv?'Choose a nonempty CSV up to 2 MiB.':'Choose a nonempty ZIP up to 20 MiB.')
-    const provider=(door[1][0].toUpperCase()+door[1].slice(1)) as Provider
-    const review=await stage(env,new Uint8Array(await file.arrayBuffer()),session,clock(),provider);note.detail=provider+' export staged: '+review.archive_size+' bytes, sha256 '+review.archive_sha256.slice(0,16);note.revision=provider==='Drata'?MAPPING_VERSION:BUNDLE_MAPPING_VERSION
+    const file=form.get('file');if(!(file instanceof File)||!file.size||file.size>MAX_ARCHIVE)throw new Refusal('Choose a nonempty ZIP up to 20 MiB.')
+    const source=uploadSources[upload[1] as keyof typeof uploadSources]
+    const review=await stage(env,new Uint8Array(await file.arrayBuffer()),session,clock(),source);note.detail=(source===VANTA_DOCUMENTS?'Vanta Documents':source)+' export staged: '+review.archive_size+' bytes, sha256 '+review.archive_sha256.slice(0,16);note.revision=source==='Drata'?MAPPING_VERSION:BUNDLE_MAPPING_VERSION
     return api?json({review,summary:JSON.parse(review.summary_json)},201):redirect(review.id)
    }
    if(['/api/import/records'].includes(path)&&['GET','HEAD'].includes(request.method)){
@@ -78,8 +79,8 @@ export function importHandler(clock:()=>Date=()=>new Date()){
    if(!match)return json({error:'Not found.'},404)
    const review=await reviewById(env,match[1],session.operatorId),action=match[2]
    if(['GET','HEAD'].includes(request.method)){
-    const provider=providerOf(review),summary=JSON.parse(review.summary_json) as BundleSummary
-    if(action==='source'&&provider!=='Drata')return download((await readBundle(env,review)).archive,provider==='Sprinto'?sprintoSource:provider.toLowerCase()+'-source.zip')
+    const provider=providerOf(review),summary=JSON.parse(review.summary_json) as BundleSummary,documents=summary.shape===VANTA_DOCUMENTS
+    if(action==='source'&&provider!=='Drata')return download((await readBundle(env,review)).archive,documents?'vanta-documents.zip':provider.toLowerCase()+'-source.zip')
     if(action==='source'||(action==='manifest'&&provider==='Drata')){const parsed=await readSource(env,review);return download(action==='source'?parsed.archive:parsed.manifestBytes,action==='source'?'drata-source.zip':'evidence_manifest.html')}
     const cls=url.searchParams.get('class')??undefined;if(cls&&!classes.some(c=>c.id===cls))throw new Refusal('Unknown record class.')
     if(action==='records')return json({records:await importedRecords(env,{review:review.id,class:cls})})
@@ -93,13 +94,16 @@ export function importHandler(clock:()=>Date=()=>new Date()){
      const record=(await importedRecords(env,{review:review.id,class:'exhibits'})).find(r=>r.id===action.slice(8)&&r.file&&r.incumbent!=='Drata')
      const bytes=record&&(await readBundle(env,review)).files.get(record.file!.path)
      if(!record||!bytes||sha256(bytes)!==record.file!.sha256)throw new Refusal('Exhibit not found or its retained bytes no longer match the recorded digest.',404)
-     return download(bytes,record.file!.name.replace(/[^\w.-]+/g,'_').slice(0,120)||'exhibit')
+     const name=record.file!.name
+     return download(bytes,name.replace(/[^\w.-]+/g,'_').slice(0,120)||'exhibit',documents?name:undefined)
     }
     if(action)return json({error:'Method not allowed.'},405)
     const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state))})
-    const groups=provider==='Drata'?[]:await identityReview(env,await readBundle(env,review))
-    if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job})
-    if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName)
+    const parsed=provider==='Drata'?null:await readBundle(env,review)
+    const groups=parsed&&!documents?await identityReview(env,parsed):[]
+    const documentFiles=documents?parsed!.rows.map(row=>row.file!):undefined
+    if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job,...(documentFiles?{document_files:documentFiles}:{})})
+    if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName,documentFiles)
     const {results}=await env.DB.prepare('SELECT r.id,r.name,c.name AS control_name FROM requirements r JOIN controls c ON c.id=r.control_id ORDER BY c.name,r.name').all<{id:string;name:string;control_name:string}>()
     return reviewPage(review,results,job,session.operator.displayName,rec)
    }

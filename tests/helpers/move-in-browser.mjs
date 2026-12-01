@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdir, writeFile, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fixture } from '../fixtures/drata/fixture.mjs'
+import { fixture, zip } from '../fixtures/drata/fixture.mjs'
 import { vantaZip } from '../fixtures/vanta/bundle.mjs'
 import { secureframeZip } from '../fixtures/secureframe/bundle.mjs'
 
@@ -59,6 +59,25 @@ export async function moveInAndPrepare(page, origin, width, capture, scratch, no
   assert.match(await page.locator('main').innerText(),/undone/)
   await capture(page,`${width}-${key}-undone`)
  }
+
+ await page.goto(origin+'/app/import')
+ await page.getByLabel('Vanta Documents ZIP').setInputFiles({
+  name:'Documents.zip', mimeType:'application/zip', buffer:zip([['Reviews/Access.txt','Historical access review']]),
+ })
+ await page.getByRole('button',{name:'Check Vanta Documents ZIP and review'}).click()
+ await page.getByRole('heading',{name:'Document preview'}).waitFor()
+ assert.match(await page.locator('.import-records').innerText(),/Reviews\/Access\.txt/)
+ await capture(page,`${width}-vanta-documents-preview`)
+ await page.getByRole('button',{name:'Save review for approval'}).click()
+ await page.getByRole('checkbox',{name:/I reviewed the document inventory/}).check()
+ await page.getByRole('button',{name:'Approve and import',exact:true}).click()
+ await page.getByRole('heading',{name:'Durable import journal'}).waitFor()
+ assert.match(await page.locator('.import-review-panels').innerText(),/completed/)
+ await page.locator('.import-reconciliation').getByRole('link',{name:'Original exhibits'}).click()
+ await page.locator('.import-records').getByRole('link',{name:'Access.txt',exact:true}).waitFor()
+ await page.getByRole('checkbox',{name:/Unlink this import/}).check()
+ await page.getByRole('button',{name:'Undo imported additions',exact:true}).click()
+ assert.match(await page.locator('.import-review-panels').innerText(),/undone/)
 
  await page.goto(origin+'/app/agent')
  await page.getByLabel('Agent label').fill('Audit preparation assistant')
