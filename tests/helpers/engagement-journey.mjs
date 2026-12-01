@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {runtime} from './runtime.mjs'
+import {accessSamplingJourney} from './access-sampling-journey.mjs'
 import {githubFixture} from './github-fixture.mjs'
 import {decodeArchive} from './portable-format.mjs'
 export async function engagementJourney(browserProof){
@@ -92,11 +93,14 @@ export async function engagementJourney(browserProof){
  await call(base+'/close',{reason:'All requested evidence accepted'})
  await call(view,undefined,404,auditorCookie)
  if(browserProof)await browserProof(app,{cookie:ownerCookie,program:program.id,leaver:person.id,stage:'closed'})
+ const sampled=await accessSamplingJourney(app,call,{input,other,auditorCookie,ownerCookie,owner:replacementOwner,browserProof})
  const finalPack=await call(base+'/pack')
  const archiveResponse=await app.fetch('/api/archive/export');assert.equal(archiveResponse.status,200,await archiveResponse.clone().text());const archive=Buffer.from(await archiveResponse.arrayBuffer()),decoded=decodeArchive(archive)
  assert.equal(decoded.allRows.audit_submissions.length,4);assert.equal(decoded.allRows.audit_decisions.length,5)
- await target.signin();const restore=await target.fetch('/api/archive/restore',{method:'POST',headers:{origin:target.origin,'content-type':'application' + '/' + 'octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(restore.status,200,await restore.clone().text())
+ await target.clock('2026-10-12T00:00:00Z');await target.signin();const restore=await target.fetch('/api/archive/restore',{method:'POST',headers:{origin:target.origin,'content-type':'application' + '/' + 'octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(restore.status,200,await restore.clone().text())
  const restored=await target.fetch(base+'/pack');assert.equal(restored.status,200);assert.deepEqual(await restored.json(),finalPack)
+ const restoredSample=await target.fetch(sampled.path);assert.equal(restoredSample.status,200);assert.deepEqual(await restoredSample.json(),sampled.pack)
+ await app.clock('2026-10-11T12:00:00Z')
  await app.db.prepare(`CREATE TRIGGER audit_test_revoke_during_view AFTER INSERT ON product_audit WHEN NEW.action='audit.auditor.viewed' AND NEW.subject='${other.id}' BEGIN UPDATE audit_grants SET revoked_at=NEW.at WHERE engagement_id=NEW.subject; END`).run()
  try{await call('/api/auditor/'+other.id,undefined,404,auditorCookie)}finally{await app.db.prepare('DROP TRIGGER audit_test_revoke_during_view').run()}
  const expiring=await call('/api/audit-engagements/'+other.id+'/auditors',{name:'Independent auditor',email:'auditor@example.test',reason:'Short explicit grant',expires_at:'2026-10-11T12:01:00Z'},201)

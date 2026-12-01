@@ -84,3 +84,17 @@ Each revision, population or interval read refuses more than 5000 required recor
 The auditor opens `/auditor/{engagement-id}` after native sign-in. Invitations return to that screen. The owner uses `/app/audit-engagements/{engagement-id}/preview` for a recorded, read-only view. Every displayed field comes from the same selected-evidence projection. The existing API doors retain exact observation refusals, versioned decisions and owner replies.
 
 Additional public-door proof: `tests/review.mjs`, scenario "AUDIT-003 historical SLA cycles, exceptions, carry-in and pre-period remedies", via `tests/helpers/audit-remediation-journey.mjs`; `tests/engagement-browser.mjs` exercises Restricted evidence, preview, historical SLA and pre-period history at 1440 and 390. The existing request-free scenario additionally proves stable pseudonyms across tests, absence of hidden emails, field parity, unchanged readiness, pack parity, unsharing and restored custody.
+
+## Sampling completed access reviews
+
+From the engagement preview, the owner opens **Access-review sampling settings** and enables the feature for a Full-detail engagement. The configuration authorizes the auditor to see completed review summaries during the engagement period. It sets the scoped access-review control, current request owner and due date for new sample requests. Changes to the defaults apply to future requests.
+
+The auditor opens the engagement and selects **Generate access-review population**. The snapshot uses completion time across the inclusive UTC dates and lists the exact review records, source references and manual provenance. Coverage refers to the local completion register. A still-open period, a register with no matching records or a result exceeding 250 records produces an incomplete snapshot. Select a seed and up to 25 records on a complete snapshot to open one evidence request per selected review. Within a snapshot, retrying with the recorded seed and size returns the existing requests. Generating a new snapshot allows a new selection. The pack retains every snapshot under `access_review_populations`, with its count, source query, retrieval time, gaps, recorded seed and request links.
+
+| Method | Door | Input and result |
+|---|---|---|
+| POST | `/api/audit-engagements/{engagement}/access-review-sampling` | Owner supplies `control_id`, `owner_person_id`, `due_date` and `reason`. |
+| POST | `/api/auditor/{engagement}/access-review-populations` | Generates a new immutable completion snapshot. |
+| POST | `/api/auditor/{engagement}/access-review-populations/{population}/sample` | Accepts `seed` and `sample_size`. Reproduction orders records by the SHA-256 digest of the UTF-8 JSON pair `[seed, review_id]`, then by review ID to break ties. |
+| POST | `/api/auditor/{engagement}/access-review-populations/{population}/non-occurrence` | Refuses incomplete snapshots and snapshots with completions. |
+| GET | `/api/auditor/{engagement}/requests/{request}` | Opens one request within the authorized engagement. The owner can use the equivalent `/api/audit-engagements/{engagement}/requests/{request}` door. |
