@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "39dff7e62ed1059f65add6d202d9658ed61f71e28c47b52b30399728971a9c3b",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2934,6 +2934,7 @@
           "scripts/library-check.mjs",
           "scripts/private-collector.mjs",
           "scripts/private-collector/git.mjs",
+          "scripts/private-collector/semgrep.mjs",
           "scripts/verify.mjs",
           "seed.json",
           "src/app.server.ts",
@@ -3312,6 +3313,9 @@
           "src/evidence/view.ts",
           "src/evidence/visibility.ts",
           "src/evidence/vuln/http.ts",
+          "src/evidence/vuln/semgrep-profile.ts",
+          "src/evidence/vuln/semgrep-view.ts",
+          "src/evidence/vuln/semgrep.ts",
           "src/evidence/vuln/source.ts",
           "src/evidence/vuln/storage.ts",
           "src/evidence/vuln/view.ts",
@@ -3533,6 +3537,7 @@
           "tests/risk.mjs",
           "tests/roles.mjs",
           "tests/secure.mjs",
+          "tests/semgrep.mjs",
           "tests/site.mjs",
           "tests/trackers-browser.mjs",
           "tests/trackers.mjs",
@@ -3592,7 +3597,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "18d19332f3cbd62ddf5ab4db95428c9bee726e7204d7a0f760fe0a1c79770e92",
       "executable": false
     },
     "DEMO.md": {
@@ -3668,7 +3673,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "55b27ecf1c55fd7d8b32568e8c2bc4ec77221721f974ec82ef334b6cd543ff2e",
+      "sha256": "761294d4be54a91fa207a4312b8787eb6468f8075260b1f17ebb62e3135935bd",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -3700,7 +3705,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "39dff7e62ed1059f65add6d202d9658ed61f71e28c47b52b30399728971a9c3b",
       "executable": false
     },
     "LICENSE": {
@@ -4576,7 +4581,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "23651dc089037ef1ec5ccadc24ea207ec0ae47de70c7ac2dea8c5829f65000b2",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4612,15 +4617,19 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "ae0f8d5bdbc32d2bbf38dc2db7c09c7fa2649af1620126ee939f652855713a13",
+      "sha256": "bd329577aaa50144a39234400982158d698f1167d5cc331308109eeb9b139d08",
       "executable": false
     },
     "scripts/private-collector/git.mjs": {
       "sha256": "1be7d52ce43a64753f5923aaeb3817753a9db18e20c36d4268513ea1eeea9dd3",
       "executable": false
     },
+    "scripts/private-collector/semgrep.mjs": {
+      "sha256": "1e153ab50fc4a12f51e5e57ba06c514817d188403537992d335fea2cdfa9589c",
+      "executable": false
+    },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "abf9d6dd83ce5fc3102d00011adb85385803db1ba28c47bc455b737fb608da80",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -5088,23 +5097,23 @@
       "executable": false
     },
     "src/evidence/collector/http.ts": {
-      "sha256": "d017bf2a0aa18accba2cd2272cf1071c21f72e2ba4ea695f539a947a6ddcfe93",
+      "sha256": "d0968b63f49b98f059c5b80581df81c0a6c7b460ef6fb8e95f542a73e2ef6452",
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "8bf33bd2ac32a6b3d84316b938ad6763b1de3bc0e1227f7c051a1b3a71be029c",
+      "sha256": "5c79dec89583026974d6dee25ab7e566586abdad510712c2987ea82cfdd1f334",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
-      "sha256": "5f94a60b67889e8456062fe683c2ebd2acecbad132f039213de2a912db21c823",
+      "sha256": "b28a4e9bbbda2be9b49ad3cf1465dd30275064c7dc0138aea9798f197e66ddca",
       "executable": false
     },
     "src/evidence/collector/storage.ts": {
-      "sha256": "85126972732a1553b2b1cf444bb99653b71fa1d6ff3a430d451617d38676cf0a",
+      "sha256": "b38735b5ef2a87a3f42f2c1e7e36d251d6764f61e13a637fc367bd7132f7592f",
       "executable": false
     },
     "src/evidence/collector/view.ts": {
-      "sha256": "a1b49484a71832d9ac1cf01a83ce2da0c515a14c92ee84d387ccea633469f7c8",
+      "sha256": "0104ea927990ea33279f1c1fb7b96723f4b45f1c971f5d0472c8255376bca7f0",
       "executable": false
     },
     "src/evidence/connect/azuredevops-catalogue.ts": {
@@ -5252,7 +5261,7 @@
       "executable": false
     },
     "src/evidence/connect/view.ts": {
-      "sha256": "07807b2e09ef21aae751c0928dd7529d29a3faebca18dd6dd670cab008d6ec2a",
+      "sha256": "bb332c15b5cbdfa52f292887f0c694e39d790347e1e11d9e39281b2220970f56",
       "executable": false
     },
     "src/evidence/control-definition/storage.ts": {
@@ -6876,7 +6885,19 @@
       "executable": false
     },
     "src/evidence/vuln/http.ts": {
-      "sha256": "1e67eed6539f91b8a8661f10275de6e684760f4e85b6c81414da662ed75f6c21",
+      "sha256": "71f58d4eb725b6fefb5cc70fa941725176a7b3b1417f42983e0c6b597ee3b5e4",
+      "executable": false
+    },
+    "src/evidence/vuln/semgrep-profile.ts": {
+      "sha256": "2b324f71ada56c49722d8997d7b6829b1ebeabaf78501a34e38c1787338c042f",
+      "executable": false
+    },
+    "src/evidence/vuln/semgrep-view.ts": {
+      "sha256": "f5849c9a489c5682fbfde08f95af18c866894878714dd64b40c805c155a04a54",
+      "executable": false
+    },
+    "src/evidence/vuln/semgrep.ts": {
+      "sha256": "4a5f76ede1a2d578be34123ece186d4d3e957bd4122645368f22ccaebf0ba801",
       "executable": false
     },
     "src/evidence/vuln/source.ts": {
@@ -6888,7 +6909,7 @@
       "executable": false
     },
     "src/evidence/vuln/view.ts": {
-      "sha256": "1d6bcd9d53dded496036115afaad6ba5562c3d611f5f7cb983ef58e798acc86c",
+      "sha256": "c7378f7dff88926d46d3e3b757c2405baa19439baec5208bb865c6f34fac9a2b",
       "executable": false
     },
     "src/evidence/work/asana-webhook.ts": {
@@ -8597,6 +8618,10 @@
     },
     "tests/secure.mjs": {
       "sha256": "1634762834e3f70ff921b7f65559460022c2919c9f494ef24353c2fdd4b82942",
+      "executable": false
+    },
+    "tests/semgrep.mjs": {
+      "sha256": "faf7ecc817abeb053f25a2bbc85720ca1ebcdc56880a0c0d6d8de2aae8faa2e0",
       "executable": false
     },
     "tests/site.mjs": {

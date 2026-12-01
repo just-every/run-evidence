@@ -5,6 +5,8 @@ import { boundedBody, Refusal } from '../upload'
 import { upsertResources, declareType } from '../resources'
 import { runForType } from '../tests/engine'
 import { startRun } from '../connect/runs'
+import { recordSemgrep } from '../vuln/semgrep'
+import { semgrepRevision, validateSemgrepReport } from '../vuln/semgrep-profile'
 import { authenticateCollector } from './storage'
 import { resourceType, revision, schema, validateReport, unsupported } from './profile'
 // Receiving door for the reviewed collector only. Ordinary API tokens and
@@ -20,9 +22,14 @@ export function collectorHandler(clock: () => Date) {
   if (!row) return json({ error: 'Collector credential refused.' }, 401)
   try {
    if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Refusal('Send a JSON collector report.')
+   const profile = JSON.parse(row.config_json).revision
    let input: unknown
-   try { input = JSON.parse(new TextDecoder().decode(await boundedBody(request, 8192))) } catch (e) { if (e instanceof Refusal) throw e; throw new Refusal('Invalid collector report JSON.') }
-   if (JSON.parse(row.config_json).revision !== revision) throw new Refusal('Review and register the current collector profile before sending observations.', 409)
+   try { input = JSON.parse(new TextDecoder().decode(await boundedBody(request, profile === semgrepRevision ? 96000 : 8192))) } catch (e) { if (e instanceof Refusal) throw e; throw new Refusal('Invalid collector report JSON.') }
+   if (profile === semgrepRevision) {
+    const report = validateSemgrepReport(input, row.account, now)
+    return json(await recordSemgrep(env, row, report, now), report.complete ? 201 : 202)
+   }
+   if (profile !== revision) throw new Refusal('Review and register the current collector profile before sending observations.', 409)
    const report = validateReport(input, row.account, now)
    // Reports from the same read are idempotent, and older reads cannot make a source fresh.
    const last = await env.DB.prepare('SELECT MAX(started_at) AS at FROM collection_runs WHERE connection_id=? AND finished_at IS NOT NULL').bind(row.id).first<{ at: string | null }>()

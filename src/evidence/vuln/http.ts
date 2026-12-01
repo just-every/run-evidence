@@ -1,3 +1,5 @@
+import { semgrepFinding, semgrepFindings } from './semgrep'
+import { semgrepFindingPage } from './semgrep-view'
 import {sourceFindings} from './source'
 import { done, json, ownerRoutes, readInput, uuid, type Route } from '../door'
 import { Refusal } from '../upload'
@@ -10,11 +12,15 @@ const cell = (v: unknown) => { const s = String(v ?? ''); return /[",\r\n]/.test
 export function vulnHandler(clock: () => Date) {
  const routes: Route[] = [
   { method: 'GET', pattern: both('/vulnerabilities'), run: async c => {
-   const list = await findings(c.env, c.now)
-   if (c.isApi) return json({ findings: list, source_findings:await sourceFindings(c.env,c.now) })
-   return vulnerabilitiesPage(list, await pentestRequirement(c.env), c.actor.name,await sourceFindings(c.env,c.now))
+   const [list, sources, local] = await Promise.all([findings(c.env, c.now), sourceFindings(c.env, c.now), semgrepFindings(c.env, c.now)])
+   if (c.isApi) return json({ findings: list, source_findings: sources, scanner_findings: local })
+   return vulnerabilitiesPage(list, await pentestRequirement(c.env), c.actor.name, sources, local)
   } },
   {method:'GET',pattern:both('/vulnerabilities/source-findings'),run:async c=>json({findings:await sourceFindings(c.env,c.now)})},
+  { method: 'GET', pattern: both(`/vulnerabilities/semgrep/${id}`), run: async (c, m) => {
+   const detail = await semgrepFinding(c.env, m[1], c.now)
+   return c.isApi ? json(detail) : semgrepFindingPage(detail, c.actor.name)
+  } },
   // Without confirm: a dry run that admits nothing. With confirm and both dry-run fingerprints: admit the valid rows.
   { method: 'POST', pattern: both('/vulnerabilities/import'), run: async c => {
    const upload = await readImport(c.request)
