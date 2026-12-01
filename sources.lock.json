@@ -8631,7 +8631,7 @@
       "executable": false
     },
     "tests/trust-browser.mjs": {
-      "sha256": "331473d324d9e453315b58d51cfb33b6dd8656b7c0626c928b81fa172de7e6c4",
+      "sha256": "1c6676e65dddca629f4066f4eb3660f7ed28695f78959dbf2fb23b1500eedb10",
       "executable": false
     },
     "tests/trust.mjs": {
