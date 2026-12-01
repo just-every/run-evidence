@@ -42,6 +42,8 @@ export async function upload(request: Request, env: Bindings, requirement: strin
  const supersedes = form.get('supersedes') || null
  if (supersedes) {
   if (typeof supersedes !== 'string' || !await env.DB.prepare('SELECT id FROM receipts WHERE id=? AND requirement_id=? AND NOT EXISTS(SELECT 1 FROM receipts n WHERE n.supersedes=receipts.id)').bind(supersedes,requirement).first()) throw new Refusal('Replacement must name a current receipt for this requirement.', 409)
+  if (operator.email && await env.DB.prepare('SELECT 1 FROM record_classes c WHERE c.receipt_id=? AND NOT EXISTS(SELECT 1 FROM record_grants g WHERE g.receipt_id=c.receipt_id AND g.email=? AND g.revoked_at IS NULL)').bind(supersedes, operator.email).first())
+   throw new Refusal('Replacement must name a current receipt for this requirement.', 409)
  }
  return appendReceipt(env, { requirement, bytes: await file.arrayBuffer(), filename: file.name, mediaType: file.type, origin: 'manually-asserted', source, from, to, effective: effective as string | null, supersedes: supersedes as string | null }, operator, now, sensitive ? receipt => [...(extra?.(receipt) ?? []), ...restrictedRecord(env, receipt, operator, form.get('sensitivity_reason'), now)] : extra).then(r => r.id)
 }

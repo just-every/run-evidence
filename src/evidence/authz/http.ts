@@ -6,6 +6,7 @@ import { slab } from '../ui'
 import { table, options } from '../program/view'
 import { roles } from './roles'
 import { controls } from '../review/storage'
+import { AuthError } from '../../modules/operator-auth/index.mjs'
 import { endSessions, grant, issueScimToken, revoke, revokeScimToken, setMfa, setTeam, snapshot, type AccessSnapshot } from './storage'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
@@ -41,11 +42,19 @@ export function rolesHandler(clock: () => Date) {
   { method: 'POST', pattern: both(`/roles/grants/${id}/revoke`), run: async (c, m) => done(c, '/app/roles?notice=Role+revoked', await revoke(c.env, c.actor, c.delegate, m[1], await readInput(c.request), c.now)) },
   { method: 'POST', pattern: both('/roles/teams'), run: async c => done(c, '/app/roles', await setTeam(c.env, c.actor, await readInput(c.request), c.now)) },
   { method: 'POST', pattern: both('/roles/sessions/end'), run: async c => done(c, '/app/roles?notice=Sessions+ended', await endSessions(c.env, c.actor, await readInput(c.request), c.now)) },
-  { method: 'POST', pattern: both('/roles/invitations'), run: async c => {
+  { method: 'POST', pattern: both('/roles/invitations'), errorReturn: '/app/roles', run: async c => {
    ownerOnly(c)
    const input = await readInput(c.request), email = text(input, 'email', 254).toLowerCase(), displayName = text(input, 'display_name', 120)
-   await operatorAuth(c.env).invite(c.request, { email, displayName, role: 'member', returnTo: '/app' })
-   return done(c, '/app/roles?notice=Invitation+sent', { invited: true }, 202)
+   try {
+    await operatorAuth(c.env).invite(c.request, { email, displayName, role: 'member', returnTo: '/me' })
+   } catch (error) {
+    if (!(error instanceof AuthError)) throw error
+    const message = error.code === 'invitation_conflict' ? 'This email already belongs to an account.' :
+     error.code === 'mail_unavailable' ? 'Invitation mail unavailable. Check the mail settings and retry.' : 'The invitation was refused. Check the email address and try again.'
+    throw new Refusal(message, error.status)
+   }
+   const notice = c.env.MAIL_PROVIDER === 'development' ? 'Local invitation ready' : 'Invitation sent'
+   return done(c, '/app/roles?notice=' + encodeURIComponent(notice), { invited: true }, 202)
   } },
   { method: 'POST', pattern: both('/roles/mfa'), run: async c => { ownerOnly(c); return done(c, '/app/roles', await setMfa(c.env, c.actor, await readInput(c.request), c.now)) } },
   { method: 'POST', pattern: both('/roles/scim-tokens'), run: async c => {

@@ -28,7 +28,7 @@ API tokens, archives and trust stay with the owner. Privacy requires the separat
 
 1. Sign in as the owner and open **Access** (`/app/roles`). Under **Invite a teammate**, enter their name and account email. This creates the invited account to which you can grant access.
 2. Under **Roles**, enter the same email. Choose **Contributor**, **One control**, and the control by name. Supply a reason for the grant. A contributor can submit proof and inspect ordinary receipts on that control. They cannot download retained files, edit the control or open the archive.
-3. The hosted teammate accepts the emailed invitation. In local dev, open `/signin` in the browser that already opened the private dev link and select the teammate's account. Local dev sends no mail. Open **Proof desk** in the teammate navigation (or go directly to `/app`). Use a separate browser context for owner and teammate checks if you need to keep both sessions.
+3. The hosted teammate accepts the emailed invitation and opens **Proof desk** from **My compliance tasks**. In local dev, open `/signin` in the browser that already opened the private dev link and select the teammate's account. Local dev sends no mail. Use a separate browser context for owner and teammate checks if you need to keep both sessions.
 4. Submit a test fixture, then check that a different control and the archive refuse the teammate. Switch back to the owner and select **Revoke** beside the grant. A saved address for the scoped control no longer opens for that account.
 
 After an archive restore, make fresh invitations and grants on the destination. Archived access decisions preserve history. Destination authentication and authority are established separately.

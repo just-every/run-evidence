@@ -16,7 +16,7 @@ Start with `examples/saltmarsh-outdoor/business.json`. Put the active profile at
 | `groupLabels` | Display labels for existing groups. Keys are Access, Data, Change, People, Vendors, Operations and Governance |
 | `ownerUploadSensitivity` | Initial owner upload choice, `standard` or `sensitive`. The uploader can change the choice before submitting |
 
-Omitted keys use the seed defaults. Setup still supplies fallback branding. The profile supplies the branding used by the installed application when present. Group names used by storage, library controls and integrations stay stable. The create and edit forms, control card and search use the label, and the control's individual JSON export includes `group_label`. A genuinely new stored group requires a schema change and matching archive readers. A label needs neither. Remove the local file and restart to use the generic UI.
+Omitted settings use the installation's saved branding or the seed defaults. Group names used by storage, library controls and integrations stay stable. The create and edit forms, control card and search use the label. The individual control JSON is a reference export and carries both the stored `group_name` and the installation's display `group_label`. To move records, use the Evidence archive. It restores the stored group key and cadence, and the destination profile supplies the label. Copy `business.local.json` separately if the destination should use the same wording. A new stored group requires a schema change and matching archive readers. Remove the local file and restart to return to the setup branding and generic labels.
 
 ## Rehearse a release upgrade
 

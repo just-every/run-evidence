@@ -50,7 +50,7 @@ import { secureHandler } from './evidence/secure/http'
 import { scimHandler } from './evidence/authz/scim'
 import { lobbyResponse } from './base/lobby'
 import { setupStateResponse } from './base/setup-state'
-import { identity } from './identity'
+import { installedIdentity } from './identity'
 import { shellFacts, withShellScope } from './evidence/shell-context'
 import { provideShellFacts } from './evidence/shell'
 // The production Worker and workerd harness share this complete owner HTTP door.
@@ -92,7 +92,7 @@ export function createAppResponse(clock: () => Date = () => new Date()) {
   const installed = runtimeBindings(env)
   const state = await setupStateResponse(request,installed)
   if (state) return state
-  const lobby = await lobbyResponse(request,installed,identity)
+  const lobby = await lobbyResponse(request,installed,installedIdentity)
   if (lobby) return lobby
   const auth = await authResponse(request,env,clock)
   if (auth) return auth

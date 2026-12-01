@@ -20,7 +20,7 @@ const rows=async(app,table)=>(await app.db.prepare(`SELECT * FROM ${table} ORDER
 const snapshot=async app=>Object.fromEntries(await Promise.all(tableNames.map(async t=>[t,await rows(app,t)])))
 const assertEmpty=async app=>{for(const t of tableNames)assert.equal((await rows(app,t)).length,0,t+' remains empty');assert.equal((await(await app.mf.getR2Bucket('EXHIBITS')).list()).objects.length,0)}
 const restore=(app,bytes,dry=false)=>app.fetch('/api/archive/restore'+(dry?'?dry-run=1':''),{method:'POST',headers:{origin:app.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:bytes})
-const createControl=async(app,name)=>{const res=await app.fetch('/app/controls',{method:'POST',headers:{origin:app.origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,group:'Access',proof:'Dated proof',cadence:'daily'})});assert.equal(res.status,303);return res.headers.get('location').split('/').at(-1)}
+const createControl=async(app,name,group='Access',cadence='daily')=>{const res=await app.fetch('/app/controls',{method:'POST',headers:{origin:app.origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,group,proof:'Dated proof',cadence})});assert.equal(res.status,303);return res.headers.get('location').split('/').at(-1)}
 const upload=async(app,id,bytes,supersedes)=>{const form=new FormData();Object.entries({source:'archive source',covered_from:'2026-10-11',covered_to:'2026-10-11',...(supersedes?{supersedes}:{})}).forEach(([k,v])=>form.set(k,v));form.set('file',new File([bytes],'proof.html',{type:'text/html'}));const res=await app.fetch('/app/requirements/'+id+'/uploads',{method:'POST',headers:{origin:app.origin},body:form});assert.equal(res.status,303);return(await app.fetch(res.headers.get('location').replace('/app/','/api/'))).json()}
 const stopForCLI=async app=>{await app.mf.dispose();app.close=()=>rm(app.persistencePath,{recursive:true,force:true})}
 const cli=async args=>new Promise((resolve,reject)=>{const child=spawn(process.execPath,['scripts/archive.mjs',...args],{stdio:['ignore','pipe','pipe'],env:{...process.env,WRANGLER_SEND_METRICS:'false'}});let output='',error='';child.stdout.on('data',c=>output+=c);child.stderr.on('data',c=>error+=c);child.on('error',reject);child.on('exit',code=>resolve({code,output,error}))})
@@ -33,7 +33,7 @@ try{
  for(const file of ['0067_access_roles.sql','0068_secure_records_flows.sql'])await app.db.batch(unstable_splitSqlQuery(await readFile('migrations/core/'+file,'utf8')).map(sql=>app.db.prepare(sql)))
  let first,second,third,missing,raw,parsed,before,reviewPath
  await scenario('OPS-001: Prior r1 records and bytes survive additive migration and retain immutable facts',async()=>{
-  const a=await createControl(app,'Access review'),b=await createControl(app,'Vendor review'),c=await createControl(app,'Data review')
+  const a=await createControl(app,'Access review'),b=await createControl(app,'Warehouse receiving','Operations','weekly'),c=await createControl(app,'Data review')
   first=await upload(app,a,Buffer.alloc(2*1024*1024,11));second=await upload(app,a,Buffer.alloc(2*1024*1024,12),first.id);third=await upload(app,b,Buffer.alloc(2*1024*1024,13));missing=await upload(app,c,'missing original')
   const old=Object.fromEntries(await Promise.all(['controls','requirements','exhibits','receipts'].map(async t=>[t,await rows(app,t)])))
   for(const file of (await readdir('migrations/core')).filter(f=>f.endsWith('.sql') && f.slice(0,4)>'0007' && !/^00(1\d|2\d|6[78])_/.test(f)).sort())await app.db.batch(unstable_splitSqlQuery(await readFile(join('migrations/core',file),'utf8')).map(sql=>app.db.prepare(sql)))
@@ -112,11 +112,13 @@ try{
   for(const file of parsed.manifest.files){const exhibit=before.exhibits.find(e=>e.id===file.exhibit_id),stored=await(await target.mf.getR2Bucket('EXHIBITS')).get(exhibit.object_key);if(file.available){assert.ok(stored);assert.equal(digest(Buffer.from(await stored.arrayBuffer())),file.sha256)}else assert.equal(stored,null)}
   assert.equal((await target.fetch(reviewPath,{headers:{cookie:''}})).status,404)
   assert.equal((await target.fetch('/api/receipts/'+missing.id+'/download')).status,410)
-  assert.equal((await target.fetch('/api/desk')).status,200)
+  const warehouse=(await (await target.fetch('/api/desk?q=warehouse')).json()).requirements[0]
+  assert.equal(warehouse.group_name,'Operations');assert.equal(warehouse.cadence,'weekly')
   await assert.rejects(target.db.prepare('UPDATE review_folders SET closed_at=NULL').run(),/closed_review_folder/)
   console.log(JSON.stringify({round_trip:Object.fromEntries(tableNames.map(t=>[t,before[t].length])),receipt_differences:0,present_file_digest_differences:0,auth_operator_differences:0}))
  })
  await scenario('Public local CLI exports and restores the same portable file with complete comparison',async()=>{
+  const help=await cli(['--help']);assert.equal(help.code,0,help.error);assert.match(help.output,/archive journal --output FILE/);assert.match(help.output,/restore --input FILE --journal FILE --yes/)
   const sourceState=app.persistencePath,targetState=target.persistencePath
   assert.ok(sourceState && targetState,'harness exposes local store path')
   // Release workerd locks before the public offline CLI opens each local store.

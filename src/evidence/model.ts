@@ -4,6 +4,7 @@ export type Cadence = typeof cadences[number]
 export type Origin = 'source-observed' | 'manually-asserted' | 'imported'
 export interface Requirement { id: string; control_id: string; name: string; cadence: Cadence; created_at: string; control_name: string; group_name: string }
 export interface Receipt { id: string; requirement_id: string; exhibit_id: string; origin: Origin; source: string; covered_from: string; covered_to: string; added_by: string; added_by_name: string; added_at: string; sha256: string; supersedes: string | null; object_key: string; filename: string; size: number; media_type: string; superseded_by: string | null; available: boolean }
+export type VisibleReceipt = Receipt & { superseded?: boolean }
 export type Gap = 'covered' | 'due soon' | 'overdue' | 'missing' | 'superseded-only' | 'unavailable bytes'
 export const day = (date: Date) => date.toISOString().slice(0, 10)
 export function validDate(value: unknown): value is string {

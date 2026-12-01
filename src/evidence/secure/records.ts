@@ -15,6 +15,10 @@ export async function sensitiveIds(env: Bindings, ids?: string[]) {
  const rows = ids ? (ids.length ? (await env.DB.prepare(`SELECT receipt_id FROM record_classes WHERE receipt_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ receipt_id: string }>()).results : []) : (await env.DB.prepare('SELECT receipt_id FROM record_classes').all<{ receipt_id: string }>()).results
  return new Set(rows.map(r => r.receipt_id))
 }
+export async function unreadableReceipts(env: Bindings, email: string) {
+ const rows = await env.DB.prepare('SELECT c.receipt_id FROM record_classes c WHERE NOT EXISTS(SELECT 1 FROM record_grants g WHERE g.receipt_id=c.receipt_id AND g.email=? AND g.revoked_at IS NULL)').bind(email).all<{ receipt_id: string }>()
+ return new Set(rows.results.map(row => row.receipt_id))
+}
 // Sensitive receipts that no reviewer or auditor may see: sensitive and not published.
 export async function withheld(env: Bindings) {
  return new Set((await env.DB.prepare('SELECT c.receipt_id FROM record_classes c WHERE NOT EXISTS(SELECT 1 FROM record_publications p WHERE p.receipt_id=c.receipt_id AND p.revoked_at IS NULL)').all<{ receipt_id: string }>()).results.map(r => r.receipt_id))

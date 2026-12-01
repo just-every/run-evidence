@@ -3,11 +3,11 @@ import { problem } from './problem'
 import { auditFormRefusal, retainedMultipart, scalarValues, type RefusedForm } from './form-state'
 import { operatorAuth, runtimeBindings, type Bindings } from '../auth.server'
 import { day, validDate, groups, cadences } from './model'
-import { createControl, desk, receipt, storedBytes } from './storage'
+import { createControl, desk, receipt, storedBytes, visibleReceiptLinks } from './storage'
 import { boundedBody, MAX_FILE, Refusal, textField, upload } from './upload'
 import { authorize } from './authz/gate'
 import { scopedControls, unrestricted } from './authz/roles'
-import { guardRead, recordState, sensitiveIds } from './secure/records'
+import { guardRead, recordState, unreadableReceipts } from './secure/records'
 import { deskPage, requirementPage, receiptPage, page, headers, escape, signedOutPage } from './view'
 import { groupLabel } from '../business-profile'
 const redirect = (location: string) => new Response(null, { status: 303, headers: { ...headers, location } })
@@ -34,22 +34,17 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
   const canDownload = async (controlId: string) =>
    !scopedDelegate || (await scopedControls(env, scopedDelegate, 'control_owner')).has(controlId)
   const operator = { id: verdict.actor.id, displayName: verdict.actor.name, email: verdict.delegate?.email }
-  // SECURE-001: a delegate sees a sensitive record only with a need-to-know grant.
-  const hideSensitive = async <T extends { receipts: { id: string }[] }>(rows: T[]) => {
-   if (!verdict.delegate) return rows
-   const sensitive = await sensitiveIds(env), held = new Set((await env.DB.prepare('SELECT receipt_id FROM record_grants WHERE email=? AND revoked_at IS NULL').bind(verdict.delegate.email).all<{ receipt_id: string }>()).results.map(r => r.receipt_id))
-   return rows.map(r => ({ ...r, receipts: r.receipts.filter(x => !sensitive.has(x.id) || held.has(x.id)) }))
-  }
+  const hiddenReceipts = () => verdict.delegate ? unreadableReceipts(env, verdict.delegate.email) : undefined
   const now = clock(), selected = url.searchParams.get('date') || day(now)
   const renderRequirement = async (id: string, refused?: RefusedForm) => {
-   const data = await desk(env,selected,now), row = (await hideSensitive(data.requirements)).find(x => x.id === id)
+   const { requirements: [row] } = await desk(env, selected, now, { requirement: id, hiddenReceipts: await hiddenReceipts() })
    if (!row) return json({ error: refused?.error ?? 'Requirement not found.' }, refused?.status ?? 404)
-   if (scoped) return requirementPage(row, selected, session.operator.displayName, [], [], refused, true, await canDownload(row.control_id))
+   if (scoped) return requirementPage(row, selected, session.operator.displayName, [], [], refused, { scoped, canDownload: await canDownload(row.control_id), profileOwner: false })
    const [people, programs] = await Promise.all([
     env.DB.prepare('SELECT id,name,email FROM people ORDER BY name').all<{ id: string; name: string; email: string }>(),
     env.DB.prepare('SELECT id,name FROM programs ORDER BY created_at').all<{ id: string; name: string }>(),
    ])
-   return requirementPage(row,selected,session.operator.displayName,people.results,programs.results,refused)
+   return requirementPage(row, selected, session.operator.displayName, people.results, programs.results, refused, { profileOwner: !verdict.delegate })
   }
   try {
    if (!validDate(selected)) throw new Refusal('Select a real UTC date.')
@@ -78,12 +73,11 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
    }
    if (!['GET','HEAD'].includes(request.method)) return json({ error:'Method not allowed.' },405)
    if (path === '/app' || path === '/api/desk') {
-    const data = await desk(env, selected, now)
+    const data = await desk(env, selected, now, { controls: reach ?? undefined, hiddenReceipts: await hiddenReceipts() })
     const query = (url.searchParams.get('q') ?? '').trim().slice(0, 120)
     const needle = query.toLowerCase()
-    data.requirements = await hideSensitive(data.requirements.filter(row =>
-     (!reach || reach.has(row.control_id)) &&
-     (!needle || [row.control_name, row.name, row.group_name, groupLabel(row.group_name)].some(value => value.toLowerCase().includes(needle)))))
+    if (needle) data.requirements = data.requirements.filter(row =>
+     [row.control_name, row.name, row.group_name, groupLabel(row.group_name)].some(value => value.toLowerCase().includes(needle)))
     const overdue = verdict.delegate ? [] : await overdueHolds(env, now)
     return isApi ? json({ ...data, overdue_holds: overdue }) : deskPage(data, session.operator.displayName, overdue, query, scoped)
    }
@@ -103,7 +97,8 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
      return new Response(bytes, { headers: { ...headers, 'content-type':'application/octet-stream', 'content-disposition': `attachment; filename="exhibit"; filename*=UTF-8''${encodeURIComponent(row.filename).replace(/'/g,'%27')}`, 'content-length':String(bytes.byteLength), 'content-security-policy':"default-src 'none'; sandbox" } })
     }
     row.available = !!await storedBytes(env,row)
-    return isApi ? json(row) : receiptPage(row,session.operator.displayName,verdict.delegate ? undefined : await recordState(env,row.id),scoped,await canDownload(controlId))
+    const visible = visibleReceiptLinks(row, await hiddenReceipts())
+    return isApi ? json(visible) : receiptPage(visible, session.operator.displayName, verdict.delegate ? undefined : await recordState(env,row.id), scoped, await canDownload(controlId))
    }
    return json({ error:'Not found.' },404)
   } catch (error) {

@@ -19,18 +19,22 @@ const as = cookie => ({ cookie, origin: app.origin })
 const call = (cookie, path, body, headers = {}) => app.fetch(path, body === undefined ? { headers: { cookie, ...headers } } : { method: 'POST', headers: { ...as(cookie), ...json, ...headers }, body: JSON.stringify(body) })
 const cookieOf = response => response.headers.getSetCookie().map(x => x.split(';')[0]).join('; ')
 let owner
+const acceptInvitation = async () => {
+ const link = new URL(app.messages.at(-1).html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;', '&'), app.origin)
+ const confirmed = await app.fetch('/auth/confirm', { method: 'POST', headers: { cookie: '', origin: app.origin, ...json }, body: JSON.stringify({ token: link.searchParams.get('token') }) })
+ assert.equal(confirmed.status, 303)
+ assert.equal(confirmed.headers.get('location'), '/me')
+ return cookieOf(confirmed)
+}
 const signinAs = async (email, name) => {
  const sent = app.messages.length
  assert.equal((await call(owner, '/api/roles/invitations', { email, display_name: name })).status, 202)
  assert.equal(app.messages.length, sent + 1)
- const link = new URL(app.messages.at(-1).html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;', '&'), app.origin)
- const confirmed = await app.fetch('/auth/confirm', { method: 'POST', headers: { cookie: '', origin: app.origin, ...json }, body: JSON.stringify({ token: link.searchParams.get('token') }) })
- assert.equal(confirmed.status, 303)
- return cookieOf(confirmed)
+ return acceptInvitation()
 }
 const grant = (body, cookie = owner) => call(cookie, '/api/roles/grants', body)
 const form = (fields, file) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); if (file) f.set('file', new File([file], 'proof.txt', { type: 'text/plain' })); return f }
-const upload = (cookie, requirement) => app.fetch(`/app/requirements/${requirement}/uploads`, { method: 'POST', headers: as(cookie), body: form({ source: 'Observed manually', covered_from: '2026-10-11', covered_to: '2026-10-11' }, 'Real retained evidence bytes') })
+const upload = (cookie, requirement, fields = {}) => app.fetch(`/app/requirements/${requirement}/uploads`, { method: 'POST', headers: as(cookie), body: form({ source: 'Observed manually', covered_from: '2026-10-11', covered_to: '2026-10-11', ...fields }, 'Real retained evidence bytes') })
 const control = async name => {
  const made = await app.fetch('/app/controls', { method: 'POST', headers: { ...as(owner), 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ name, proof: 'Screenshot', group: 'Access', cadence: 'monthly' }) })
  assert.equal(made.status, 303)
@@ -97,18 +101,33 @@ try {
   assert.equal((await call(approver, `/api/risks/${risk.id}/assessments`, { kind: 'residual', likelihood: '1', impact: '1' })).status, 403, 'a risk approver does not write')
  })
  await scenario('Control owners and contributors submit only their scoped evidence, and revocation applies on the next request', async () => {
-  const controlOwner = await signinAs('control-owner@example.test', 'Cory Control'), contributor = await signinAs('contrib@example.test', 'Casey Contributor')
+  const controlOwner = await signinAs('control-owner@example.test', 'Cory Control')
   assert.equal((await call(controlOwner, '/api/desk')).status, 403, 'no grant, no desk')
   const granted = await (await grant({ email: 'control-owner@example.test', role: 'control_owner', scope_kind: 'control', scope_ref: mine.control, reason: 'Owns access reviews' })).json()
   assert.equal((await grant({ email: 'control-owner@example.test', role: 'control_owner', scope_kind: 'control', scope_ref: 'missing', reason: 'x' })).status, 404)
   const access = await (await call(owner, '/app/roles')).text()
   assert.ok(access.includes('action="/app/roles/invitations"'))
   assert.ok(access.includes(`value="${mine.control}">Quarterly access review</option>`))
+  const invite = (cookie, origin = app.origin) => app.fetch('/app/roles/invitations', {
+   method: 'POST', headers: { cookie, origin, 'content-type': 'application/x-www-form-urlencoded' },
+   body: new URLSearchParams({ email: 'contrib@example.test', display_name: 'Casey Contributor' }),
+  })
+  const sent = app.messages.length
+  assert.equal((await invite(owner, 'https://foreign.test')).status, 403)
+  assert.equal((await invite(globalThis.sessions.admin)).status, 403)
+  assert.equal(app.messages.length, sent)
+  assert.equal((await invite(owner)).status, 303)
+  assert.equal(app.messages.length, sent + 1)
   const grantedFromForm = await app.fetch('/app/roles/grants', {
    method: 'POST', headers: { ...as(owner), 'content-type': 'application/x-www-form-urlencoded' },
    body: new URLSearchParams({ email: 'contrib@example.test', role: 'contributor', scope_kind: 'control', control_id: mine.control, reason: 'Collects the screenshots' })
   })
   assert.equal(grantedFromForm.status, 303)
+  const contributor = await acceptInvitation()
+  assert.equal((await invite(owner)).status, 409)
+  const tasks = await call(contributor, '/me')
+  assert.equal(tasks.status, 200)
+  assert.match(await tasks.text(), /href="\/app">Proof desk/)
   const desk = await (await call(controlOwner, '/api/desk')).json()
   assert.deepEqual(desk.requirements.map(r => r.id), [mine.requirement], 'the desk lists only the scoped control')
   assert.equal((await call(controlOwner, `/app/requirements/${foreign.requirement}`)).status, 404, 'a foreign control is not found')
@@ -128,6 +147,17 @@ try {
   assert.equal((await call(contributor, '/api/archive/export')).status, 403)
   assert.equal((await grant({ email: 'contrib@example.test', role: 'control_owner', scope_kind: 'control', scope_ref: foreign.control, reason: 'Owns the vendor review' })).status, 201)
   assert.equal((await call(contributor, receipt + '/download')).status, 403, 'control ownership elsewhere does not extend this contributor grant')
+  const sensitive = await upload(owner, mine.requirement, { sensitivity: 'sensitive', supersedes: receipt.split('/').at(-1) })
+  assert.equal(sensitive.status, 303)
+  const sensitivePath = sensitive.headers.get('location')
+  assert.equal((await call(contributor, sensitivePath)).status, 403)
+  const limited = (await (await call(contributor, '/api/desk?q=Quarterly')).json()).requirements[0]
+  assert.notEqual(limited.gap, 'covered', 'private proof cannot fill the delegate’s desk')
+  assert.equal(limited.receipts.length, 1)
+  assert.equal(limited.receipts[0].superseded, true)
+  assert.equal(limited.receipts[0].superseded_by, null)
+  assert.doesNotMatch(await (await call(contributor, receipt)).text(), new RegExp(sensitivePath))
+  assert.equal((await upload(contributor, mine.requirement, { supersedes: sensitivePath.split('/').at(-1) })).status, 409)
   assert.equal((await upload(contributor, mine.requirement)).status, 303)
   assert.equal((await call(controlOwner, '/api/policies')).status, 403)
   assert.equal((await call(controlOwner, '/api/people')).status, 403)
