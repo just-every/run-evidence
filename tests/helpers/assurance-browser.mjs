@@ -7,6 +7,7 @@ import { runtime } from './runtime.mjs'
 import { tailoringFixture } from './tailoring-journey.mjs'
 import { declareAndEnable, fakeModel } from './model-fixture.mjs'
 import { questionRows } from './answer-journey.mjs'
+import { pdfFixture } from './pdf-fixture.mjs'
 export async function assuranceBrowser(){const model=fakeModel(),app=await runtime({outbound:model.outbound}),output=resolve(process.env.EVIDENCE_BROWSER_OUTPUT??'.cache/browser/assurance');let browser,server,origin
  try{
   const cookie=await app.signin()
@@ -77,6 +78,25 @@ export async function assuranceBrowser(){const model=fakeModel(),app=await runti
    const changed=await fixture.post('/api/policies',{title:'Customer access policy browser'+width,body:'Access reviews occur monthly.'}),revision=await fixture.get(`/api/policies/${changed.policy}/revisions/${changed.revision}`)
    await fixture.post(`/api/policies/${changed.policy}/revisions/${changed.revision}/decision`,{decision:'approved',body_sha256:revision.body_sha256},200)
    await page.goto(origin+exportUrl);await page.getByRole('alert').waitFor();await capture('questionnaire-source-invalidated')
+   await page.goto(origin+'/app/questionnaires')
+   await page.getByLabel('PDF questionnaire name',{exact:true}).fill('Buyer PDF '+width)
+   await page.getByLabel('PDF program',{exact:true}).selectOption(fixture.program.id)
+   await page.getByLabel('PDF file',{exact:true}).setInputFiles({name:'buyer.pdf',mimeType:'application/pdf',
+    buffer:pdfFixture([['Section A - Access','1. Describe access reviews. 2. Describe logging.']])})
+   await page.getByRole('button',{name:'Capture PDF questions'}).click()
+   await page.getByRole('heading',{name:'Review extracted PDF questions'}).waitFor()
+   await page.getByText('Split question',{exact:true}).click()
+   await page.getByRole('group',{name:'First question'}).getByLabel('Question text').fill('Describe access reviews.')
+   const second = page.getByRole('group',{name:'Second question'})
+   await second.getByLabel('Question number').fill('2')
+   await second.getByLabel('Question text').fill('Describe logging.')
+   await page.getByRole('button',{name:'Save split'}).click()
+   await page.getByText('2 · Describe logging.',{exact:true}).waitFor()
+   await page.getByRole('button',{name:'Confirm reviewed question list'}).click()
+   await page.getByRole('heading',{name:'Reviewed PDF questions'}).waitFor()
+   await page.getByRole('button',{name:'Generate cited extractive draft'}).click()
+   await page.getByRole('heading',{name:'Questionnaire draft review'}).waitFor()
+   console.log(`PASS ANSWER-003: upload, split, confirm and draft a text PDF at ${width}`)
    assert.deepEqual(errors,[]);await context.close();console.log(`PASS ANSWER-001 / AGENT-006: cited templates, approval, invalidation, exact tailoring decisions and program drilldowns at ${width}`)
   }
  }finally{await browser?.close();if(server)await new Promise(done=>server.close(done));await app.close()}

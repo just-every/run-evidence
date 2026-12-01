@@ -3596,7 +3596,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "e0c9c5b061c9321ca17b16581b27b9c10ad173c7f84e377f7c9c3f9358ebf115",
+      "sha256": "2c5b1f2b5a7f561d97103ef37e05588b2eb2d2d3bcd9b242c314fe928bb11e19",
       "executable": false
     },
     "DEMO.md": {
@@ -4588,7 +4588,7 @@
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
-      "sha256": "dfc023f1ab230d9c551dbe749fff39cce0b4b32bb27f0ffc5d030580926634c9",
+      "sha256": "417fb5cfd74d5143f5720c7759c8fcc7ed0662aef72f153db10999e7953b6011",
       "executable": false
     },
     "scripts/install.mjs": {
@@ -4856,7 +4856,7 @@
       "executable": false
     },
     "src/evidence/answer/http.ts": {
-      "sha256": "7324df371d6169e7200c60ff4fffd0c190e0b13670b3ba8b152ea4cdf4faeee9",
+      "sha256": "875e16d1663a08cb5568a6dd14c7128fea60cf97965f6aa91a52556ce8e1f74a",
       "executable": false
     },
     "src/evidence/answer/pdf-export.ts": {
@@ -4864,11 +4864,11 @@
       "executable": false
     },
     "src/evidence/answer/pdf-review.ts": {
-      "sha256": "40b424151059b263b4c44e90eb1721977aff9da63e7150dc9e5d1cb134407e0e",
+      "sha256": "2c70c35a625b2105b3f2bd104744772d5c8bf7fbdd80722277990044e6a3f55b",
       "executable": false
     },
     "src/evidence/answer/pdf.ts": {
-      "sha256": "82b47e52ef23b2b973e4a2a3df31368d74fcfbf6566cee04ba641baf6bbb030e",
+      "sha256": "c248807a7694fa089ac8ee2b46b3ed12082ddac30529d451ea6e93e60107a3fb",
       "executable": false
     },
     "src/evidence/answer/portal-documents.ts": {
@@ -8144,7 +8144,7 @@
       "executable": false
     },
     "tests/helpers/answer-journey.mjs": {
-      "sha256": "caeeccaa26b39913ef285047cea9f2007af18910b9f23c478a873e63a2be0d1c",
+      "sha256": "7faca56f5f3719cc6d4ca50ca0db250f12dfe3d16ae760209f882ab4c8eb2f4f",
       "executable": false
     },
     "tests/helpers/archive-display-browser.mjs": {
@@ -8152,7 +8152,7 @@
       "executable": false
     },
     "tests/helpers/assurance-browser.mjs": {
-      "sha256": "b81d83f3ed05659dd3eed8ed75d0442ba213204262655b6272662c9ca26c56f8",
+      "sha256": "16ad3a8b32ee6e57330cee1d085d0c3ba63f98756630eb2f186fbd7e0e918071",
       "executable": false
     },
     "tests/helpers/audit-remediation-journey.mjs": {

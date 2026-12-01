@@ -13,10 +13,16 @@ export interface PdfQuestion extends Question {
  page: number
  page_end: number
 }
-export interface PdfReview { revision: number; reviewed: boolean; page_count: number }
+export interface PdfReview {
+ revision: number
+ reviewed: boolean
+ page_count: number
+ pages_without_text?: number[]
+}
 
 const numbered = /^((?:(?:Q(?:uestion)?\s*)?\d+(?:[.-]\d+)*(?:[a-z])?|[a-z]{1,8}[.-]?\d+(?:[.-]\d+)*))(?:[.):]|\s+[-–—])?\s+(.+)$/i
-const heading = /^(?:section\b.+|[^?!.]{1,100}:)$/i
+const sectionHeading = /^section\b.+/i
+const heading = /^[^?!.]{1,100}:$/
 const prompt = /^(?:are|can|describe|do|does|explain|has|have|how|is|list|please|provide|what|when|where|which|who|why|will)\b/i
 const pageLabel = /^(?:page\s+\d+(?:\s*(?:of|\/)\s*\d+)?|\d+\s*(?:of|\/)\s*\d+)$/i
 const controls = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/
@@ -26,6 +32,9 @@ export function validPdfReview(review: PdfReview, questions: PdfQuestion[]) {
  if (!review || !Number.isSafeInteger(review.revision) || review.revision < 1 ||
      typeof review.reviewed !== 'boolean' || !validPage(review.page_count, maxPages) ||
      !Array.isArray(questions) || !questions.length || questions.length > maxPdfQuestions) return false
+ const missing = review.pages_without_text
+ if (missing !== undefined && (!Array.isArray(missing) ||
+     missing.some((page, index) => !validPage(page, review.page_count) || page <= (missing[index - 1] ?? 0)))) return false
  const ids = new Set<string>()
  let lastPage = 1, textLength = 0
  for (const [index, q] of questions.entries()) {
@@ -47,6 +56,7 @@ export function validPdfReview(review: PdfReview, questions: PdfQuestion[]) {
 export async function capturePdf(bytes: Uint8Array) {
  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== '%PDF-') throw new Refusal('Choose a text-readable PDF questionnaire.', 422)
  const questions: PdfQuestion[] = []
+ const pagesWithoutText: number[] = []
  let section = '', current: PdfQuestion | undefined, pageCount = 0, textLength = 0
  try {
   // PDF.js may take ownership of its input buffer. Keep custody bytes separate.
@@ -62,13 +72,18 @@ export async function capturePdf(bytes: Uint8Array) {
     textLength += raw.length
     if (textLength > maxText) throw new Refusal('Use a PDF with at most 500,000 extracted text characters.', 422)
     const lines = raw.split(/\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean)
+    if (!lines.some(line => !pageLabel.test(line))) pagesWithoutText.push(page)
     for (const [index, line] of lines.entries()) {
      if (pageLabel.test(line)) continue
      const match = numbered.exec(line)
-     if (!match && (heading.test(line) || (index === 0 && numbered.test(lines[1] ?? '') && !prompt.test(line) && !/[?!.]$/.test(line)))) {
+     const startsPrompt = prompt.test(line)
+     const followsFinishedQuestion = !current || /[?!.]$/.test(current.question)
+     const pageHeading = index === 0 && followsFinishedQuestion &&
+      numbered.test(lines[1] ?? '') && !/[?!.]$/.test(line)
+     if (!match && !startsPrompt && (sectionHeading.test(line) || heading.test(line) || pageHeading)) {
       section = line.replace(/:$/, '')
       current = undefined
-     } else if (match || (prompt.test(line) && (!current || !current.number || /[?!.]$/.test(current.question))) ||
+     } else if (match || (startsPrompt && (followsFinishedQuestion || !current?.number)) ||
                 (!current && line.endsWith('?'))) {
       if (questions.length >= maxPdfQuestions) throw new Refusal('Capture at most 2,000 questions per PDF.', 422)
       const row = questions.length + 1
@@ -87,7 +102,7 @@ export async function capturePdf(bytes: Uint8Array) {
   if (error instanceof Refusal) throw error
   throw new Refusal('This PDF could not be read. Upload a text-readable, unlocked copy.', 422)
  }
- const review: PdfReview = { revision: 1, reviewed: false, page_count: pageCount }
+ const review: PdfReview = { revision: 1, reviewed: false, page_count: pageCount, pages_without_text: pagesWithoutText }
  if (!questions.length) throw new Refusal('No text questions were found. Upload a text PDF with readable questions.', 422)
  if (!validPdfReview(review, questions)) throw new Refusal('The extracted questions exceed the review field limits.', 422)
  return { format: 'pdf', questions, mapping: review }

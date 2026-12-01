@@ -1,7 +1,7 @@
 // Install the three Linux browser distributions used by the portal journey.
 import { mkdirSync, existsSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const root='/tmp/rer-browsers'
+const root=process.env.EVIDENCE_PORTAL_BROWSER_DIR ?? '/tmp/rer-browsers'
 mkdirSync(root,{recursive:true})
 for(const [name,url,target,kind] of [
  ['chrome','https://storage.googleapis.com/chrome-for-testing-public/156.0.8078.47/linux64/chrome-linux64.zip',root+'/latest/chrome-linux64/chrome','zip'],

@@ -15,12 +15,18 @@ async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote)
    question:'Describe quarterly access reviews for control ' + number + '?',
   }
  })
+ expected[9].page_end = 2
+ expected[9].question = expected[9].question.slice(0, -1)
+ expected[10].section = expected[9].section
  const pages = Array.from({length:4}, (_, i) => [expected[i * 10].section,
   ...expected.slice(i * 10, i * 10 + 10).map(q => q.number + '. ' + q.question), 'Page ' + (i + 1) + ' of 4'])
  // The seventh prompt is broken at a repeated label, and the eighth and
  // ninth prompts share a line. The owner must correct both boundaries.
  pages[0].splice(7, 3, '7. Describe quarterly access reviews', '7. for control 7?',
   '8. ' + expected[7].question + ' 9. ' + expected[8].question)
+ pages[0][10] = '10. Describe quarterly access reviews'
+ pages[1].splice(0, 2, 'for control 10', '11. ' + expected[10].question, expected[11].section)
+ pages.push(['Page 5 of 5'])
  const bytes = pdfFixture(pages)
  const upload = async (pathname, data) => {
   const form = new FormData()
@@ -36,7 +42,8 @@ async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote)
  const page = uploaded.headers.get('location'), path = page.replace('/app/', '/api/')
  const pending = await get(path)
  assert.equal(pending.pdf_review.reviewed, false)
- assert.equal(pending.pdf_review.page_count, 4)
+ assert.equal(pending.pdf_review.page_count, 5)
+ assert.deepEqual(pending.pdf_review.pages_without_text, [5])
  assert.equal(pending.questions.length, 40)
  const shape = ({number, section, page, page_end, question}) => ({number, section, page, page_end, question})
  assert.deepEqual(pending.questions.slice(10).map(shape), expected.slice(10))
@@ -44,6 +51,7 @@ async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote)
  const pendingHtml = await (await app.fetch(page)).text()
  assert.match(pendingHtml, /Review extracted PDF questions/)
  assert.match(pendingHtml, /Download original PDF/)
+ assert.match(pendingHtml, /No questionnaire text was extracted from these pages: 5/)
  assert.match(pendingHtml, /Split question/)
  assert.doesNotMatch(pendingHtml, /Generate cited extractive draft/)
  const original = await app.fetch(path + '/original')
@@ -69,10 +77,18 @@ async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote)
   ...expected[7], second_number:expected[8].number, second_section:expected[8].section,
   second_page:1, second_page_end:1, second_question:expected[8].question,
  }
- await post(path + '/pdf-review', {...split, second_page:5, second_page_end:5}, 400)
+ await post(path + '/pdf-review', {...split, second_page:6, second_page_end:6}, 400)
  const corrected = await post(path + '/pdf-review', split, 200)
  assert.deepEqual(corrected.questions.map(shape), expected)
- const confirmed = await post(path + '/pdf-review', {operation:'confirm', revision:corrected.review.revision}, 200)
+ const confirm = {operation:'confirm', revision:corrected.review.revision}
+ const bucket = await app.mf.getR2Bucket('EXHIBITS')
+ const changedBytes = Buffer.from(bytes)
+ changedBytes[changedBytes.length - 1] ^= 1
+ await bucket.put(pending.questionnaire.object_key, changedBytes)
+ assert.equal((await app.fetch(path + '/original')).status, 409)
+ await post(path + '/pdf-review', confirm, 409)
+ await bucket.put(pending.questionnaire.object_key, bytes)
+ const confirmed = await post(path + '/pdf-review', confirm, 200)
  assert.equal(confirmed.review.reviewed, true)
  const audit = await get('/api/audit?action=questionnaire.pdf-confirm')
  assert.deepEqual(audit.entries.map(({subject, revision}) => [subject, revision]),
@@ -105,7 +121,7 @@ async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote)
  assert.ok(xml.includes('Section 4 - Buyer review · Page 4'))
  assert.ok(xml.includes(quote))
  console.log('PASS ANSWER-003 text PDF: reviewed split and merge, original SHA-256 and exact-recipient DOCX in buyer order')
- return {path, bytes, questions:confirmed.questions, exportPath, id:pending.questionnaire.id}
+ return {path, bytes, review:confirmed.review, questions:confirmed.questions, exportPath, draftPath, id:pending.questionnaire.id}
 }
 
 export async function answerJourney(){const app=await runtime();try{
@@ -203,9 +219,13 @@ export async function answerJourney(){const app=await runtime();try{
  const archive=Buffer.from(await (await app.fetch('/api/archive/export')).arrayBuffer()),dest=await runtime()
  try{await dest.signin();assert.equal((await dest.fetch(pdf.path+'/original')).status,404);const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(r.status,200,await r.clone().text());const restored=await (await dest.fetch(created[1].path)).json();assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot);
   const restoredPdf=await (await dest.fetch(pdf.path)).json()
-  assert.equal(restoredPdf.pdf_review.reviewed,true)
+  assert.deepEqual(restoredPdf.pdf_review,pdf.review)
   assert.deepEqual(restoredPdf.questions,pdf.questions)
   assert.deepEqual(Buffer.from(await (await dest.fetch(pdf.path+'/original')).arrayBuffer()),pdf.bytes)
+  const restoredDraft = await (await dest.fetch(pdf.draftPath)).json(), sourceDraft = await get(pdf.draftPath)
+  assert.deepEqual(restoredDraft.snapshot, sourceDraft.snapshot)
+  assert.deepEqual(restoredDraft.approval, sourceDraft.approval)
+  assert.equal((await dest.fetch(pdf.exportPath)).status, 409)
   assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)}finally{await dest.close()}
  console.log('ANSWER-001 custody restore verified')
  // Isolate approval expiry from the source/parent changes tested above.
@@ -375,11 +395,12 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
 async function installedPortalBrowsers({app,program,reviewer,source,quote,post,get,origin,output}){
  const {chromium}=await import('playwright'),{resolve,join}=await import('node:path')
  const extension=resolve('./public/portal-extension')
+ const browserDir=process.env.EVIDENCE_PORTAL_BROWSER_DIR ?? '/tmp/rer-browsers'
  const {createServer}=await import('node:net'),reservation=createServer();await new Promise(done=>reservation.listen(0,'127.0.0.1',done));const debugPort=reservation.address().port;await new Promise(done=>reservation.close(done))
  for(const [name,executablePath] of [
-  ['Chrome','/tmp/rer-browsers/latest/chrome-linux64/chrome'],
-  ['Edge','/tmp/rer-browsers/edge-latest/opt/microsoft/msedge/msedge'],
-  ['Brave','/tmp/rer-browsers/brave-latest/opt/brave.com/brave/brave'],
+  ['Chrome',join(browserDir,'latest/chrome-linux64/chrome')],
+  ['Edge',join(browserDir,'edge-latest/opt/microsoft/msedge/msedge')],
+  ['Brave',join(browserDir,'brave-latest/opt/brave.com/brave/brave')],
  ]){
   const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--use-mock-keychain','--password-store=basic','--enable-unsafe-extension-debugging','--remote-debugging-port='+debugPort,'--disable-extensions-except='+extension]})
   try{

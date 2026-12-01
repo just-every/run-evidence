@@ -3,7 +3,7 @@ import { oneOf, text, type Actor, type Input } from '../door'
 import { Refusal } from '../upload'
 import { escape } from '../view'
 import { pdfPageLabel, pdfTextLimits, validPdfReview, type PdfQuestion, type PdfReview } from './pdf'
-import type { Questionnaire } from './storage'
+import { templateBytes, type Questionnaire } from './storage'
 
 function reviewedFields(input: Input, prefix: string) {
  return {
@@ -41,6 +41,7 @@ export async function reviewPdf(env: Bindings, q: Questionnaire, input: Input, a
  }
  const updated = { ...review, revision: review.revision + 1, reviewed: operation === 'confirm' }
  if (!validPdfReview(updated, questions)) throw new Refusal('Keep questions in PDF page order and within the field and page limits.')
+ if (operation === 'confirm') await templateBytes(env, q)
  const [saved] = await env.DB.batch([
   env.DB.prepare("UPDATE questionnaires SET mapping_json=?, questions_json=? WHERE id=? AND format='pdf' AND mapping_json=?")
    .bind(JSON.stringify(updated), operation === 'confirm' ? q.questions_json : JSON.stringify(questions), q.id, q.mapping_json),
@@ -64,6 +65,7 @@ export function pdfReviewView(base: string, review: PdfReview, questions: PdfQue
  const version = `<input type="hidden" name="revision" value="${review.revision}">`
  return `<section><h2>${review.reviewed ? 'Reviewed PDF questions' : 'Review extracted PDF questions'}</h2>
  <p><a href="${base}/original">Download original PDF</a> · ${review.page_count} PDF pages</p>
+ ${review.pages_without_text?.length ? `<p>No questionnaire text was extracted from these pages: ${review.pages_without_text.join(', ')}. Check them in the original PDF.</p>` : ''}
  ${review.reviewed ? '' : '<p>Compare the list with the original PDF. Correct the text and references, merge adjacent entries, or split an entry into two. Confirm the question list before drafting.</p>'}
  <ol>${questions.map((q, i) => {
   const field = version + `<input type="hidden" name="question_id" value="${q.id}">`
