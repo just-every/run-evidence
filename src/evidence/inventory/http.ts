@@ -60,7 +60,6 @@ export function inventoryHandler(clock: () => Date) {
   } },
   { method: 'POST', pattern: both('/decisions'), run: async c => {
    const decision = await decide(c.env, c.actor, await readInput(c.request), c.now)
-   if (JSON.parse(decision.source_key)[3] === productionType) await runForType(c.env, productionType, c.now)
    return done(c, recordUrl(decision.source_key), { decision }, 201)
   } },
   { method: 'POST', pattern: both('/groups'), run: async c => {

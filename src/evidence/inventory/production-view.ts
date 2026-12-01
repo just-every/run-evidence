@@ -9,10 +9,9 @@ import { recordUrl } from './view'
 
 const path = '/app/inventory/production-services'
 type Coverage = Awaited<ReturnType<typeof availabilityCoverage>>
-const label = { pass: 'Covered', fail: 'Gap', unknown: 'Unknown', 'not applicable': 'Out of scope' }
+const label = { pass: 'Covered', fail: 'Gap', unknown: 'Unknown' }
 
-export function monitoringReadiness(coverage: Coverage) {
- const rows = coverage.filter(row => row.result !== 'not applicable')
+export function monitoringReadiness(rows: Coverage) {
  return slab(`<section aria-labelledby="availability-title"><h2 id="availability-title">Production availability coverage</h2>
  <p><a href="${path}">Manage production services and monitor mappings</a></p>
  ${rows.length ? table(['In-scope service', 'Coverage', 'Finding'], rows.map(row => [

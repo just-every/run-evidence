@@ -35,6 +35,7 @@ export async function connectionsPage(rows: Connection[], tokens: ApiToken[], is
 function uptimeForm() {
  return slab(`<section aria-labelledby="uptime-title"><h2 id="uptime-title">Connect Uptime</h2>${providerCosts(['uptime'])}
  <p>Enter the HTTPS address of your self-hosted Uptime installation. In Uptime, open Settings → People → Security and keys and issue a Monitoring read key scoped to your production monitors.</p>
+ <p>Evidence sends the read key to that installation and retains monitor IDs, names, kinds, and enabled states in its collection history and custody archive. The installation address identifies the source account. Hosting region and retention at the source are configured in your Uptime installation.</p>
  <p><a href="https://run-uptime.com/docs/read-api" rel="noreferrer">Uptime read key instructions</a></p>
  <form method="post" action="/app/connections"><input type="hidden" name="provider" value="uptime">
  <label>Installation address<input name="api_base" type="url" placeholder="https://uptime.example.com" required maxlength="500"></label>

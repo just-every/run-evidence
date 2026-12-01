@@ -12,10 +12,11 @@ import { monitorMappings, productionServices, type Mapping } from '../inventory/
 import { availabilityTestId } from '../connect/uptime-catalogue'
 type Trigger = 'schedule' | 'source-change' | 'manual' | 'retest'
 
-export async function availabilityCoverage(env: Bindings, now: Date) {
- const services = await productionServices(env)
+export async function availabilityCoverage(env: Bindings, now: Date, options: { inScopeOnly?: boolean; maxAge?: number } = {}) {
+ const services = (await productionServices(env)).filter(service =>
+  !options.inScopeOnly || (service.scope !== 'excluded' && service.lifecycle !== 'retired'))
  if (!services.length) return []
- const [sources, mappings] = await Promise.all([uptimeSources(env, now), monitorMappings(env, 'current')])
+ const [sources, mappings] = await Promise.all([uptimeSources(env, now, options.maxAge), monitorMappings(env, 'current')])
  const byConnection = new Map(sources.map(source => [source.id, source]))
  const mappingsByService = new Map<string, Mapping[]>()
  for (const mapping of mappings) {
@@ -25,15 +26,13 @@ export async function availabilityCoverage(env: Bindings, now: Date) {
  }
  return services.map(service => {
   const base = { id: service.id, name: service.display_name }
-  if (service.scope === 'excluded' || service.lifecycle === 'retired') {
-   return { ...base, result: 'not applicable' as const, reason: 'Service is ' + (service.lifecycle === 'retired' ? 'retired' : 'excluded from Inventory scope') + '.', actual: {} }
-  }
   const observations = (mappingsByService.get(service.id) ?? []).map(mapping => {
    const source = byConnection.get(mapping.connection_id)
    const monitor = source?.monitors.find(m => m.id === mapping.monitor_id)
    const gap = source?.gap ?? (monitor ? null : 'Uptime did not return this mapped monitor.')
    return {
     mapping_id: mapping.id, connection_id: mapping.connection_id, monitor_id: mapping.monitor_id, collection_run: source?.run_id ?? null,
+    source_read_at: source?.observed_at ?? null,
     enabled: monitor && isAvailabilityMonitor(monitor) ? monitor.enabled : monitor ? false : null, gap,
    }
   })
@@ -54,7 +53,9 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
  const selected = typeof only === 'string' ? [only] : only
  const population = (await env.DB.prepare('SELECT * FROM resources WHERE type=? AND removed_at IS NULL' + (selected ? ' AND id IN (SELECT value FROM json_each(?))' : '') + ' ORDER BY unique_id').bind(...(selected ? [row.resource_type, JSON.stringify(selected)] : [row.resource_type])).all<Resource>()).results
  const authorities=population.some(r=>r.source_kind==='source-observed')?await sourceAuthorities(env):[]
- const coverage = row.catalogue_id === availabilityTestId ? new Map((await availabilityCoverage(env, now)).map(result => [result.id, result])) : null
+ const coverage = row.catalogue_id === availabilityTestId
+  ? new Map((await availabilityCoverage(env, now, { maxAge: CADENCE_MS[row.cadence] * 1.5 + 3600000 })).map(result => [result.id, result]))
+  : null
  const exceptions = (await activeExceptions(env, now)).filter(e => e.test_id === testId)
  const run = crypto.randomUUID(), at = now.toISOString(), observations: Observation[] = []
  const previous = (await env.DB.prepare('SELECT MAX(started_at) AS at FROM test_runs WHERE test_id=?').bind(testId).first<{ at: string | null }>())?.at ?? null
@@ -65,7 +66,7 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
   const authority=resource.source_kind==='source-observed'?sourceAuthorityGap(resource.source_ref,authorities):null
   const monitoring = coverage?.get(resource.id)
   const evaluated = exclusion ? { result: 'not applicable' as const, actual: {}, reason: 'Out of scope: ' + exclusion.rationale } : stale ? { result: 'unknown' as const, actual: {}, reason: `No successful source read since ${resource.observed_at ?? 'connection'}; the last read is stale` } : authority ? {result:'unknown' as const,actual:{},reason:authority} :
-   monitoring && ['not applicable', 'unknown'].includes(monitoring.result) ? monitoring : evaluate(criteria, monitoring?.actual ?? JSON.parse(resource.attributes_json))
+   monitoring?.result === 'unknown' ? monitoring : evaluate(criteria, monitoring?.actual ?? JSON.parse(resource.attributes_json))
   const reason = monitoring && monitoring.result === evaluated.result && !exclusion ? monitoring.reason : evaluated.reason
   const exception = exceptions.find(e => e.resource_id === resource.id || e.resource_id === null)
   observations.push({ id: crypto.randomUUID(), run_id: run, test_id: testId, revision: revision.revision, resource_id: resource.id, result: evaluated.result, expected_json: revision.criteria_json, actual_json: JSON.stringify(monitoring && !exclusion ? { ...monitoring.actual, ...evaluated.actual } : evaluated.actual), reason, source_kind: resource.source_kind, source_ref: resource.source_ref, observed_at: at, exception_id: exception?.id ?? null, interval_from: previous })

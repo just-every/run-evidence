@@ -61,11 +61,14 @@ your services and map each one to the availability monitors that check it.
 Mappings and removals keep the owner's reason and timestamp.
 
 Open a program's **Production availability coverage** section to see the
-business's in-scope services. A service is covered when a fresh authorized read
-shows at least one mapped availability monitor enabled. A missing mapping or
-disabled monitors leave a gap. An unreadable or stale source leaves coverage
-unknown when no other mapped monitor establishes it. The check measures monitor
-configuration. Uptime holds the check results and notification history.
+installation's production services included in Inventory. A service is covered
+when a fresh authorized read shows at least one mapped availability monitor
+enabled. A missing mapping or disabled monitors leave a gap. An unreadable or
+stale source leaves coverage unknown when no other mapped monitor establishes it.
+The check measures monitor configuration. Uptime holds the check results and
+notification history.
+Inventory scope controls the readiness list. To exclude a service from the
+automated test, record a separate scope decision in Tests.
 
 ## Remediation
 

@@ -5,13 +5,15 @@ import { scopedFetch } from '../ops/execution'
 import { catalogueStatements } from '../tests/storage'
 import { boundedBody, Refusal } from '../upload'
 import { seal, unseal } from './custody'
+import { readPageStream } from './pages'
 import { startRun } from './runs'
 import type { Connection } from './storage'
 
-const revision = 'uptime/v1'
+const revision = 'uptime/v2'
 const endpoint = '/api/v1/monitors'
 const maxPages = 10
 const pageSize = 50
+const maxMonitors = maxPages * pageSize
 
 export interface UptimeMonitor {
  id: string
@@ -25,22 +27,25 @@ export const isAvailabilityMonitor = (monitor: UptimeMonitor) => ['http', 'keywo
 
 // Prefer the last finished attempt, even if it failed. Older successful runs
 // remain in history and cannot supply current coverage after a failed attempt.
-export async function uptimeSources(env: Bindings, now: Date) {
+export async function uptimeSources(env: Bindings, now: Date, maxAge = 37 * 3600000) {
  const rows = (await env.DB.prepare(`SELECT c.id,c.label,c.status,c.last_success_at,c.last_error,r.id AS run_id,
-  r.started_at,r.outcome,r.coverage_json FROM connections c LEFT JOIN collection_runs r ON r.id=(
+  r.started_at,r.outcome,r.coverage_json,
+  json_extract(r.coverage_json,'$.source_read_started_at') AS source_read_at FROM connections c LEFT JOIN collection_runs r ON r.id=(
    SELECT x.id FROM collection_runs x WHERE x.connection_id=c.id AND x.finished_at IS NOT NULL
    ORDER BY x.started_at DESC,x.rowid DESC LIMIT 1)
   WHERE c.provider='uptime' ORDER BY c.label,c.id`).all<{
    id: string; label: string; status: Connection['status']; last_success_at: string | null; last_error: string;
-   run_id: string | null; started_at: string | null; outcome: string | null; coverage_json: string | null;
+   run_id: string | null; started_at: string | null; source_read_at: string | null; outcome: string | null; coverage_json: string | null;
   }>()).results
  return rows.map(row => {
+  const readAt = row.source_read_at ?? (row.outcome === 'complete' ? row.started_at : null)
+  const age = now.getTime() - Date.parse(readAt ?? '')
   const gap = row.status !== 'active' ? 'Uptime connection is ' + row.status + '.' :
    row.last_error || (row.outcome !== 'complete' || !row.started_at || row.started_at !== row.last_success_at
     ? 'A fresh authorized Uptime read is required.'
-    : now.getTime() - Date.parse(row.started_at) > 36 * 3600000 ? 'The last Uptime read is stale.' : null)
+    : !Number.isFinite(age) || age < 0 || age > maxAge ? 'The last Uptime read is outside the freshness window.' : null)
   const monitors: UptimeMonitor[] = gap || !row.coverage_json ? [] : JSON.parse(row.coverage_json).monitors ?? []
-  return { id: row.id, label: row.label, run_id: row.run_id, observed_at: row.started_at, gap, monitors }
+  return { id: row.id, label: row.label, run_id: row.run_id, observed_at: readAt, gap, monitors }
  })
 }
 
@@ -117,20 +122,9 @@ export async function rotateUptime(env: Bindings, actor: Actor, connection: Conn
 }
 
 async function readMonitors(base: string, secret: string) {
- const signal = AbortSignal.timeout(20000), monitors = new Map<string, UptimeMonitor>(), cursors = new Set<string>()
- let cursor: string | null = null
- for (let page = 0; page < maxPages; page++) {
-  const { items, next }: { items: UptimeMonitor[]; next: string | null } = await monitorsPage(base, secret, pageSize, cursor, signal)
-  for (const item of items) {
-   if (monitors.has(item.id)) throw new UptimeReadError('Uptime repeated a monitor ID during pagination.')
-   monitors.set(item.id, item)
-  }
-  if (next === null) return [...monitors.values()]
-  if (cursors.has(next)) throw new UptimeReadError('Uptime repeated a pagination cursor.')
-  cursors.add(next)
-  cursor = next
- }
- throw new UptimeReadError('Uptime exceeded 500 monitors per collection. Use a key scoped to the monitors or tags you need.')
+ const signal = AbortSignal.timeout(20000)
+ return readPageStream('uptime-monitors', '', cursor => monitorsPage(base, secret, pageSize, cursor, signal),
+  maxPages, message => new UptimeReadError('Uptime ' + message + '.'), monitor => monitor.id)
 }
 
 export async function runUptimeCollection(env: Bindings, connection: Connection, trigger: 'schedule' | 'manual', now: Date) {
@@ -156,7 +150,7 @@ export async function runUptimeCollection(env: Bindings, connection: Connection,
   if (!(error instanceof UptimeReadError)) throw error
   return failed(error.message, error.status, error.retryAfter)
  }
- if (new TextEncoder().encode(JSON.stringify(monitors)).length > 60000) return failed('The Uptime monitor inventory is too large. Use a more narrowly scoped key.')
+ if (monitors.length > maxMonitors || new TextEncoder().encode(JSON.stringify(monitors)).length > 60000) return failed('The Uptime monitor inventory is too large. Use a more narrowly scoped key.')
  return finish('complete', { monitors, monitors_read: monitors.length }, '', env.DB.prepare(`UPDATE connections SET
   last_attempt_at=?,last_success_at=?,last_error='',next_attempt_at=NULL,backoff_seconds=0 WHERE id=? AND status='active' AND secret_iv=?`)
   .bind(at, at, connection.id, connection.secret_iv))

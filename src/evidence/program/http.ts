@@ -56,7 +56,7 @@ export function programHandler(clock: () => Date) {
   } },
   { method: 'GET', pattern: both(`/programs/${id}`), run: async (c, m) => {
    const row = await requireProgram(c.env, m[1]), ready = await readiness(c.env, row, c.now)
-   const monitoring = c.delegate ? null : (await availabilityCoverage(c.env, c.now)).filter(service => service.result !== 'not applicable')
+   const monitoring = c.delegate ? null : await availabilityCoverage(c.env, c.now, { inScopeOnly: true })
    if (c.isApi) return json({ program: row, readiness: { ...ready, ...(monitoring ? { monitoring } : {}) }, applicability: (await applicability(c.env, row.id)).history, history: await programHistory(c.env, row.id) })
    return programPage(row, ready, await programHistory(c.env, row.id), await people(c.env), c.url.searchParams.get('show') || 'all', c.actor.name, (monitoring ? monitoringReadiness(monitoring) : '') + await boundaryPanel(c.env, row, ready.framework.assessor))
   } },
