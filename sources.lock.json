@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "8de9de07e8f58607a817908988c3221f2dc179a0c1e5b719f3a2de1d094aacc7",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -14,7 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +482,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +904,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2677,9 +2671,37 @@
         ]
       },
       "baseline": {
-        "key": "0e2a20bf23ff6f2c24b49e2943cf2aacfa3d433eafc60e1db56f25ba096d013d",
-        "digest": "b04a2e44b3ab04a88db6ce8de14bfcef6685e770d189a90a0867f1e7e4c16b85",
-        "sha256": "6eafac8ae272e48bea63ddc1fc7f5efd89cb02b6ee203dcbf9cc5e05c079e2b7"
+        "key": "4b077f92ef57d3b525f2512b312103ca380e583ce9e6184e557b9fd27600d9a9",
+        "digest": "49591f05e4f17576ecd9626a07c939ec8f443bf0e30da622ae486c522915c2d9",
+        "sha256": "5da1ebe163e72dc2d8f26ee87ce7121050237136917cc3cc28e821594717e167"
+      }
+    },
+    {
+      "id": "runeditrun/base-history-fc087ac",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      },
+      "baseline": {
+        "key": "837637ef1d719127a7ef08cc3efe00a1f94a34594c4fb71362c234f146195d7a",
+        "digest": "cbf65a0bbb7c4caf94aab6bb3cc4119ae0316de8d8d9ededf1266ba482598d93",
+        "sha256": "f96a085804d4d955019b81a213732cf53e13e4456866eb87e9e257bcfe086989"
       }
     },
     {
@@ -2830,6 +2852,7 @@
           "migrations/core/0071_privacy_classifications.sql",
           "migrations/core/0072_submission_erasure_fence.sql",
           "migrations/core/0073_entity_exhibit_erasure.sql",
+          "migrations/core/0074_leaver_access.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -2945,6 +2968,7 @@
           "src/evidence/access/evidence-view.ts",
           "src/evidence/access/exhibit.ts",
           "src/evidence/access/http.ts",
+          "src/evidence/access/manual-readback.ts",
           "src/evidence/access/storage.ts",
           "src/evidence/agent/archive.ts",
           "src/evidence/agent/http.ts",
@@ -3001,6 +3025,8 @@
           "src/evidence/archive/validate.ts",
           "src/evidence/archive/view.ts",
           "src/evidence/attest/http.ts",
+          "src/evidence/attest/leaver-access.ts",
+          "src/evidence/attest/leaver-view.ts",
           "src/evidence/attest/storage.ts",
           "src/evidence/audit/auth.ts",
           "src/evidence/audit/http.ts",
@@ -3504,6 +3530,7 @@
           "tests/import.mjs",
           "tests/inventory-browser.mjs",
           "tests/inventory.mjs",
+          "tests/leaver-access.mjs",
           "tests/live/anthropic-tailoring.mjs",
           "tests/live/okta-sso.mjs",
           "tests/live/own-daytona-http.py",
@@ -3592,7 +3619,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "c476073b80ba9e553a4a69edae5bc46dea45910eb299c822627003cb9f08e056",
       "executable": false
     },
     "DEMO.md": {
@@ -3700,7 +3727,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "8de9de07e8f58607a817908988c3221f2dc179a0c1e5b719f3a2de1d094aacc7",
       "executable": false
     },
     "LICENSE": {
@@ -3708,7 +3735,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "3393a7a458074cd7784209550fccc1ead00d02ecc19c115f81f98a2e30a1a445",
+      "sha256": "bafd0629a741b12d9aaa3b43fbe5f2cf2c1171ee90e9b8091b66100c0bb88544",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -4005,6 +4032,10 @@
     },
     "migrations/core/0073_entity_exhibit_erasure.sql": {
       "sha256": "7341758213742408a77fc58da0037f960980717fe155e68494ec9c6164cef81b",
+      "executable": false
+    },
+    "migrations/core/0074_leaver_access.sql": {
+      "sha256": "c4003bef70e7c7710661e0df8f43d6cdee7420a18b73d74365d5a7273653d3f5",
       "executable": false
     },
     "ONBOARDING.md": {
@@ -4576,7 +4607,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "d3afc73079f2ec0e8d6ebbacdb6d432db158301bee6b00362194bce86fac9703",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4620,7 +4651,7 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "017a40ad0f9804e41d4999a2a305ff2ee3630a0f606a8a7117113f8830de3387",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -4767,8 +4798,12 @@
       "sha256": "af9bf13174ee6ff7079ee5b3369a0f2afd9e20d451abc827b2500ef1537f95c8",
       "executable": false
     },
+    "src/evidence/access/manual-readback.ts": {
+      "sha256": "758aac7098c52f75b2c518d5cd4fd0c5d2b3b2de2a88a67d0d9d5544ddedb7c5",
+      "executable": false
+    },
     "src/evidence/access/storage.ts": {
-      "sha256": "d01d15195409207a17b11454a89c3a782d92f8f616b102bc795fa22b2a2e9cf9",
+      "sha256": "5af38a720c4ae60dd5cf0ecf54e42696aca596247d424e96054baf3762d60883",
       "executable": false
     },
     "src/evidence/agent/archive.ts": {
@@ -4944,7 +4979,7 @@
       "executable": false
     },
     "src/evidence/archive/portable-restore.ts": {
-      "sha256": "37426d354690f4c9981bb726c0f20b0952dec16ffa76ec53d9375e5981456a17",
+      "sha256": "4244be4ac8d66be6af13e2b3677b203040d169695badb858581871eac385e43a",
       "executable": false
     },
     "src/evidence/archive/program.ts": {
@@ -4952,11 +4987,11 @@
       "executable": false
     },
     "src/evidence/archive/registry.ts": {
-      "sha256": "51b81a5f01c81b24507763fa77b4d81266959039e27813debdb091a01fd720a0",
+      "sha256": "b357f66610463403e0a254dbc4f53fe12d971fc9f232e39ae1c5a5e73a4d9525",
       "executable": false
     },
     "src/evidence/archive/relationships.ts": {
-      "sha256": "35301a546c66f6bfb9f88f75c6d5d42ccb798feb779f65088aec30ed9df75732",
+      "sha256": "9764250e7153dca84062733478329d54725b617c40726c24e07e732adc8db24e",
       "executable": false
     },
     "src/evidence/archive/restore.ts": {
@@ -4964,7 +4999,7 @@
       "executable": false
     },
     "src/evidence/archive/schema.json": {
-      "sha256": "4b14b184112f65c0661c4659c65ba59892bdf243c8c11e75ad69527ae21c5e0a",
+      "sha256": "c500fc62303044c861d931af354cb3f753ad3c21c1505fae254bef2cc507650d",
       "executable": false
     },
     "src/evidence/archive/service.ts": {
@@ -4988,11 +5023,19 @@
       "executable": false
     },
     "src/evidence/attest/http.ts": {
-      "sha256": "a243192de62148d6a352cce1186f5ff092233e62eeb93076f2fa4242278b52c5",
+      "sha256": "99fc01b53b582b526ebc4fd6038fac4c74afc6358dacd06accf8c088b53bec0d",
+      "executable": false
+    },
+    "src/evidence/attest/leaver-access.ts": {
+      "sha256": "d90e88db49ded9bf58ed24b2d56a97656b1cbc2354c7f44573e03fcfef69262d",
+      "executable": false
+    },
+    "src/evidence/attest/leaver-view.ts": {
+      "sha256": "2e0f96b8ba6b9ba4f7b4356ecba4fd00b8ad08b090364c48471ec39bbd0b71f9",
       "executable": false
     },
     "src/evidence/attest/storage.ts": {
-      "sha256": "6b0ca86e69dd553e83db92bf1e31944a5f035844f5d10d0958e2e4c4ff4f1d6b",
+      "sha256": "67e644fc56bbc1c6f9529ec6d6af7e357482449970369a817a4c2526967438a6",
       "executable": false
     },
     "src/evidence/audit/auth.ts": {
@@ -5024,7 +5067,7 @@
       "executable": false
     },
     "src/evidence/authz/roles.ts": {
-      "sha256": "efe339c64370b11d9284c013fef6232cc8c4290912cef26f4283c6a81f76e777",
+      "sha256": "94c7c99a613f5d164a3ad9c8010948dc77f601c2ad1107e983de86703943e58f",
       "executable": false
     },
     "src/evidence/authz/scim.ts": {
@@ -6464,7 +6507,7 @@
       "executable": false
     },
     "src/evidence/program/http.ts": {
-      "sha256": "d891bf44a044ade6fe83a54fb6a28f5f329f1e752fda3572651fbea92f42c475",
+      "sha256": "1e36ca0699f2fc24e870e3e6862866ce718787791ab3f8ae70ab12760dbde879",
       "executable": false
     },
     "src/evidence/program/labels.ts": {
@@ -6512,7 +6555,7 @@
       "executable": false
     },
     "src/evidence/program/view.ts": {
-      "sha256": "df36a5a14ad154c71554b72a4866ff7db0b21fa70f32396555fe5a75c9480434",
+      "sha256": "528e9a9d8a2713e5ed745e940d6fec8629e36eab1a2228ab7bdcd08dbe87f977",
       "executable": false
     },
     "src/evidence/remedy/http.ts": {
@@ -8481,6 +8524,10 @@
     },
     "tests/inventory.mjs": {
       "sha256": "7612f336d0c9f3d9a3837cf79476065937b519585006b55886ebd37ed3ddd1ca",
+      "executable": false
+    },
+    "tests/leaver-access.mjs": {
+      "sha256": "2006c7e9ef462627cc8b06bd8af113e4e85a9fab587c8727098648542f47739d",
       "executable": false
     },
     "tests/live/anthropic-tailoring.mjs": {

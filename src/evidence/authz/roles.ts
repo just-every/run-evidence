@@ -35,6 +35,7 @@ export function doorOf(method: string, path: string): Door {
  if (rolesPath.test(path)) return 'roles'
  if (evidencePath.test(path) && (['GET', 'HEAD'].includes(method) || path.endsWith('/uploads'))) return 'evidence'
  if (exportPath.test(path)) return 'owner'
+ if (/^\/(?:app|api)\/people\/[a-f0-9-]{36}\/leaver-checklist$/.test(path)) return 'owner'
  if (policyDecision.test(path) && method === 'POST') return 'approve-policy'
  if (riskAcceptance.test(path) && method === 'POST') return 'approve-risk'
  if (tailoringDecision.test(path) && method === 'POST') return 'approve-tailoring'

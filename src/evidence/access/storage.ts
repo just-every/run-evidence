@@ -6,6 +6,7 @@ import { auditStatement, oneOf, text, type Actor, type Input } from '../door'
 import { validDate } from '../model'
 import { addMonths } from '../cadence'
 import { sendFollowup, sent } from '../followup/send'
+import { manualReadbacks, type ManualReadback } from './manual-readback'
 // ACCESS-001 campaigns. The population is frozen when a campaign starts, from
 // directory connections (source-observed) and uploaded account lists (manual).
 // Resource owners decide each account with a reason; nobody reviews their own
@@ -99,8 +100,8 @@ export async function accessReviewWork(env: Bindings, now: Date) {
    const r = await env.DB.prepare('SELECT removed_at,observed_at,json_extract(attributes_json,\'$.status\') AS status FROM resources WHERE id=?').bind(v.subject_ref).first<{ removed_at: string | null; observed_at: string | null; status: string | null }>()
    if (r && r.observed_at && r.observed_at > v.requested_at && (r.removed_at || r.status !== 'active')) evidence = `Source read at ${r.observed_at} shows the account ${r.removed_at ? 'removed' : r.status}`
   } else {
-   const newer = await env.DB.prepare("SELECT u.id,u.uploaded_at,(SELECT 1 FROM population_rows x WHERE x.upload_id=u.id AND x.row_key=? AND lower(coalesce(json_extract(x.attributes_json,'$.status'),'active')) NOT IN ('inactive','deactivated','suspended','removed')) AS still FROM population_uploads u WHERE u.kind='accounts' AND u.source_system=? AND u.uploaded_at>? ORDER BY u.uploaded_at DESC LIMIT 1").bind(v.account_key, v.source.slice(5), v.requested_at).first<{ id: string; uploaded_at: string; still: number | null }>()
-   if (newer && !newer.still) evidence = `Re-uploaded list ${newer.id} at ${newer.uploaded_at} no longer lists the account`
+   const newer = await manualReadbacks(env, v.source.slice(5), v.account_key, v.requested_at).first<ManualReadback>()
+   if (newer && newer.result !== 'still-listed') evidence = `Re-uploaded list ${newer.id} at ${newer.uploaded_at} ${newer.result === 'removed' ? 'no longer lists the account' : 'lists the account as inactive'}`
   }
   if (evidence) { await env.DB.prepare("UPDATE access_revocations SET state='verified',verified_at=?,checked_at=?,evidence=? WHERE item_id=?").bind(at, at, evidence, v.item_id).run(); count++ }
   else await env.DB.prepare('UPDATE access_revocations SET state=?,checked_at=? WHERE item_id=?').bind(today > v.due_date ? 'unresolved' : 'requested', at, v.item_id).run()

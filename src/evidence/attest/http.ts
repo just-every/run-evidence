@@ -5,6 +5,8 @@ import { done, json, ownerRoutes, readInput, text, uuid, type Route } from '../d
 import { options, personOptions, table } from '../program/view'
 import { people } from '../program/people'
 import { addException, assign, depart, invite } from './storage'
+import { leaverChecklist } from './leaver-access'
+import { leaverChecklistView } from './leaver-view'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 // Owners track who has acknowledged which exact version, who is overdue and why.
@@ -25,6 +27,10 @@ export function attestHandler(clock: () => Date) {
   } },
   { method: 'POST', pattern: both('/attestations/assign'), run: async c => { const input = await readInput(c.request); return done(c, '/app/attestations', await assign(c.env, c.actor, text(input, 'policy_id', 36), input, c.now), 201) } },
   { method: 'POST', pattern: both('/attestations/exceptions'), run: async c => { const input = await readInput(c.request); await addException(c.env, c.actor, text(input, 'policy_id', 36), input, c.now); return done(c, '/app/attestations#exception-title', { approved: true }, 201) } },
+  { method: 'GET', pattern: both(`/people/${id}/leaver-checklist`), run: async (c, m) => {
+   const checklist = await leaverChecklist(c.env, m[1])
+   return c.isApi ? json(checklist) : page('Leaver access checklist', leaverChecklistView(checklist), 200, { owner: c.actor.name, active: 'people' })
+  } },
   { method: 'POST', pattern: both(`/people/${id}/invite`), run: async (c, m) => {
    const person = await invite(c.env, c.request, c.actor, m[1], c.now)
    if (c.isApi) return json({ invited: true }, 202)

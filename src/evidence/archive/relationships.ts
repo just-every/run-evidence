@@ -41,6 +41,13 @@ export async function validateRelationships(env:Store,id:string) {
  invalid(`SELECT 1 FROM ${t('import_additions')} a LEFT JOIN ${t('controls')} c ON c.id=a.id LEFT JOIN ${t('requirements')} r ON r.id=json_extract(a.value_json,'$.requirement_id') WHERE a.kind='control' AND (c.id IS NULL OR r.id IS NULL OR c.name IS NOT json_extract(a.value_json,'$.name') OR c.group_name IS NOT json_extract(a.value_json,'$.group') OR r.control_id IS NOT c.id OR r.name IS NOT json_extract(a.value_json,'$.proof') OR r.cadence IS NOT json_extract(a.value_json,'$.cadence')) LIMIT 1`,'Import control custody contradicts native records.')
  invalid(`SELECT 1 FROM ${t('import_additions')} a LEFT JOIN ${t('receipts')} r ON r.id=a.id LEFT JOIN ${t('exhibits')} e ON e.id=json_extract(a.value_json,'$.exhibit_id') WHERE a.kind='receipt' AND (r.id IS NULL OR e.id IS NULL OR r.origin<>'imported' OR r.sha256 IS NOT json_extract(a.value_json,'$.sha256') OR r.requirement_id IS NOT json_extract(a.value_json,'$.requirement_id') OR r.exhibit_id IS NOT e.id OR e.object_key IS NOT json_extract(a.value_json,'$.object_key') OR e.size IS NOT json_extract(a.value_json,'$.size')) LIMIT 1`,'Import receipt custody contradicts native records.')
  invalid(`SELECT 1 FROM ${t('resources')} WHERE source_kind='source-reported' GROUP BY type,unique_id HAVING count(*)>1 LIMIT 1`,'Duplicate public API resource identity.')
+ invalid(`SELECT 1 FROM ${t('leaver_access_items')} i
+  JOIN ${t('people_departures')} d ON d.person_id=i.person_id
+  JOIN ${t('population_rows')} r ON r.id=i.account_row_id
+  JOIN ${t('population_uploads')} u ON u.id=r.upload_id
+  GROUP BY i.person_id,u.source_system,r.row_key
+  HAVING count(*)>1 OR max(u.kind<>'accounts' OR u.uploaded_at>d.departed_at)
+  LIMIT 1`,'Invalid retained leaver account.')
  for(let offset=0;offset<checks.length;offset+=100){
   const group=checks.slice(offset,offset+100)
   const results=await env.DB.batch(group.map(check=>check.statement))

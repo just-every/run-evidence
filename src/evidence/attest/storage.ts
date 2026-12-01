@@ -10,6 +10,7 @@ import { catalogueStatements } from '../tests/storage'
 import { runForType } from '../tests/engine'
 import { sendFollowup, sent } from '../followup/send'
 import { requestHandover } from '../handover/storage'
+import { leaverAccessItems } from './leaver-access'
 // ATTEST-001: role-appropriate policy assignment, acknowledgment of an exact
 // published revision by the signed-in person only, exceptions, reminders and
 // departures. Publishing, assigning or reminding never records anyone's assent.
@@ -87,6 +88,7 @@ export async function depart(env: Bindings, actor: Actor, request: Request, pers
  const at = now.toISOString()
  await env.DB.batch([
   env.DB.prepare('INSERT INTO people_departures(person_id,departed_at,recorded_by,reason,access_outcome) VALUES(?,?,?,?,?)').bind(person, at, actor.name, reason, outcome),
+  leaverAccessItems(env, person),
   env.DB.prepare("UPDATE policy_assignments SET state='departed',closed_at=? WHERE person_id=? AND state='pending'").bind(at, person),
   auditStatement(env, actor, 'person.departed', 'person:' + person, now, 'succeeded', outcome, { reason }),
  ])
