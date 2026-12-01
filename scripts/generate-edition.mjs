@@ -21,11 +21,7 @@ if (files.includes(adapted)) {
  entries.push({ path: adapted, originPath: 'foundation/runtime/font-head.ts' })
  groups.set(baseRevision, entries)
 }
-// Retain the seed's adapted demo deployment workflow as a comparison origin.
-mapped.add('.github/workflows/run-demo.yml')
-const workflowEntries = groups.get('11f94fec479228d71ba6d7dd6ea7796c0d42c544') || []
-workflowEntries.push({path: '.github/workflows/run-demo.yml', originPath: 'export/run-demo.yml'})
-groups.set('11f94fec479228d71ba6d7dd6ea7796c0d42c544', workflowEntries)
+// The demo deployment workflow is now tracked by base-copies.json.
 mapped.add('scripts/delivery/base/setup-manifest.mjs')
 const deliveryEntries = groups.get('11f94fec479228d71ba6d7dd6ea7796c0d42c544') || []
 deliveryEntries.push({path: 'scripts/delivery/base/setup-manifest.mjs', originPath: 'modules/delivery-producer/setup-manifest.mjs'})

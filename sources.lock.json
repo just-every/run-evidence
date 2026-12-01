@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "37803e741271e7993fdb3fa7d9ac8de9cd09c7a7378813a8862b4d47446b242b",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -14,7 +14,34 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      },
+      "baseline": {
+        "key": "837637ef1d719127a7ef08cc3efe00a1f94a34594c4fb71362c234f146195d7a",
+        "digest": "cbf65a0bbb7c4caf94aab6bb3cc4119ae0316de8d8d9ededf1266ba482598d93",
+        "sha256": "f96a085804d4d955019b81a213732cf53e13e4456866eb87e9e257bcfe086989"
+      }
+    },
+    {
+      "id": "runeditrun/base-history-11f94fe",
+      "source": {
+        "kind": "local",
+        "paths": [
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +510,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +932,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2677,9 +2699,9 @@
         ]
       },
       "baseline": {
-        "key": "0e2a20bf23ff6f2c24b49e2943cf2aacfa3d433eafc60e1db56f25ba096d013d",
-        "digest": "b04a2e44b3ab04a88db6ce8de14bfcef6685e770d189a90a0867f1e7e4c16b85",
-        "sha256": "6eafac8ae272e48bea63ddc1fc7f5efd89cb02b6ee203dcbf9cc5e05c079e2b7"
+        "key": "4b077f92ef57d3b525f2512b312103ca380e583ce9e6184e557b9fd27600d9a9",
+        "digest": "49591f05e4f17576ecd9626a07c939ec8f443bf0e30da622ae486c522915c2d9",
+        "sha256": "5da1ebe163e72dc2d8f26ee87ce7121050237136917cc3cc28e821594717e167"
       }
     },
     {
@@ -3700,7 +3722,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "37803e741271e7993fdb3fa7d9ac8de9cd09c7a7378813a8862b4d47446b242b",
       "executable": false
     },
     "LICENSE": {
@@ -4372,7 +4394,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "6eb0c9aaefb5bbb7ae729b6d95d0eb432d8f6b6b7e9bd9a405a28f94315fcef1",
+      "sha256": "a48b2014b05842595a5050ed8ec04fc2fc8c3713b0bd0915739600a358cb7547",
       "executable": false
     },
     "RELEASE.json": {
@@ -4576,7 +4598,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "f43daebe1827ac659a6b27b9c928060d0dfd12fd3a8ba371ec078b147901c559",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {

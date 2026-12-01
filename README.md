@@ -22,6 +22,14 @@ If you already have Node 22 or later, `npx -y @runeditrun/rer dev just-every/run
 
 To start it again later, run `cd run-evidence && rer dev`.
 
+`rer dev` also works from an existing checkout. Start it there to run the
+branch you are editing. The installer supplies Node for the launcher itself.
+The project still needs the exact runtime in `.node-version` and the pnpm
+version in `package.json`. If either fetch fails but npm is available, follow
+the pnpm fallback printed by `rer` and retry with the pinned Node on PATH, for
+example `npm exec --yes --package=node@22.20.0 -- rer dev`. Keep that pnpm
+directory on PATH for subsequent project commands in the same shell.
+
 `rer dev` installs the pinned dependencies, selects Node 22.20.0, applies the D1 migrations, prepares a local owner and starts the app. Open its private `RER_OPEN` link on this computer, then confirm first-run setup. The installed `/` is the Lobby; the desk is `/app`. The printed `RER_SITE` address opens the run site and on-site guides. Keep that link private. Local sign-in uses the private owner link and sends no email; no Cloudflare or model account is needed. To use your own mailbox locally, run `rer install just-every/run-evidence`, then `rer setup --owner-email you@example.com` from the checkout before the first launch. Stop with `rer dev --stop`.
 
 ## Run site and guides
@@ -44,12 +52,16 @@ For a second, empty installation, run `rer dev just-every/run-evidence --dir evi
 The local archive CLI works with dev stopped:
 
 ```sh
-rer run archive export --output exports/evidence.evidence
-rer run archive restore --input exports/evidence.evidence --dry-run
-rer run archive restore --input exports/evidence.evidence --yes
+rer run archive export --output /private/backups/evidence.evidence
+rer run archive journal --output /private/backups/evidence-journal.json
 ```
 
-Restore requires an empty Evidence database and exhibit bucket. Destination authentication may already exist. Metadata is limited to 8 MiB and 20,000 rows; each exhibit to 10 MiB. HTTP restore stages up to 64 MiB of files; CLI restore has no aggregate file limit. Base's generic `rer export` is separate from this complete evidence archive.
+Use a private directory that already exists. Restore from a separate
+installation with an empty Evidence database and exhibit bucket. Destination
+authentication may already exist. The v10 archive streams records and files
+with no aggregate size limit. See the [Evidence recovery guide](docs/BACKUP-RESTORE.md)
+for the dry run, erasure-journal checks and confirmation. Base's generic
+`rer export` is separate from this complete Evidence archive.
 
 ## Deploy
 
