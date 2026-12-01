@@ -20,7 +20,7 @@ export async function answerJourney(){const app=await runtime();try{
  for(const [name,bytes] of [['customer.csv',csvQuestionnaire()],['customer.xlsx',xlsx(questionRows)],['customer.docx',docxQuestionnaire()]]){
   const f=new FormData();for(const [k,v] of Object.entries({name,program_id:program.id,id_column:'id',question_column:'question',section_column:'section',format_column:'format',answer_column:'answer'}))f.set(k,v);f.set('file',new File([bytes],name))
   const upload=await app.fetch('/api/questionnaires',{method:'POST',headers:{origin:app.origin},body:f});assert.equal(upload.status,201,await upload.clone().text());const q=await upload.json(),draft=await post(`/api/questionnaires/${q.id}/drafts`,{}),path=`/api/questionnaires/${q.id}/drafts/${draft.id}`,data=await get(path)
-  assert.deepEqual(data.snapshot.stats,{cited:1,flagged:2,conflicting:0,total:3});assert.equal(data.snapshot.answers[0].answer,body);assert.equal(data.snapshot.answers[0].citations[0].revision,revision.body_sha256);assert.equal(data.snapshot.answers[1].answer,'');assert.match(data.snapshot.answers[2].reason,/non-text/)
+  assert.deepEqual(data.snapshot.stats,{cited:1,flagged:2,conflicting:0,total:3});assert.equal(data.snapshot.answers[0].answer,body);assert.equal(data.snapshot.answers[0].citations[0].revision,revision.body_sha256);assert.equal(data.snapshot.answers[1].answer,'');assert.match(data.snapshot.answers[2].reason,/directly states or denies/)
   assert.equal((await app.fetch(path+'/export?recipient=buyer@customer.test')).status,409)
   const approval={snapshot_hash:draft.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2027-01-01',reason:'Reviewed exact source excerpts and explicit gaps'}
   await post(path+'/approve',{...approval,snapshot_hash:'0'.repeat(64)},409)
@@ -86,6 +86,7 @@ export async function answerJourney(){const app=await runtime();try{
  const conflicting=await post(`/api/questionnaires/${created[2].q.id}/drafts`,{}),conflicts=(await get(`/api/questionnaires/${created[2].q.id}/drafts/${conflicting.id}`)).snapshot
  assert.deepEqual(conflicts.stats,{cited:0,flagged:2,conflicting:1,total:3});assert.equal(conflicts.answers[0].answer,'');assert.ok(conflicts.answers[0].citations.some(c=>c.state==='fail'))
  const checklist=(await get('/api/programs/'+program.id)).readiness.checklist.find(a=>a.area==='Questionnaires');assert.equal(checklist.total,3);assert.equal(checklist.ready,0);assert.equal(checklist.records.length,3)
+ const binary=await binaryWorkbook(app,post,get,program,reviewer)
  const current=created[0],edit=await post(current.path+'/edit',{snapshot_hash:current.draft.snapshot_hash,question_id:'Q2',flag:'yes',reason:'Buyer asks about an unsupported activity'})
  assert.equal((await app.fetch(current.path+'/export?recipient=buyer@customer.test')).status,409,'a new draft requires a fresh decision')
  assert.equal((await app.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409,'a newer parent draft invalidates recursively reused answers')
@@ -97,18 +98,22 @@ export async function answerJourney(){const app=await runtime();try{
  const assignedPath=await questionnaireAssignmentJourney(app,post,get,program,reviewer)
  console.log('ANSWER-001 source and decision refusals verified; exporting custody')
  const archive=Buffer.from(await (await app.fetch('/api/archive/export')).arrayBuffer()),dest=await runtime()
- try {
+ try{
   await dest.signin()
+  assert.equal((await dest.fetch(binary)).status,404,'another installation cannot read the draft')
   const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive})
   assert.equal(r.status,200,await r.clone().text())
-  const restored=await (await dest.fetch(created[1].path)).json()
-  assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot)
-  assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)
+  for(const path of [created[1].path,binary]){
+   const restored=await (await dest.fetch(path)).json(),original=await get(path)
+   assert.deepEqual(restored.snapshot,original.snapshot)
+   assert.deepEqual(restored.approval,original.approval)
+   assert.equal((await dest.fetch(path+'/export?recipient=buyer@customer.test')).status,409)
+  }
   await dest.clock('2026-11-03T00:00:00Z')
   const retainedAssignments=await (await dest.fetch(assignedPath)).json()
   assert.deepEqual(retainedAssignments.assignments,(await get(assignedPath)).assignments)
   assert.equal((await dest.fetch('/api/me/questionnaire-assignments/'+retainedAssignments.assignments[0].id,{headers:{cookie:''}})).status,401)
- } finally { await dest.close() }
+ }finally{await dest.close()}
  console.log('ANSWER-001 custody restore verified')
  // Isolate approval expiry from the source/parent changes tested above.
  const currentQuote='Access reviews occur monthly for all users.',stableSource=await post('/api/questionnaires/sources',{kind:'policy',source_id:changed.revision,quote:currentQuote})
@@ -199,6 +204,81 @@ export async function answerJourney(){const app=await runtime();try{
  console.log('PASS ANSWER-002 capture slice: inbound scope, typed three-page import, refusals, exact source draft, audit and inactive archive restore')
  console.log('PASS ANSWER-001 slice: CSV/XLSX/DOCX template custody, exact cited excerpts and flags, named recipient approval, draft/source invalidation, checklist drilldown and archive parity')
 }finally{await app.close()}}
+
+async function binaryWorkbook(app,post,get,program,reviewer){
+ const yes='We encrypt our production backups.',no='We don’t retain customer passwords.',conflict='We enforce hardware security keys.',denial='We do not enforce hardware security keys.',fragment='We rotate service credentials.'
+ const example='We archive application logs.',internallyConflicting='We store plaintext recovery codes.'
+ const title='Questionnaire control statements'
+ const approvePolicy=async(title,body)=>{
+  const policy=await post('/api/policies',{title,body}),path=`/api/policies/${policy.policy}/revisions/${policy.revision}`
+  const {body_sha256}=await get(path)
+  await post(path+'/decision',{decision:'approved',body_sha256},200)
+  return {...policy,path,body_sha256}
+ }
+ const policy=await approvePolicy(title,[yes,no,conflict,internallyConflicting,'We never store plaintext recovery codes.'].join('\n\n'))
+ await post(policy.path+'/publish',{effective_date:'2026-10-01'},200)
+ const contrary=await approvePolicy('Questionnaire contrary control statement',denial)
+ const examples=await approvePolicy('Questionnaire policy examples',['Proposed wording: '+fragment,'### Examples that must not appear in buyer responses',example].join('\n\n'))
+ for(const [p,quote] of [[policy,yes],[policy,no],[policy,conflict],[policy,internallyConflicting],[examples,fragment],[examples,example],[contrary,denial]]){
+  await post('/api/questionnaires/sources',{kind:'policy',source_id:p.revision,quote})
+ }
+ const rows=[questionRows[0],
+  ['BOOL-1','Backups','Do you encrypt your production backups?','Yes/No',''],
+  ['BOOL-2','Passwords','Do you retain customer passwords?','YES/NO/N/A',''],
+  ['BOOL-3','Backups','Do you encrypt production backups or archive audit logs?','Yes/No',''],
+  ['BOOL-4','Access','Do you enforce hardware security keys?','Yes/No',''],
+  ['BOOL-5','Access','Do you rotate service credentials?','Yes/No',''],
+  ['BOOL-6','Backups','Do you encrypt staging backups?','Yes/No',''],
+  ['BOOL-7','Backups','Do you encrypt our production backups?','Yes/No','Pending'],
+  ['BOOL-8','Logging','Do you archive application logs?','Yes/No',''],
+  ['BOOL-9','Access','Do you store plaintext recovery codes?','Yes/No',''],
+ ]
+ const sheet='xl/worksheets/sheet1.xml',template=zipEntries(xlsx(rows.map((row,i)=>[...row,i?'Retain buyer note '+i:'buyer notes'])))
+ const templateXml=template.get(sheet).toString()
+ template.set(sheet,templateXml.replace(/<c r="E2"[^>]*>.*?<\/c>/,'<c r="E2" />').replace(/<c r="E3"[^>]*>.*?<\/c>/,''))
+ const workbook=zipFixture(Object.fromEntries(template)),name='binary-buyer.xlsx',form=new FormData()
+ for(const [k,v] of Object.entries({name,program_id:program.id,id_column:'id',section_column:'section',question_column:'question',format_column:'format',answer_column:'answer'}))form.set(k,v)
+ form.set('file',new File([workbook],name))
+ const uploaded=await app.fetch('/api/questionnaires',{method:'POST',headers:{origin:app.origin},body:form});assert.equal(uploaded.status,201)
+ const q=await uploaded.json(),draft=await post(`/api/questionnaires/${q.id}/drafts`,{}),path=`/api/questionnaires/${q.id}/drafts/${draft.id}`
+ const {snapshot}=await get(path),answers=snapshot.answers
+ assert.deepEqual(snapshot.questions.map(q=>[q.id,q.section,q.format]),rows.slice(1).map(r=>[r[0],r[1],r[3]]))
+ assert.deepEqual(snapshot.stats,{cited:2,flagged:5,conflicting:2,total:9})
+ assert.deepEqual(answers.map(a=>[a.state,a.answer]),[['cited','Yes'],['cited','NO'],['flagged',''],['conflicting',''],['flagged',''],['flagged',''],['flagged',''],['flagged',''],['conflicting','']])
+ for(const [answer,quote] of [[answers[0],yes],[answers[1],no]]){
+  assert.equal(answer.citations.length,1)
+  const c=answer.citations[0]
+  assert.deepEqual([c.kind,c.source_id,c.quote,c.revision,c.period_from,c.period_to],['policy',policy.revision,quote,policy.body_sha256,'2026-10-01','2027-10-01'])
+ }
+ assert.match(answers[2].reason,/Ambiguous.*named reviewer/)
+ assert.deepEqual(answers[3].citations.map(c=>c.quote),[conflict,denial])
+ assert.deepEqual(answers[4].citations,[],'a selected fragment of proposed wording needs review')
+ assert.match(answers[6].reason,/Ambiguous.*named reviewer/,'the buyer is asking about its own backups')
+ assert.deepEqual(answers[7].citations,[],'a selected paragraph under an examples heading needs review')
+ assert.match(answers[8].reason,/opposing statements.*named reviewer/,'an unselected opposite statement in the cited policy prevents inference')
+ const reviewPath=path.replace('/api/','/app/'),page=await (await app.fetch(reviewPath)).text()
+ for(const label of [yes,no,conflict,denial,reviewer.name,'Named security/legal reviewer','2 cited · 5 flagged · 2 conflicting'])assert.ok(page.includes(label),label)
+ const recipient='buyer@customer.test',exportPath=path+'/export?recipient='+recipient,citationPath=path+'/citations?recipient='+recipient
+ assert.equal((await app.fetch(exportPath)).status,409)
+ const decision={snapshot_hash:draft.snapshot_hash,recipient,expires_on:'2027-01-01',reason:'Reviewed both choices and kept unresolved questions flagged'}
+ await post(path+'/approve',decision,400)
+ await post(path+'/approve',{...decision,reviewer_person_id:reviewer.id},200)
+ assert.equal((await get(path)).approval.reviewer_person_id,reviewer.id)
+ assert.ok((await (await app.fetch(reviewPath)).text()).includes('Reviewed by '+reviewer.name))
+ const response=await app.fetch(exportPath);assert.equal(response.status,200)
+ const exported=zipEntries(Buffer.from(await response.arrayBuffer()))
+ for(const [entry,bytes] of template)if(entry!==sheet)assert.deepEqual(exported.get(entry),bytes)
+ const answerCells=/<c r="E(?:[2-9]|10)"[^>]*?(?:\/>|><is><t[^>]*>([^<]*)<\/t><\/is><\/c>)/g
+ const xml=exported.get(sheet).toString()
+ assert.deepEqual([...xml.matchAll(answerCells)].map(m=>m[1]),['Yes','NO','','','','','','',''])
+ assert.equal(xml.replace(answerCells,''),template.get(sheet).toString().replace(answerCells,''))
+ assert.match(xml,/<c r="E3"[^>]*>[^]*?<\/c><c r="F3"/,'an absent answer cell is inserted before the buyer note')
+ assert.deepEqual((await get(citationPath)).answers,answers)
+ await approvePolicy(title,'We encrypt staging backups.')
+ for(const url of [exportPath,citationPath])assert.equal((await app.fetch(url)).status,409,'superseding a cited source invalidates the exact approval')
+ console.log('PASS ANSWER-001 automatic Yes/No choices, exact periods, unresolved flags and workbook export refusal')
+ return path
+}
 
 // Native Chromium proof uses the shipped isolated-world scanner and applier,
 // a real three-page portal and the production HTTP approval doors.

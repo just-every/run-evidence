@@ -6,8 +6,9 @@ import { boundedBody,MAX_FILE,Refusal } from '../upload'
 import { sha } from '../archive/format'
 import { validDate } from '../model'
 import { requirePerson } from '../program/people'
-import { readQuestionnaire,exportAnswers,validChoice,type Mapping,type Question } from './format'
-import { sources,assertSources,type Source } from './sources'
+import { readQuestionnaire,exportAnswers,choiceValues,validChoice,type Mapping,type Question } from './format'
+import { draftSources,sources,assertSources,type DraftSource,type Source } from './sources'
+import { binaryQuestion } from './binary'
 import { latestQuestionnaireDraft,submittedQuestionResponse } from './assignments'
 export interface Questionnaire {id:string;program_id:string;name:string;filename:string;media_type:string;size:number;sha256:string;object_key:string;format:string;mapping_json:string;questions_json:string;created_by:string;created_at:string}
 export interface Answer {document?:PortalDocument;id:string;answer:string;state:'cited'|'flagged'|'conflicting';reason:string;citations:Source[];mapping?:{value:string;format:string;reason:string}}
@@ -28,12 +29,35 @@ export async function uploadQuestionnaire(env:Bindings,request:Request,actor:Act
  return questionnaire(env,id)
 }
 const words=(s:string)=>new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter(w=>!['what','does','your','with','that','this','have','from','please','describe','provide','which','when'].includes(w))??[])
-export function extractiveAnswers(questions:Question[],selected:Source[]):Answer[]{return questions.map(q=>{
- const terms=words(q.question),matches=selected.filter(s=>s.kind!=='exhibit').filter(s=>{const found=[...words(s.quote)].filter(w=>terms.has(w));return found.length>=2})
+const adverse=(s:Source)=>s.state==='fail'||s.state==='unknown'
+function binaryAnswer(q:Question,choices:string[],selected:DraftSource[],matches:Source[]):Answer {
+ const action=binaryQuestion(q.question)
+ const flag=(reason:string):Answer=>({id:q.id,answer:'',state:'flagged',reason,citations:[]})
+ if(!action)return flag('Ambiguous yes/no wording. The named reviewer must resolve the question.')
+ const supporting=selected.flatMap(({citation,choice})=>choice?.action===action?[{citation,choice}]:[])
+ if(!supporting.length)return flag('No approved policy directly states or denies this yes/no proposition. The named reviewer must review it.')
+ const citations=supporting.map(s=>s.citation),affirmative=supporting[0].choice.affirmative
+ const disagreement=supporting.some(({choice})=>choice.contradictory||choice.affirmative!==affirmative)
+ const objections=matches.filter(adverse)
+ if(disagreement||objections.length){
+  const reason=disagreement?'A cited policy contains opposing statements or the cited policies disagree.':'Related evidence is failing or unknown.'
+  return {id:q.id,answer:'',state:'conflicting',reason:reason+' The named reviewer must reconcile this.',citations:[...citations,...objections]}
+ }
+ const value=choices[affirmative?0:1],reason='An exact approved policy statement '+(affirmative?'affirms':'denies')+' the question.'
+ return {id:q.id,answer:value,state:'cited',reason,citations,mapping:{value,format:q.format,reason}}
+}
+
+function extractiveAnswers(questions:(Question & {portal?:unknown})[],selected:DraftSource[]):Answer[]{
+ const candidates=selected.map(({citation})=>citation).filter(s=>s.kind!=='exhibit').map(s=>({source:s,terms:words(s.quote)}))
+ return questions.map(q=>{
+ const terms=words(q.question),matches=candidates.filter(c=>[...c.terms].filter(w=>terms.has(w)).length>=2).map(c=>c.source)
+ const choices=q.portal?[]:choiceValues(q.format)
+ if(choices.length)return binaryAnswer(q,choices,selected,matches)
  if(!/^(?:text|free.?text|narrative)$/i.test(q.format))return {id:q.id,answer:'',state:'flagged',reason:'Required non-text answer format needs reviewed mapping; no value is inferred.',citations:[]}
- if(matches.some(s=>['fail','unknown'].includes(s.state)))return {id:q.id,answer:'',state:'conflicting',reason:'Matching evidence includes a failure or unknown; reconcile the contradiction.',citations:matches}
+ if(matches.some(adverse))return {id:q.id,answer:'',state:'conflicting',reason:'Matching evidence includes a failure or unknown; reconcile the contradiction.',citations:matches}
  const match=matches[0];return match?{id:q.id,answer:match.quote,state:'cited',reason:'Exact source excerpt; reviewer must assess relevance.',citations:[match]}:{id:q.id,answer:'',state:'flagged',reason:'No authorized matching source passage.',citations:[]}
-})}
+ })
+}
 export async function draftOf(env:Bindings,q:string,id:string){const r=await env.DB.prepare('SELECT * FROM questionnaire_drafts WHERE id=? AND questionnaire_id=?').bind(id,q).first<Draft>();if(!r)throw new Refusal('Draft not found.',404);return r}
 const fingerprint=(s:string)=>sha(new TextEncoder().encode(s))
 export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:Actor,now:Date,replacement?:Replacement,submission?:{id:string;draft:Draft}){
@@ -64,7 +88,7 @@ export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:A
  if(!saved.meta.changes)throw new Refusal('Review the response on the latest draft.',409)
  return draftOf(env,q,id)
 }
-export async function generateDraft(env:Bindings,q:string,actor:Actor,now:Date,replacement?:Replacement){return appendDraft(env,q,extractiveAnswers(JSON.parse((await questionnaire(env,q)).questions_json),await sources(env,now)),actor,now,replacement)}
+export async function generateDraft(env:Bindings,q:string,actor:Actor,now:Date,replacement?:Replacement){return appendDraft(env,q,extractiveAnswers(JSON.parse((await questionnaire(env,q)).questions_json),await draftSources(env,now)),actor,now,replacement)}
 export async function editDraft(env:Bindings,q:string,id:string,input:Input,actor:Actor,now:Date){
  const row=await draftOf(env,q,id);if(input.snapshot_hash!==row.snapshot_hash)throw new Refusal('Review the exact draft.',409)
  const s=JSON.parse(row.snapshot_json),answer=s.answers.find((a:Answer)=>a.id===input.question_id),question=s.questions.find((q:Question)=>q.id===input.question_id)
@@ -102,7 +126,14 @@ export async function approvedExport(env:Bindings,q:string,id:string,recipient:s
  if(!approval||approval.snapshot_hash!==row.snapshot_hash||approval.recipient!==recipient||approval.expires_on<now.toISOString().slice(0,10))throw new Refusal('An unexpired exact approval for this recipient is required.',409)
  if((await env.DB.prepare('SELECT max(revision) AS n FROM questionnaire_drafts WHERE questionnaire_id=?').bind(q).first<{n:number}>())?.n!==row.revision)throw new Refusal('A newer draft needs its own decision.',409)
  await assertSources(env,snapshot.answers.flatMap((a:Answer)=>a.citations),now);await assertPortalDocuments(env,snapshot.answers)
- const original=await questionnaire(env,q);if(original.format==='portal')throw new Refusal('Portal questionnaires fill through the scoped browser extension; there is no buyer file template to export.',409);const out=new Map<string,string>(snapshot.answers.map((a:Answer)=>[a.id,a.state==='cited'?a.answer+(a.mapping?'':'\n'+a.citations.map(c=>`Source ${c.kind}:${c.source_id} revision ${c.revision}, period ${c.period_from} to ${c.period_to||'not specified'}`).join('\n')):`FLAGGED (${a.state}): ${a.reason}`]))
+ const original=await questionnaire(env,q);if(original.format==='portal')throw new Refusal('Portal questionnaires fill through the scoped browser extension; there is no buyer file template to export.',409)
+ const binaryIds=new Set((snapshot.questions as Question[]).filter(q=>choiceValues(q.format).length).map(q=>q.id))
+ const out=new Map<string,string>((snapshot.answers as Answer[]).map(a=>{
+  if(a.state!=='cited')return [a.id,binaryIds.has(a.id)?'':`FLAGGED (${a.state}): ${a.reason}`]
+  if(a.mapping)return [a.id,a.answer]
+  const citations=a.citations.map(c=>`Source ${c.kind}:${c.source_id} revision ${c.revision}, period ${c.period_from} to ${c.period_to||'not specified'}`)
+  return [a.id,[a.answer,...citations].join('\n')]
+ }))
  const bytes=exportAnswers(original.filename,await templateBytes(env,original),JSON.parse(original.mapping_json),out)
  await auditStatement(env,actor,'questionnaire.exported','questionnaire:'+q,now,'succeeded','approved recipient '+recipient,{revision:row.snapshot_hash}).run();return {bytes,filename:original.filename,media_type:original.media_type,citations:{questionnaire_id:q,template_sha256:original.sha256,draft_id:id,snapshot_hash:row.snapshot_hash,recipient,approved_at:approval.approved_at,answers:snapshot.answers}}
 }

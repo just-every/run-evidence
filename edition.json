@@ -2966,6 +2966,7 @@
           "src/evidence/answer/archive.ts",
           "src/evidence/answer/assignment-view.ts",
           "src/evidence/answer/assignments.ts",
+          "src/evidence/answer/binary.ts",
           "src/evidence/answer/format.ts",
           "src/evidence/answer/http.ts",
           "src/evidence/answer/portal-documents.ts",

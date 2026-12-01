@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "eb25a62d0d86358f85383492aebf90ffc92c72ebe2ddb33cb86001dead685cde",
+  "manifest": "e9c3a212d5a253e11356148ec3dc684950415d4403579a838bf291718531b76e",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2974,6 +2974,7 @@
           "src/evidence/answer/archive.ts",
           "src/evidence/answer/assignment-view.ts",
           "src/evidence/answer/assignments.ts",
+          "src/evidence/answer/binary.ts",
           "src/evidence/answer/format.ts",
           "src/evidence/answer/http.ts",
           "src/evidence/answer/portal-documents.ts",
@@ -3632,7 +3633,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "9d7033703a6afd71126ee8d794748fcdffb3d75d8b1304962eb71d9f686fcbf4",
+      "sha256": "276e329440784a057f6912b9a6df8a9b173315a9de14000483f1f884ca049645",
       "executable": false
     },
     "DEMO.md": {
@@ -3740,7 +3741,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "eb25a62d0d86358f85383492aebf90ffc92c72ebe2ddb33cb86001dead685cde",
+      "sha256": "e9c3a212d5a253e11356148ec3dc684950415d4403579a838bf291718531b76e",
       "executable": false
     },
     "LICENSE": {
@@ -4923,12 +4924,16 @@
       "sha256": "eb663a94817a8b9664f51be9b574bd116276173fadb93c080c962e06a58c4260",
       "executable": false
     },
+    "src/evidence/answer/binary.ts": {
+      "sha256": "febcbf87dae4ac789381e7dc794a154df2c22faa725ddb75a8d4856f774534b6",
+      "executable": false
+    },
     "src/evidence/answer/format.ts": {
-      "sha256": "4443222eef80c282f34c7e022e9848394553d60e22a778848bad7b7a386f4f39",
+      "sha256": "2c531b9d79e83c79cfa5f5d5dab7e7d065854bb75afc39ce2ed7520e3992286e",
       "executable": false
     },
     "src/evidence/answer/http.ts": {
-      "sha256": "bcd220c4616da4e6b5300b2f4e33f79260660cafd1ced670b6e8a306cabd55ae",
+      "sha256": "f6d6dda618ba78eae602a3ca65094bba0a19e7b633694149eb4e99186208fe56",
       "executable": false
     },
     "src/evidence/answer/portal-documents.ts": {
@@ -4940,11 +4945,11 @@
       "executable": false
     },
     "src/evidence/answer/sources.ts": {
-      "sha256": "8799a673c75494d822efb9ddf41920cdd61b5aedebbc9ed6ac70c66fe0724947",
+      "sha256": "e84f161c2217efa4eed1e128500b44a14e99c87aa73d4398e5c8ca2ef74b0557",
       "executable": false
     },
     "src/evidence/answer/storage.ts": {
-      "sha256": "7ad8e5dc146c9184bb40339d2b1047b4cb88240f4cafe529766cb09383da6f43",
+      "sha256": "781bd680e32d13f426122d6628c4c508daa812cf6f04bd094ff0f064b5631928",
       "executable": false
     },
     "src/evidence/api/collections.ts": {
@@ -5184,7 +5189,7 @@
       "executable": false
     },
     "src/evidence/collector/view.ts": {
-      "sha256": "2475758e79060eb9fac9df6f8b862012b7c84ae8ed8dbab26b9583b09cbda95e",
+      "sha256": "0143b45353a649bd26f29e6c2c8d7a8284fef77d61b0efff5aa58eba2fa2e908",
       "executable": false
     },
     "src/evidence/connect/azuredevops-catalogue.ts": {
@@ -8288,7 +8293,7 @@
       "executable": false
     },
     "tests/helpers/answer-journey.mjs": {
-      "sha256": "52a2aa03072d4933aade4a939dad2e5a0b3eb607cfcd929a0bc0207563c4c0a7",
+      "sha256": "410cb2de1bddd462e75f79e57110f7ce431fab769ef26c70985f46e07369a477",
       "executable": false
     },
     "tests/helpers/archive-display-browser.mjs": {

@@ -6,8 +6,10 @@ import { sha } from '../archive/format'
 import { documentBytes,documents } from '../vendor/storage'
 import { receipt,storedBytes } from '../storage'
 import type { Extraction } from '../vendor/review-model'
+import { policyChoice, type PolicyChoice } from './binary'
 export interface Source {id:string;kind:string;source_id:string;quote:string;revision:string;period_from:string;period_to:string;state:string;href:string;fingerprint:string}
-export async function resolveSource(env:Bindings,kind:string,id:string,quote:string,now:Date,chain=new Set<string>()):Promise<Omit<Source,'id'>> {
+export interface DraftSource {citation:Source;choice?:PolicyChoice}
+async function resolvePassage(env:Bindings,kind:string,id:string,quote:string,now:Date,chain=new Set<string>(),draft=false) {
  const key=kind+':'+id
  if(chain.has(key)||chain.size>=16)throw new Refusal('The approved-answer citation chain is cyclic or exceeds 16 levels.',409)
  chain=new Set([...chain,key])
@@ -76,13 +78,21 @@ export async function resolveSource(env:Bindings,kind:string,id:string,quote:str
   body=answer.answer;revision=d.snapshot_hash;from=answer.citations.map((c:Source)=>c.period_from).filter(Boolean).sort()[0]??'';to=answer.citations.map((c:Source)=>c.period_to).filter(Boolean).sort().at(-1)??'';state='approved';href=`/app/questionnaires/${d.questionnaire_id}/drafts/${draft}`
  }else throw new Refusal('Choose a supported exact promise source.')
  if(!body.includes(quote))throw new Refusal('The passage is not present in this authorized source revision.')
- const value={kind,source_id:id,quote,revision,period_from:from,period_to:to,state,href};return {...value,fingerprint:await sha(new TextEncoder().encode(JSON.stringify(value)))}
+ const value={kind,source_id:id,quote,revision,period_from:from,period_to:to,state,href}
+ const choice=draft&&kind==='policy'&&from<=now.toISOString().slice(0,10)?policyChoice(body,quote):undefined
+ return {source:{...value,fingerprint:await sha(new TextEncoder().encode(JSON.stringify(value)))},choice}
+}
+export async function resolveSource(env:Bindings,kind:string,id:string,quote:string,now:Date,chain?:Set<string>):Promise<Omit<Source,'id'>> {
+ return (await resolvePassage(env,kind,id,quote,now,chain)).source
 }
 export async function addSource(env:Bindings,input:Input,actor:Actor,now:Date){const kind=oneOf(input,'kind',['policy','observation','audit-report','approved-answer','control','exhibit','audit-period','obligation'] as const),sid=text(input,'source_id',512),quote=text(input,'quote',10000);await resolveSource(env,kind,sid,quote,now);const id=crypto.randomUUID();await env.DB.batch([env.DB.prepare('INSERT INTO questionnaire_sources VALUES(?,?,?,?,?,?)').bind(id,kind,sid,quote,actor.name,now.toISOString()),auditStatement(env,actor,'questionnaire.source-selected','questionnaire-source:'+id,now)]);return {id}}
-export async function sources(env:Bindings,now:Date):Promise<Source[]> {
- const rows=(await env.DB.prepare('SELECT * FROM questionnaire_sources ORDER BY registered_at,rowid').all<any>()).results,out:Source[]=[]
- for(const r of rows){try{out.push({id:r.id,...await resolveSource(env,r.kind,r.source_id,r.quote,now)})}catch(error){if(!(error instanceof Refusal))throw error}}
+export async function draftSources(env:Bindings,now:Date):Promise<DraftSource[]> {
+ const rows=(await env.DB.prepare('SELECT * FROM questionnaire_sources ORDER BY registered_at,rowid').all<any>()).results,out:DraftSource[]=[]
+ for(const r of rows){try{const {source,choice}=await resolvePassage(env,r.kind,r.source_id,r.quote,now,undefined,true);out.push({citation:{id:r.id,...source},choice})}catch(error){if(!(error instanceof Refusal))throw error}}
  return out
+}
+export async function sources(env:Bindings,now:Date):Promise<Source[]> {
+ return (await draftSources(env,now)).map(({citation})=>citation)
 }
 export async function assertSources(env:Bindings,citations:Source[],now:Date,chain?:Set<string>) {for(const c of citations){let live;try{live=await resolveSource(env,c.kind,c.source_id,c.quote,now,chain)}catch{throw new Refusal('A cited source is no longer approved or available. Draft again and obtain a new decision.',409)}if(live.fingerprint!==c.fingerprint)throw new Refusal('A cited revision or period changed. Draft again and obtain a new decision.',409)}}
 
