@@ -1,4 +1,6 @@
 import { Refusal } from '../upload'
+import { macResourceType } from '../collector/profile'
+import { sourceAuthorities, sourceAuthorityGap, sourceReadStale } from '../connect/source-authority'
 import { done, json, ownerRoutes, readInput, text, uuid, type Route } from '../door'
 import { catalogue } from './catalogue'
 import { parseCriteria } from './criteria'
@@ -21,14 +23,31 @@ export async function testDetail(env: Bindings, testId: string, now: Date): Prom
  const [revisions, runs, latest, exceptions] = await env.DB.batch([
   env.DB.prepare('SELECT revision,criteria_json,excluded_json,cadence,actor,reason,at FROM test_revisions WHERE test_id=? ORDER BY revision').bind(testId),
   env.DB.prepare('SELECT r.id,r.trigger,r.started_at,r.revision,l.library_revision,r.population,r.passed,r.failed,r.unknown,r.not_applicable FROM test_runs r JOIN run_library_revisions l ON l.run_id=r.id WHERE r.test_id=? ORDER BY r.started_at DESC,r.rowid DESC LIMIT 200').bind(testId),
-  env.DB.prepare(`SELECT o.id,o.resource_id,r.display_name,o.source_kind,r.source_label,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at,o.revision,(SELECT l.library_revision FROM run_library_revisions l WHERE l.run_id=o.run_id) AS library_revision,o.exception_id AS exception,(SELECT id FROM obligations b WHERE b.test_id=o.test_id AND b.resource_id=o.resource_id) AS obligation FROM observations o JOIN resources r ON r.id=o.resource_id WHERE o.test_id=? AND r.removed_at IS NULL AND o.rowid=(SELECT o2.rowid FROM observations o2 WHERE o2.test_id=o.test_id AND o2.resource_id=o.resource_id ORDER BY o2.observed_at DESC,o2.rowid DESC LIMIT 1) ORDER BY r.display_name`).bind(testId),
+  env.DB.prepare(`SELECT o.id,o.resource_id,r.display_name,o.source_kind,r.source_label,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at,o.revision,r.source_ref,r.observed_at AS source_read_at,r.updated_at AS resource_updated_at,(SELECT l.library_revision FROM run_library_revisions l WHERE l.run_id=o.run_id) AS library_revision,o.exception_id AS exception,(SELECT id FROM obligations b WHERE b.test_id=o.test_id AND b.resource_id=o.resource_id) AS obligation FROM observations o JOIN resources r ON r.id=o.resource_id WHERE o.test_id=? AND r.removed_at IS NULL AND o.rowid=(SELECT o2.rowid FROM observations o2 WHERE o2.test_id=o.test_id AND o2.resource_id=o.resource_id ORDER BY o2.observed_at DESC,o2.rowid DESC LIMIT 1) ORDER BY r.display_name`).bind(testId),
   env.DB.prepare('SELECT id,resource_id,reason,approved_name,approved_at,expires_at,revoked_at FROM test_exceptions WHERE test_id=? ORDER BY approved_at').bind(testId),
  ])
  const runRows = runs.results as TestDetail['runs']
  // Per-item SLA status and linked tracker tickets (REMEDY-002, WORK-002).
  const own = (await obligations(env, now)).filter(o => o.test_id === testId)
  const tickets = own.length ? (await env.DB.prepare(`SELECT k.obligation_id,k.remote_key,k.remote_url,k.remote_status,k.remote_assignee,k.sync_state,k.last_synced_at,d.label FROM tickets k JOIN tracker_destinations d ON d.id=k.destination_id WHERE k.obligation_id IN (SELECT value FROM json_each(?))`).bind(JSON.stringify(own.map(o => o.id))).all<TestDetail['latest'][number]['tickets'][number] & { obligation_id: string }>()).results : []
- const latestRows = (latest.results as Omit<TestDetail['latest'][number], 'sla' | 'due' | 'tickets'>[]).map(o => { const ob = own.find(x => x.id === o.obligation); return { ...o, sla: ob ? (ob.state === 'risk accepted' ? 'risk accepted' : ob.sla.status) : null, due: ob?.sla.due ?? null, tickets: tickets.filter(t => t.obligation_id === o.obligation).map(t => ({ ...t, stale: !t.last_synced_at || now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000 })) } })
+ const authorities = t.resource_type === macResourceType ? await sourceAuthorities(env) : []
+ type Latest = Omit<TestDetail['latest'][number], 'sla' | 'due' | 'tickets'> & { source_ref: string; source_read_at: string | null; resource_updated_at: string }
+ const latestRows = (latest.results as Latest[]).map(({ source_ref, source_read_at, resource_updated_at, ...o }) => {
+  const ob = own.find(x => x.id === o.obligation)
+  let macGap = null
+  if (t.resource_type === macResourceType && o.source_kind === 'source-observed' && ['pass', 'fail'].includes(o.result)) {
+   macGap = sourceAuthorityGap(source_ref, authorities)
+   if (!macGap && sourceReadStale(source_ref, source_read_at, authorities, now)) macGap = 'The current FileVault check is unavailable or stale.'
+   if (!macGap && resource_updated_at > o.observed_at) macGap = 'FileVault changed after the last test run.'
+  }
+  return {
+   ...o,
+   ...(macGap ? { result: 'unknown' as const, actual_json: '{}', reason: macGap } : {}),
+   sla: ob ? (ob.state === 'risk accepted' ? 'risk accepted' : ob.sla.status) : null,
+   due: ob?.sla.due ?? null,
+   tickets: tickets.filter(t => t.obligation_id === o.obligation).map(t => ({ ...t, stale: !t.last_synced_at || now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000 })),
+  }
+ })
  return { test: t, criteria: parseCriteria(t.criteria_json), entry: catalogueFor(t), revisions: revisions.results as TestDetail['revisions'], controls: await testControls(env, testId), runs: runRows, latest: latestRows, exceptions: exceptions.results as TestDetail['exceptions'], stale: staleIntervals([...runRows].reverse(), t.cadence, t.created_at, now) }
 }
 export function testHandler(clock: () => Date) {

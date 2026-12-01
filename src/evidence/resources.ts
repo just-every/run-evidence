@@ -77,6 +77,7 @@ export async function upsertResources(env: Bindings, type: string, schema: Resou
   statements.push(env.DB.prepare('UPDATE resources SET removed_at=?,updated_at=? WHERE id=? AND removed_at IS NULL').bind(at, at, prior.id), env.DB.prepare('INSERT INTO resource_versions(id,resource_id,change,attributes_json,source_ref,at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), prior.id, 'removed', prior.attributes_json, source.ref, at))
   results.push({ uniqueId: prior.unique_id, outcome: 'removed', id: prior.id }); changed.push(prior.id)
  }
+ if (companionStatements.length && results.some(item => item.outcome === 'rejected')) throw new Refusal('Collector resource admission refused.', 409)
  if (statements.length || companionStatements.length) await env.DB.batch([...statements, ...companionStatements])
  return { results, changed }
 }

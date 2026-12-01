@@ -1,4 +1,6 @@
 import type { Bindings } from '../../auth.server'
+import { macProvider } from '../collector/profile'
+import { recordedFileVault } from '../collector/status'
 import { validDate } from '../model'
 import { Refusal } from '../upload'
 import { requireConnection, type runs } from './storage'
@@ -6,6 +8,7 @@ import { page, escape } from '../view'
 import { slab } from '../ui'
 import { facts, table } from '../program/view'
 type Run = Awaited<ReturnType<typeof runs>>[number]
+export const collectionPeriodForm = (id: string) => `<form method="get" action="/app/connections/${id}/report"><div class="dates"><label>Report from<input type="date" name="from" required></label><label>Report to<input type="date" name="to" required></label></div><button class="button-secondary">View collection period</button></form>`
 export async function collectionReport(env: Bindings, id: string, from: string, to: string, now: Date) {
  if (!validDate(from) || !validDate(to) || from > to) throw new Refusal('Choose a real UTC collection period.')
  const connection = await requireConnection(env, id), start = from + 'T00:00:00.000Z', end = to + 'T23:59:59.999Z'
@@ -30,7 +33,11 @@ export async function collectionReport(env: Bindings, id: string, from: string, 
  return { connection: { id: connection.id, label: connection.label, provider: connection.provider, account: connection.account }, from, to, attempts: selected, missing, note: 'Attempts, successful reads, failures and recovery are separate facts. Source event times are unknown unless explicitly retained; receipt time is the collector clock, never proof of a source change time. Historical rows without context remain unknown.' }
 }
 export function collectionReportPage(report: Awaited<ReturnType<typeof collectionReport>>, owner: string) {
- return page('Collection period report', `<p><a href="/app/connections/${report.connection.id}">${escape(report.connection.label)}</a> · ${escape(report.from)} to ${escape(report.to)} (UTC)</p><p>${escape(report.note)}</p>${slab(`<section><h2>Missing coverage</h2>${table(['From', 'To', 'Reason'], report.missing.map(g => [escape(g.from), escape(g.to), escape(g.reason)]))}</section>`)}${slab(`<section><h2>Collection attempts and retained revisions</h2>${report.attempts.map(r => collectionDetails(r.coverage_json, `${r.started_at} · ${r.outcome ?? 'running / unknown'} · ${r.connector_revision}`) + (r.error_code ? `<p>${escape(r.error_code)}</p>` : '')).join('') || '<p>No collection attempts in this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
+ const attempts = report.attempts.map(r => {
+  const fileVault = report.connection.provider === macProvider ? ` · FileVault ${recordedFileVault(r)}` : ''
+  return collectionDetails(r.coverage_json, `${r.started_at} · ${r.outcome ?? 'running / unknown'} · ${r.connector_revision}${fileVault}`) + (r.error_code ? `<p>${escape(r.error_code)}</p>` : '')
+ })
+ return page('Collection period report', `<p><a href="/app/connections/${report.connection.id}">${escape(report.connection.label)}</a> · ${escape(report.from)} to ${escape(report.to)} (UTC)</p><p>${escape(report.note)}</p>${slab(`<section><h2>Missing coverage</h2>${table(['From', 'To', 'Reason'], report.missing.map(g => [escape(g.from), escape(g.to), escape(g.reason)]))}</section>`)}${slab(`<section><h2>Collection attempts and retained revisions</h2>${attempts.join('') || '<p>No collection attempts in this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
 }
 
 // Human report uses compact stored facts; the API preserves the complete

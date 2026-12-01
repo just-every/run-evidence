@@ -1,6 +1,7 @@
 import { page, escape } from '../view'
 import { slab, stateChip } from '../ui'
 import { facts, table } from '../program/view'
+import { collectionPeriodForm } from '../connect/report'
 import { when } from '../format'
 import type { Connection, runs } from '../connect/storage'
 import { collectorProfile, defaultFileVaultStaleDays, fileVaultStaleDays, macProvider } from './profile'
@@ -31,7 +32,7 @@ export function collectorSetup(owner: string, provider: string) {
  </section>`), 200, { owner, active: 'connections' })
 }
 
-export function privateCollectorPage(c: Connection, history: Awaited<ReturnType<typeof runs>>, owner: string, now: Date, token?: string) {
+export function privateCollectorPage(c: Connection, history: Awaited<ReturnType<typeof runs>>, owner: string, now: Date, origin: string, token?: string) {
  const profile = collectorProfile(c.provider)!
  const mac = c.provider === macProvider
  const shown = token ? `<div class="issued-token" role="status"><strong>Copy this collector token now.</strong><p>Shown once. Evidence keeps its SHA-256 fingerprint. Set it as EVIDENCE_COLLECTOR_TOKEN on the collector computer. Keep it out of command lines and archives.</p><code data-secret>${escape(token)}</code></div>` : ''
@@ -60,7 +61,7 @@ export function privateCollectorPage(c: Connection, history: Awaited<ReturnType<
  })
  const details = slab(`<section aria-labelledby="private-facts">
   <h2 id="private-facts">${title(mac)}</h2><p><a href="/app/connections/${c.id}">Open registered connection</a></p>${shown}
-  ${facts([[mac ? 'Mac label' : 'Repository label', escape(c.account)], ...current, ['Status', stateChip(c.status)], ['Last successful source read', when(c.last_success_at) || 'never'], ['Last attempt received', when(c.last_attempt_at) || 'never'], ['Problem', escape(c.last_error || '—')], ['Reviewed profile', escape(profile.revision)], ['Authorized by', escape(c.created_name)], ['Data sent', escape(profile.dataFields)], ['Unsupported', escape(profile.unsupported)]])}
+  ${facts([[mac ? 'Mac label' : 'Repository label', escape(c.account)], ...current, ['Status', stateChip(c.status)], ['Last successful source read', when(c.last_success_at) || 'never'], [mac ? 'Last attempt with this token' : 'Last attempt received', when(c.last_attempt_at) || 'never'], ['Problem', escape(c.last_error || '—')], ['Reviewed profile', escape(profile.revision)], ['Authorized by', escape(c.created_name)], ['Data sent', escape(profile.dataFields)], ['Unsupported', escape(profile.unsupported)]])}
   <p>The token is valid only on this installation and connection. Rotate lost tokens here. Restored connections require a new token and explicit collection reauthorization.</p>
   <form method="post" action="/app/collectors/${c.id}/rotate"><button class="button-secondary">${c.status === 'active' ? 'Rotate collector token' : 'Reconnect collector'}</button></form>
   ${c.status !== 'revoked' ? `<form method="post" action="/app/connections/${c.id}/revoke"><button class="button-secondary">Revoke collector</button></form>` : ''}
@@ -68,9 +69,9 @@ export function privateCollectorPage(c: Connection, history: Awaited<ReturnType<
  const install = slab(`<section aria-labelledby="install-collector">
   <h2 id="install-collector">Install and run</h2>
   <p>Clone the Evidence source, review <code>scripts/private-collector.mjs</code> and <code>scripts/${probePath(mac)}</code>, and set EVIDENCE_COLLECTOR_TOKEN through your service’s private environment. ${setup}</p>
-  <pre>node scripts/private-collector.mjs --origin ${escape(c.api_base)} --connection ${c.id} --label ${escape(shellQuote(c.account))} ${mac ? '--filevault' : '--repository /absolute/path/to/repository'}</pre>
+  <pre>node scripts/private-collector.mjs --origin ${escape(origin)} --connection ${c.id} --label ${escape(shellQuote(c.account))} ${mac ? '--filevault' : '--repository /absolute/path/to/repository'}</pre>
   <p>Run hourly with your local scheduler. For cron, use <code>0 * * * *</code> followed by the command with absolute paths. ${cadence}</p>
   <p><a href="${sourceRoot}private-collector.mjs">Collector source and --help</a> · <a href="/app/tests">Define a test over ${profile.resourceType}</a>${mac ? ' using <code>filevault_enabled</code> equals <code>true</code>.' : ''}</p>
  </section>`)
- return page(c.label, details + install + slab(`<section aria-labelledby="runs-title"><h2 id="runs-title">Collection runs</h2>${table(headings, rows, 'Private collector runs')}</section>`), 200, { owner, active: 'connections' })
+ return page(c.label, details + install + slab(`<section aria-labelledby="runs-title"><h2 id="runs-title">Collection runs</h2>${table(headings, rows, 'Private collector runs')}${collectionPeriodForm(c.id)}</section>`), 200, { owner, active: 'connections' })
 }

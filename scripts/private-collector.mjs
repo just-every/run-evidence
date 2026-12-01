@@ -49,7 +49,7 @@ function parseOptions(args) {
       continue
     }
     const value = args[++i]
-    if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || value.startsWith('--')) throw new Error('arguments')
+    if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || (key !== '--label' && value.startsWith('--'))) throw new Error('arguments')
     options[key] = value
   }
   if (Object.keys(options).length !== 4 || Boolean(options['--filevault']) === Boolean(options['--repository'])) throw new Error('arguments')

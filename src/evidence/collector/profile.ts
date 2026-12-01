@@ -56,7 +56,8 @@ export function fileVaultStaleDays(config: string) {
  return Number.isInteger(stale_days) && stale_days >= 1 && stale_days <= 365 ? Number(stale_days) : defaultFileVaultStaleDays
 }
 export function fileVaultStale(observedAt: string, now: Date, config: string) {
- return now.getTime() - Date.parse(observedAt) >= fileVaultStaleDays(config) * 86400000
+ const observed = Date.parse(observedAt)
+ return !Number.isFinite(observed) || now.getTime() - observed >= fileVaultStaleDays(config) * 86400000
 }
 
 export function validateReport(profile: Profile, body: unknown, label: string, now: Date) {

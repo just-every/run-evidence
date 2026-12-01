@@ -43,7 +43,7 @@ export function connectHandler(clock: () => Date) {
   } },
   { method: 'GET', pattern: both(`/connections/${id}`), run: async (c, m) => {
    const row = await requireConnection(c.env, m[1]), history = await runs(c.env, row.id)
-   if (!c.isApi && collectorProfile(row.provider)) return privateCollectorPage(row, history, c.actor.name, c.now)
+   if (!c.isApi && collectorProfile(row.provider)) return privateCollectorPage(row, history, c.actor.name, c.now, c.url.origin)
    const repos = await repositories(c.env, row.id), events = await eventHistory(c.env, row.id)
    if (!c.isApi) return connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), events)
    const filevault = row.provider === macProvider ? fileVaultStatus(row, history.find(run => run.finished_at), c.now) : undefined

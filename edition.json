@@ -3435,6 +3435,7 @@
           "tests/helpers/entity-erasure-journey.mjs",
           "tests/helpers/erasure-journey.mjs",
           "tests/helpers/extended-programs-journey.mjs",
+          "tests/helpers/filevault-journey.mjs",
           "tests/helpers/framework-browser.mjs",
           "tests/helpers/framework-fixture.mjs",
           "tests/helpers/framework-journey.mjs",
