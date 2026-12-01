@@ -18,35 +18,40 @@ const at = async time => { github.clock=time; await app.clock(time) }
 const allSteps = async () => (await app.db.prepare('SELECT * FROM operation_steps ORDER BY rowid').all()).results
 let connection
 try {
- await scenario('required-setting errors name only the setting and refuse HTTP and Cron before effects', async () => {
-  for (const setting of ['DB','EXHIBITS']) {
-   await app.omitBindings([setting])
-   const r=await app.fetch('/api/operations');assert.equal(r.status,503)
-   assert.deepEqual((await r.json()).settings,[setting])
-   assert.equal((await app.tick()).outcome,'exception')
-   await app.omitBindings([])
-   assert.equal((await app.db.prepare('SELECT COUNT(*) AS n FROM operation_steps').first()).n,0)
+ await scenario('Validate settings and mail input before handling HTTP or scheduled work',async()=>{
+  // required-setting errors name only the setting and refuse HTTP and Cron before effects
+  {
+   for (const setting of ['DB','EXHIBITS']) {
+    await app.omitBindings([setting])
+    const r=await app.fetch('/api/operations');assert.equal(r.status,503)
+    assert.deepEqual((await r.json()).settings,[setting])
+    assert.equal((await app.tick()).outcome,'exception')
+    await app.omitBindings([])
+    assert.equal((await app.db.prepare('SELECT COUNT(*) AS n FROM operation_steps').first()).n,0)
+   }
+   for (const [setting,value] of [['AUTH_ORIGIN',''],['AUTH_ORIGIN','https://secret-value.example.test/path'],['OWNER_EMAIL',''],['OWNER_EMAIL','private-invalid-value'],['SESSION_SECRET',''],['SESSION_SECRET','short-secret-value'],['SETUP_TOKEN','short-setup-value'],['MAIL_PROVIDER','invalid'],['MAIL_FROM','invalid'],['MAIL_API_KEY',''],['MAIL_API_KEY','invalid key']]) {
+    const broken=await runtime({settings:{[setting]:value}})
+    try {
+     for(const path of ['/app','/api/operations','/auth/bootstrap','/v1/resources','/collectors/example','/hooks/asana']) {
+      const r=await broken.fetch(path,{method:'POST',headers:{origin:broken.origin,'content-type':'application/json'},body:'{}'})
+      assert.equal(r.status,503,path)
+      assert.deepEqual(await r.json(),{error:'Required configuration is missing or invalid.',settings:[setting]})
+      assert.equal(r.headers.get('cache-control'),'no-store')
+     }
+     assert.equal((await broken.tick()).outcome,'exception',setting)
+     for (const table of ['oa_operators','product_audit','operation_steps','collection_runs','followups']) assert.equal((await broken.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()).n,0,table)
+     assert.equal(broken.messages.length,0)
+    } finally {await broken.close()}
+   }
   }
-  for (const [setting,value] of [['AUTH_ORIGIN',''],['AUTH_ORIGIN','https://secret-value.example.test/path'],['OWNER_EMAIL',''],['OWNER_EMAIL','private-invalid-value'],['SESSION_SECRET',''],['SESSION_SECRET','short-secret-value'],['SETUP_TOKEN','short-setup-value'],['MAIL_PROVIDER','invalid'],['MAIL_FROM','invalid'],['MAIL_API_KEY',''],['MAIL_API_KEY','invalid key']]) {
-   const broken=await runtime({settings:{[setting]:value}})
-   try {
-    for(const path of ['/app','/api/operations','/auth/bootstrap','/v1/resources','/collectors/example','/hooks/asana']) {
-     const r=await broken.fetch(path,{method:'POST',headers:{origin:broken.origin,'content-type':'application/json'},body:'{}'})
-     assert.equal(r.status,503,path)
-     assert.deepEqual(await r.json(),{error:'Required configuration is missing or invalid.',settings:[setting]})
-     assert.equal(r.headers.get('cache-control'),'no-store')
-    }
-    assert.equal((await broken.tick()).outcome,'exception',setting)
-    for (const table of ['oa_operators','product_audit','operation_steps','collection_runs','followups']) assert.equal((await broken.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first()).n,0,table)
-    assert.equal(broken.messages.length,0)
-   } finally {await broken.close()}
+
+  // mail validation names the selected provider setting and retains supported mailbox forms
+  {
+   const invalid=await runtime({settings:{MAIL_PROVIDER:'cloudflare',MAIL_ACCOUNT_ID:'invalid-account'}})
+   try {const r=await invalid.fetch('/api/operations');assert.equal(r.status,503);assert.deepEqual((await r.json()).settings,['MAIL_ACCOUNT_ID'])}finally{await invalid.close()}
+   const named=await runtime({settings:{MAIL_FROM:'Evidence <auth@localhost.test>'}})
+   try {assert.equal((await named.fetch('/api/operations')).status,401)}finally{await named.close()}
   }
- })
- await scenario('mail validation names the selected provider setting and retains supported mailbox forms',async()=>{
-  const invalid=await runtime({settings:{MAIL_PROVIDER:'cloudflare',MAIL_ACCOUNT_ID:'invalid-account'}})
-  try {const r=await invalid.fetch('/api/operations');assert.equal(r.status,503);assert.deepEqual((await r.json()).settings,['MAIL_ACCOUNT_ID'])}finally{await invalid.close()}
-  const named=await runtime({settings:{MAIL_FROM:'Evidence <auth@localhost.test>'}})
-  try {assert.equal((await named.fetch('/api/operations')).status,401)}finally{await named.close()}
  })
  await app.signin();github.clock='2026-10-11T12:00:00Z'
  await scenario('outcomes keep the existing owner, host, origin and token boundaries',async()=>{
@@ -71,23 +76,28 @@ try {
   await assert.rejects(app.db.prepare("UPDATE operation_steps SET outcome='failed' WHERE id=?").bind(before[0].id).run(),/terminal_operation_outcome/)
   await assert.rejects(app.db.prepare('DELETE FROM operation_steps WHERE id=?').bind(before[0].id).run(),/retained_operation_outcome/)
  })
- await scenario('a failed claim storage write refuses dispatch before collection or notification',async()=>{
-  const before=await allSteps(),requests=github.requests.length,mails=app.messages.length
-  await app.db.prepare("CREATE TRIGGER ops_claim_outage BEFORE INSERT ON operation_steps BEGIN SELECT RAISE(ABORT,'ops storage unavailable'); END").run()
-  assert.equal((await app.tick()).outcome,'exception')
-  assert.deepEqual(await allSteps(),before);assert.equal(github.requests.length,requests);assert.equal(app.messages.length,mails)
-  await app.db.prepare('DROP TRIGGER ops_claim_outage').run()
- })
- await scenario('a product storage failure stays failed, hides raw exception text and does not suppress later steps',async()=>{
-  await at('2026-10-11T13:00:00Z')
-  await app.db.prepare("CREATE TRIGGER ops_product_outage BEFORE UPDATE ON resources BEGIN SELECT RAISE(ABORT,'planted-secret-in-storage-error'); END").run()
-  await app.tick()
-  await app.db.prepare('DROP TRIGGER ops_product_outage').run()
-  const rows=(await allSteps()).filter(r=>r.scheduled_at==='2026-10-11T13:00:00.000Z')
-  assert.equal(rows.find(r=>r.step==='collections').outcome,'failed')
-  assert.equal(rows.find(r=>r.step==='collections').processed_count,null)
-  assert.equal(rows.find(r=>r.step==='readiness snapshots').outcome,'succeeded')
-  assert.ok(!JSON.stringify(await get('/api/operations')).includes('planted-secret-in-storage-error'))
+ await scenario('Fence dispatch on a failed claim and continue later steps after a product storage failure',async()=>{
+  // a failed claim storage write refuses dispatch before collection or notification
+  {
+   const before=await allSteps(),requests=github.requests.length,mails=app.messages.length
+   await app.db.prepare("CREATE TRIGGER ops_claim_outage BEFORE INSERT ON operation_steps BEGIN SELECT RAISE(ABORT,'ops storage unavailable'); END").run()
+   assert.equal((await app.tick()).outcome,'exception')
+   assert.deepEqual(await allSteps(),before);assert.equal(github.requests.length,requests);assert.equal(app.messages.length,mails)
+   await app.db.prepare('DROP TRIGGER ops_claim_outage').run()
+  }
+
+  // a product storage failure stays failed, hides raw exception text and does not suppress later steps
+  {
+   await at('2026-10-11T13:00:00Z')
+   await app.db.prepare("CREATE TRIGGER ops_product_outage BEFORE UPDATE ON resources BEGIN SELECT RAISE(ABORT,'planted-secret-in-storage-error'); END").run()
+   await app.tick()
+   await app.db.prepare('DROP TRIGGER ops_product_outage').run()
+   const rows=(await allSteps()).filter(r=>r.scheduled_at==='2026-10-11T13:00:00.000Z')
+   assert.equal(rows.find(r=>r.step==='collections').outcome,'failed')
+   assert.equal(rows.find(r=>r.step==='collections').processed_count,null)
+   assert.equal(rows.find(r=>r.step==='readiness snapshots').outcome,'succeeded')
+   assert.ok(!JSON.stringify(await get('/api/operations')).includes('planted-secret-in-storage-error'))
+  }
  })
  await scenario('a lost collection completion is retained running, prevents overlap, then reconciles Unknown without fabricating a successful attempt',async()=>{
   await at('2026-10-11T14:00:00Z')

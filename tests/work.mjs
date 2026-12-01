@@ -99,118 +99,128 @@ const services = broken => Array.from({ length: 4 }, (_, i) => ({ uniqueId: 'svc
 const dest = {}
 let push, ob2, ob3
 try {
- await scenario('WORK-001 / Each tracker is kept only after a real read of its project; credentials stay sealed and webhook secrets are shown once', async () => {
-  await app.signin()
-  push = await owner('/api/api-tokens', { name: 'Inventory', scopes: ['resource-push', 'test-write', 'read'], expires_at: '2027-04-01' })
-  assert.equal((await v1(push.token, 'PUT', '/v1/resource-types/internal_service', { schema: { fields: { mfa_enforced: 'boolean' } } })).status, 200)
-  assert.equal((await v1(push.token, 'PUT', '/v1/resources/internal_service', { resources: services(['svc-2', 'svc-3']) })).status, 200)
-  assert.equal((await v1(push.token, 'POST', '/v1/tests', { name: 'Services enforce MFA', resourceType: 'internal_service', criteria: [{ attribute: 'mfa_enforced', op: 'equals', value: true }], cadence: 'hourly', category: 'identity', severity: 'high', controls: ['AC-05'] })).status, 201)
-  ob2 = (await obligationOf('Service svc-2')).id; ob3 = (await obligationOf('Service svc-3')).id
-  await owner('/api/trackers', { provider: 'jira', api_base: 'https://jira.example.com', account: 'it@northstar.test', project: 'SEC', token: tracker.tokens.jira }, 400)
-  await owner('/api/trackers', { provider: 'jira', api_base: JIRA, account: 'it@northstar.test', project: 'SEC', token: 'wrong' }, 400)
-  await owner('/api/trackers', { provider: 'vector', api_base: VECTOR, project: 'not-a-team', token: tracker.tokens.vector }, 400)
-  assert.equal((await app.db.prepare('SELECT COUNT(*) AS n FROM tracker_destinations').first()).n, 0)
-  const vectorKey = 'ab'.repeat(32)
-  dest.vector = await owner('/api/trackers', { provider: 'vector', api_base: VECTOR, project: TEAM, token: tracker.tokens.vector, hook_secret: vectorKey, hook_audience: 'ws-1 dst-1' }); dest.vector.key = vectorKey
-  dest.jira = await owner('/api/trackers', { provider: 'jira', api_base: JIRA, account: 'it@northstar.test', project: 'SEC', token: tracker.tokens.jira })
-  dest.linear = await owner('/api/trackers', { provider: 'linear', project: 'team-lin', token: tracker.tokens.linear, hook_secret: 'linear-signing-secret' })
-  dest.github = await owner('/api/trackers', { provider: 'github', project: 'northstar/web', token: tracker.tokens.github })
-  dest.asana = await owner('/api/trackers', { provider: 'asana', project: '1200', token: tracker.tokens.asana })
-  assert.match(dest.jira.webhook.secret, /^[0-9a-f]{64}$/); assert.match(dest.github.webhook.secret, /^[0-9a-f]{64}$/); assert.equal(dest.linear.webhook.secret, null)
-  const listed = JSON.stringify(await get('/api/trackers')) + JSON.stringify(await get('/api/trackers/' + dest.jira.id)) + await (await app.fetch('/app/trackers/' + dest.jira.id)).text() + JSON.stringify((await app.db.prepare('SELECT * FROM product_audit').all()).results)
-  for (const secret of [...Object.values(tracker.tokens), dest.jira.webhook.secret, dest.github.webhook.secret, 'linear-signing-secret', vectorKey]) assert.ok(!listed.includes(secret), 'secret leaked')
-  const stored = await app.db.prepare("SELECT secret_ciphertext FROM tracker_destinations WHERE provider='jira'").first()
-  assert.ok(stored.secret_ciphertext && !stored.secret_ciphertext.includes(tracker.tokens.jira))
-  assert.match(await (await app.fetch('/app/trackers/' + dest.jira.id)).text(), /Due date.*Evidence owns it/s)
- })
- await scenario('WORK-001 / BOUNDARY-001 / LOG-001 / A failed control opens one audited, linked Vector ticket with source links; tracker assignee and status arrive by signed webhook, and a replay changes nothing', async () => {
-  const created = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.vector.id })
-  await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.vector.id }, 409)
-  const remote = find('vector', created.key)
-  assert.match(remote.description, new RegExp(`/app/remediation/${ob2}`)); assert.equal(remote.priority, 'high'); assert.match(remote.due, /^\d{4}-\d{2}-\d{2}$/)
-  remote.assignee = 'Dana Lee'; remote.status = 'In Progress (started)'
-  const body = JSON.stringify({ identifier: created.key, version: 2, title: remote.title, status: 'started', updatedAt: tracker.clock })
-  const ts = String(Math.floor(Date.parse(tracker.clock) / 1000)), headers = { 'webhook-id': 'evt-1', 'webhook-tenant': 'ws-1', 'webhook-destination': 'dst-1', 'webhook-event': 'issue.updated', 'webhook-timestamp': ts }
-  const signature = createHmac('sha256', Buffer.from(dest.vector.key, 'hex')).update(JSON.stringify(['integrations.webhook.v1', 'ws-1', 'dst-1', 'issue.updated', 'evt-1', ts, body])).digest('hex')
-  assert.equal((await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + '0'.repeat(64) })).status, 401)
-  assert.equal((await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + signature })).status, 202)
-  const events = async () => (await app.db.prepare('SELECT COUNT(*) AS n FROM ticket_events').first()).n, before = await events()
-  const replay = await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + signature })
-  assert.equal(replay.status, 200); assert.deepEqual(await replay.json(), { duplicate: true }); assert.equal(await events(), before)
-  assert.equal((await hook('00000000-0000-4000-8000-000000000000', body, headers)).status, 404)
-  const ticket = (await detail(ob2)).tickets[0]
-  assert.deepEqual([ticket.remote_key, ticket.remote_assignee, ticket.remote_status, ticket.sync_state, ticket.stale], [created.key, 'Dana Lee', 'In Progress (started)', 'linked', false])
-  assert.equal([...tracker.issues.values()].filter(i => i.provider === 'vector').length, 1)
-  assert.ok((await detail(ob2)).events.some(e => e.kind === 'tracker assignee' && /Dana Lee/.test(e.body)))
-  const writes = (await get('/api/audit?action=ticket.created')).entries.filter(e => e.subject === 'obligation:' + ob2)
-  assert.deepEqual(writes.map(e => [e.actor_name, e.outcome, e.detail]), [['Evidence owner', 'succeeded', 'vector ' + created.key]])
- })
- await scenario('WORK-001 / REMEDY-002: Closing Vector, Jira, GitHub Issues and Asana tickets automatically re-tests within 15 minutes; failure keeps the original item clock', async () => {
-  const jira = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.jira.id }), github = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.github.id }), asana = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.asana.id })
-  assert.deepEqual(find('jira', jira.key).labels, ['evidence', 'compliance']); assert.ok(find('github', github.url.split('/').pop()).labels.includes('priority: high'))
-  const original = (await detail(ob2)).obligation
-  const retests = async () => (await get('/api/tests/' + original.test_id)).runs.filter(r => r.trigger === 'retest')
-  for (const [provider, closeIt] of [['jira', async () => {
-   const i = find('jira', jira.key); i.closed = true; i.status = 'Done'
-   const body = JSON.stringify({ webhookEvent: 'jira:issue_updated', issue: { key: jira.key } })
-   assert.equal((await hook(dest.jira.id, body, { 'x-hub-signature': 'sha256=' + sign(dest.jira.webhook.secret, body), 'x-atlassian-webhook-identifier': 'jira-1' })).status, 202)
-  }], ['github', async () => {
-   const number = github.url.split('/').pop(); find('github', number).closed = true
-   const body = JSON.stringify({ action: 'closed', issue: { number: Number(number) }, repository: { full_name: 'northstar/web' } })
-   assert.equal((await hook(dest.github.id, body, { 'x-hub-signature-256': 'sha256=' + sign(dest.github.webhook.secret, 'tampered' + body), 'x-github-delivery': 'gh-1' })).status, 401)
-   assert.equal((await hook(dest.github.id, body, { 'x-hub-signature-256': 'sha256=' + sign(dest.github.webhook.secret, body), 'x-github-delivery': 'gh-1' })).status, 202)
-  }], ['vector', async () => {
-   find('vector', (await detail(ob2)).tickets.find(t => t.destination_id === dest.vector.id).remote_key).status = 'Done (completed)'
-   await at('2026-10-11T12:10:00Z')
-  }], ['asana', async () => { find('asana', asana.key).closed = true; await at('2026-10-11T12:25:00Z') }]]) {
-   const before = await retests(), closedAt = Date.parse(tracker.clock)
-   const untouched = (await detail(ob3)).observations
-   await closeIt()
-   assert.equal((await detail(ob2)).obligation.state, ['asana', 'vector'].includes(provider) ? 'open' : 'awaiting verification', provider)
-   await app.tick()
-   const runs = await retests(), started = runs.find(r => !before.some(old => old.id === r.id))
-   assert.equal(runs.length, before.length + 1, provider)
-   assert.ok(started && Date.parse(started.started_at) >= closedAt && Date.parse(started.started_at) - closedAt <= 15 * 60000, provider + ' re-test deadline')
-   const now = await detail(ob2)
-   assert.equal(now.obligation.state, 'open', provider); assert.equal(now.observations[0].run_trigger, 'retest')
-   assert.equal(now.observations[0].result, 'fail', provider)
-   assert.deepEqual([now.obligation.clock_started_at, now.obligation.sla.due, now.obligation.sla_policy_id, now.obligation.cycles], [original.clock_started_at, original.sla.due, original.sla_policy_id, original.cycles], provider)
-   assert.deepEqual((await detail(ob3)).observations, untouched, provider + ' re-tested an unrelated item')
-   assert.ok(now.events.some(e => e.kind === 'closed in tracker' && /re-test is queued/.test(e.body)), provider)
+ await scenario('WORK-001 / BOUNDARY-001 / LOG-001: authorize tracker reads, create an audited ticket and accept its signed updates once',async()=>{
+  // WORK-001 / Each tracker is kept only after a real read of its project; credentials stay sealed and webhook secrets are shown once
+  {
+   await app.signin()
+   push = await owner('/api/api-tokens', { name: 'Inventory', scopes: ['resource-push', 'test-write', 'read'], expires_at: '2027-04-01' })
+   assert.equal((await v1(push.token, 'PUT', '/v1/resource-types/internal_service', { schema: { fields: { mfa_enforced: 'boolean' } } })).status, 200)
+   assert.equal((await v1(push.token, 'PUT', '/v1/resources/internal_service', { resources: services(['svc-2', 'svc-3']) })).status, 200)
+   assert.equal((await v1(push.token, 'POST', '/v1/tests', { name: 'Services enforce MFA', resourceType: 'internal_service', criteria: [{ attribute: 'mfa_enforced', op: 'equals', value: true }], cadence: 'hourly', category: 'identity', severity: 'high', controls: ['AC-05'] })).status, 201)
+   ob2 = (await obligationOf('Service svc-2')).id; ob3 = (await obligationOf('Service svc-3')).id
+   await owner('/api/trackers', { provider: 'jira', api_base: 'https://jira.example.com', account: 'it@northstar.test', project: 'SEC', token: tracker.tokens.jira }, 400)
+   await owner('/api/trackers', { provider: 'jira', api_base: JIRA, account: 'it@northstar.test', project: 'SEC', token: 'wrong' }, 400)
+   await owner('/api/trackers', { provider: 'vector', api_base: VECTOR, project: 'not-a-team', token: tracker.tokens.vector }, 400)
+   assert.equal((await app.db.prepare('SELECT COUNT(*) AS n FROM tracker_destinations').first()).n, 0)
+   const vectorKey = 'ab'.repeat(32)
+   dest.vector = await owner('/api/trackers', { provider: 'vector', api_base: VECTOR, project: TEAM, token: tracker.tokens.vector, hook_secret: vectorKey, hook_audience: 'ws-1 dst-1' }); dest.vector.key = vectorKey
+   dest.jira = await owner('/api/trackers', { provider: 'jira', api_base: JIRA, account: 'it@northstar.test', project: 'SEC', token: tracker.tokens.jira })
+   dest.linear = await owner('/api/trackers', { provider: 'linear', project: 'team-lin', token: tracker.tokens.linear, hook_secret: 'linear-signing-secret' })
+   dest.github = await owner('/api/trackers', { provider: 'github', project: 'northstar/web', token: tracker.tokens.github })
+   dest.asana = await owner('/api/trackers', { provider: 'asana', project: '1200', token: tracker.tokens.asana })
+   assert.match(dest.jira.webhook.secret, /^[0-9a-f]{64}$/); assert.match(dest.github.webhook.secret, /^[0-9a-f]{64}$/); assert.equal(dest.linear.webhook.secret, null)
+   const listed = JSON.stringify(await get('/api/trackers')) + JSON.stringify(await get('/api/trackers/' + dest.jira.id)) + await (await app.fetch('/app/trackers/' + dest.jira.id)).text() + JSON.stringify((await app.db.prepare('SELECT * FROM product_audit').all()).results)
+   for (const secret of [...Object.values(tracker.tokens), dest.jira.webhook.secret, dest.github.webhook.secret, 'linear-signing-secret', vectorKey]) assert.ok(!listed.includes(secret), 'secret leaked')
+   const stored = await app.db.prepare("SELECT secret_ciphertext FROM tracker_destinations WHERE provider='jira'").first()
+   assert.ok(stored.secret_ciphertext && !stored.secret_ciphertext.includes(tracker.tokens.jira))
+   assert.match(await (await app.fetch('/app/trackers/' + dest.jira.id)).text(), /Due date.*Evidence owns it/s)
   }
-  const kinds = (await detail(ob2)).events.map(e => e.kind)
-  assert.equal(kinds.filter(k => k === 'retest failed').length, 4); assert.ok(!kinds.includes('verified'))
+
+  // WORK-001 / BOUNDARY-001 / LOG-001 / A failed control opens one audited, linked Vector ticket with source links; tracker assignee and status arrive by signed webhook, and a replay changes nothing
+  {
+   const created = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.vector.id })
+   await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.vector.id }, 409)
+   const remote = find('vector', created.key)
+   assert.match(remote.description, new RegExp(`/app/remediation/${ob2}`)); assert.equal(remote.priority, 'high'); assert.match(remote.due, /^\d{4}-\d{2}-\d{2}$/)
+   remote.assignee = 'Dana Lee'; remote.status = 'In Progress (started)'
+   const body = JSON.stringify({ identifier: created.key, version: 2, title: remote.title, status: 'started', updatedAt: tracker.clock })
+   const ts = String(Math.floor(Date.parse(tracker.clock) / 1000)), headers = { 'webhook-id': 'evt-1', 'webhook-tenant': 'ws-1', 'webhook-destination': 'dst-1', 'webhook-event': 'issue.updated', 'webhook-timestamp': ts }
+   const signature = createHmac('sha256', Buffer.from(dest.vector.key, 'hex')).update(JSON.stringify(['integrations.webhook.v1', 'ws-1', 'dst-1', 'issue.updated', 'evt-1', ts, body])).digest('hex')
+   assert.equal((await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + '0'.repeat(64) })).status, 401)
+   assert.equal((await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + signature })).status, 202)
+   const events = async () => (await app.db.prepare('SELECT COUNT(*) AS n FROM ticket_events').first()).n, before = await events()
+   const replay = await hook(dest.vector.id, body, { ...headers, 'webhook-signature': 'v1=' + signature })
+   assert.equal(replay.status, 200); assert.deepEqual(await replay.json(), { duplicate: true }); assert.equal(await events(), before)
+   assert.equal((await hook('00000000-0000-4000-8000-000000000000', body, headers)).status, 404)
+   const ticket = (await detail(ob2)).tickets[0]
+   assert.deepEqual([ticket.remote_key, ticket.remote_assignee, ticket.remote_status, ticket.sync_state, ticket.stale], [created.key, 'Dana Lee', 'In Progress (started)', 'linked', false])
+   assert.equal([...tracker.issues.values()].filter(i => i.provider === 'vector').length, 1)
+   assert.ok((await detail(ob2)).events.some(e => e.kind === 'tracker assignee' && /Dana Lee/.test(e.body)))
+   const writes = (await get('/api/audit?action=ticket.created')).entries.filter(e => e.subject === 'obligation:' + ob2)
+   assert.deepEqual(writes.map(e => [e.actor_name, e.outcome, e.detail]), [['Evidence owner', 'succeeded', 'vector ' + created.key]])
+  }
  })
- await scenario('WORK-001 / REMEDY-002: Linear closure automatically re-tests its item within 15 minutes and keeps the clock; comments, due conflicts and refused mappings remain visible', async () => {
-  const lin = await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.linear.id })
-  await owner(`/api/remediation/${ob3}/comments`, { body: 'Rotating the service account today.' })
-  const remote = [...tracker.issues.values()].find(i => i.provider === 'linear' && i.key === lin.key)
-  assert.match(remote.comments[0].body, /Evidence owner in Evidence: Rotating the service account today\./)
-  remote.comments.push({ id: 'lc-ext', author: 'Dana Lee', body: 'Blocked on vendor access.', at: tracker.clock })
-  remote.due = '2026-12-01'
-  const original = (await detail(ob3)).obligation, closedAt = Date.parse(tracker.clock)
-  remote.status = 'Done (completed)'
-  await owner(`/api/remediation/${ob3}/assign`, { owner_person_id: (await owner('/api/people', { name: 'Ana Ruiz', email: 'ana@northstar.test', kind: 'employee' })).id, next_action: 'Rotate', target_date: '2026-10-30' }, 200)
-  await at('2026-10-11T12:40:00Z'); await app.tick()
-  const view = await detail(ob3), ticket = view.tickets.find(t => t.destination_id === dest.linear.id)
-  assert.equal(view.obligation.state, 'open')
-  assert.equal(view.observations[0].run_trigger, 'retest'); assert.equal(view.observations[0].result, 'fail')
-  assert.ok(Date.parse(view.observations[0].observed_at) - closedAt <= 15 * 60000)
-  assert.deepEqual([view.obligation.clock_started_at, view.obligation.sla.due, view.obligation.sla_policy_id, view.obligation.cycles], [original.clock_started_at, original.sla.due, original.sla_policy_id, original.cycles])
-  assert.equal(ticket.sync_state, 'conflict'); assert.equal(ticket.remote_due, '2026-12-01')
-  assert.ok(view.events.some(e => e.kind === 'tracker comment' && e.body === 'Blocked on vendor access.' && /Dana Lee in Linear/.test(e.actor_name)))
-  assert.ok(!view.events.some(e => e.kind === 'tracker comment' && /Rotating/.test(e.body)), 'own comment mirrored back')
-  assert.match(view.events.find(e => e.kind === 'ticket conflict').body, /tracker 2026-12-01, Evidence 2026-10-30/)
-  assert.equal(remote.due, '2026-12-01')
-  await owner(`/api/tickets/${ticket.id}/resolve`, { keep: 'evidence' }, 200)
-  assert.equal(remote.due, '2026-10-30'); assert.equal((await detail(ob3)).tickets.find(t => t.id === ticket.id).sync_state, 'linked')
-  await owner(`/api/trackers/${dest.jira.id}/mapping`, { labels: 'evidence', priority_high: 'Urgent' }, 200)
-  await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.jira.id }, 400)
-  const failed = (await detail(ob3)).tickets.find(t => t.destination_id === dest.jira.id)
-  assert.equal(failed.sync_state, 'mapping failed'); assert.match(failed.sync_error, /priority: Specify the Priority/)
-  await owner(`/api/trackers/${dest.jira.id}/mapping`, { labels: 'evidence', priority_high: 'High' }, 200)
-  await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.jira.id })
-  assert.equal((await detail(ob3)).tickets.find(t => t.destination_id === dest.jira.id).sync_state, 'linked')
+ await scenario('WORK-001 / REMEDY-002: closing a tracker item retests its source and retains original clocks and conflicts',async()=>{
+  // WORK-001 / REMEDY-002: Closing Vector, Jira, GitHub Issues and Asana tickets automatically re-tests within 15 minutes; failure keeps the original item clock
+  {
+   const jira = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.jira.id }), github = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.github.id }), asana = await owner(`/api/remediation/${ob2}/tickets`, { destination_id: dest.asana.id })
+   assert.deepEqual(find('jira', jira.key).labels, ['evidence', 'compliance']); assert.ok(find('github', github.url.split('/').pop()).labels.includes('priority: high'))
+   const original = (await detail(ob2)).obligation
+   const retests = async () => (await get('/api/tests/' + original.test_id)).runs.filter(r => r.trigger === 'retest')
+   for (const [provider, closeIt] of [['jira', async () => {
+    const i = find('jira', jira.key); i.closed = true; i.status = 'Done'
+    const body = JSON.stringify({ webhookEvent: 'jira:issue_updated', issue: { key: jira.key } })
+    assert.equal((await hook(dest.jira.id, body, { 'x-hub-signature': 'sha256=' + sign(dest.jira.webhook.secret, body), 'x-atlassian-webhook-identifier': 'jira-1' })).status, 202)
+   }], ['github', async () => {
+    const number = github.url.split('/').pop(); find('github', number).closed = true
+    const body = JSON.stringify({ action: 'closed', issue: { number: Number(number) }, repository: { full_name: 'northstar/web' } })
+    assert.equal((await hook(dest.github.id, body, { 'x-hub-signature-256': 'sha256=' + sign(dest.github.webhook.secret, 'tampered' + body), 'x-github-delivery': 'gh-1' })).status, 401)
+    assert.equal((await hook(dest.github.id, body, { 'x-hub-signature-256': 'sha256=' + sign(dest.github.webhook.secret, body), 'x-github-delivery': 'gh-1' })).status, 202)
+   }], ['vector', async () => {
+    find('vector', (await detail(ob2)).tickets.find(t => t.destination_id === dest.vector.id).remote_key).status = 'Done (completed)'
+    await at('2026-10-11T12:10:00Z')
+   }], ['asana', async () => { find('asana', asana.key).closed = true; await at('2026-10-11T12:25:00Z') }]]) {
+    const before = await retests(), closedAt = Date.parse(tracker.clock)
+    const untouched = (await detail(ob3)).observations
+    await closeIt()
+    assert.equal((await detail(ob2)).obligation.state, ['asana', 'vector'].includes(provider) ? 'open' : 'awaiting verification', provider)
+    await app.tick()
+    const runs = await retests(), started = runs.find(r => !before.some(old => old.id === r.id))
+    assert.equal(runs.length, before.length + 1, provider)
+    assert.ok(started && Date.parse(started.started_at) >= closedAt && Date.parse(started.started_at) - closedAt <= 15 * 60000, provider + ' re-test deadline')
+    const now = await detail(ob2)
+    assert.equal(now.obligation.state, 'open', provider); assert.equal(now.observations[0].run_trigger, 'retest')
+    assert.equal(now.observations[0].result, 'fail', provider)
+    assert.deepEqual([now.obligation.clock_started_at, now.obligation.sla.due, now.obligation.sla_policy_id, now.obligation.cycles], [original.clock_started_at, original.sla.due, original.sla_policy_id, original.cycles], provider)
+    assert.deepEqual((await detail(ob3)).observations, untouched, provider + ' re-tested an unrelated item')
+    assert.ok(now.events.some(e => e.kind === 'closed in tracker' && /re-test is queued/.test(e.body)), provider)
+   }
+   const kinds = (await detail(ob2)).events.map(e => e.kind)
+   assert.equal(kinds.filter(k => k === 'retest failed').length, 4); assert.ok(!kinds.includes('verified'))
+  }
+
+  // WORK-001 / REMEDY-002: Linear closure automatically re-tests its item within 15 minutes and keeps the clock; comments, due conflicts and refused mappings remain visible
+  {
+   const lin = await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.linear.id })
+   await owner(`/api/remediation/${ob3}/comments`, { body: 'Rotating the service account today.' })
+   const remote = [...tracker.issues.values()].find(i => i.provider === 'linear' && i.key === lin.key)
+   assert.match(remote.comments[0].body, /Evidence owner in Evidence: Rotating the service account today\./)
+   remote.comments.push({ id: 'lc-ext', author: 'Dana Lee', body: 'Blocked on vendor access.', at: tracker.clock })
+   remote.due = '2026-12-01'
+   const original = (await detail(ob3)).obligation, closedAt = Date.parse(tracker.clock)
+   remote.status = 'Done (completed)'
+   await owner(`/api/remediation/${ob3}/assign`, { owner_person_id: (await owner('/api/people', { name: 'Ana Ruiz', email: 'ana@northstar.test', kind: 'employee' })).id, next_action: 'Rotate', target_date: '2026-10-30' }, 200)
+   await at('2026-10-11T12:40:00Z'); await app.tick()
+   const view = await detail(ob3), ticket = view.tickets.find(t => t.destination_id === dest.linear.id)
+   assert.equal(view.obligation.state, 'open')
+   assert.equal(view.observations[0].run_trigger, 'retest'); assert.equal(view.observations[0].result, 'fail')
+   assert.ok(Date.parse(view.observations[0].observed_at) - closedAt <= 15 * 60000)
+   assert.deepEqual([view.obligation.clock_started_at, view.obligation.sla.due, view.obligation.sla_policy_id, view.obligation.cycles], [original.clock_started_at, original.sla.due, original.sla_policy_id, original.cycles])
+   assert.equal(ticket.sync_state, 'conflict'); assert.equal(ticket.remote_due, '2026-12-01')
+   assert.ok(view.events.some(e => e.kind === 'tracker comment' && e.body === 'Blocked on vendor access.' && /Dana Lee in Linear/.test(e.actor_name)))
+   assert.ok(!view.events.some(e => e.kind === 'tracker comment' && /Rotating/.test(e.body)), 'own comment mirrored back')
+   assert.match(view.events.find(e => e.kind === 'ticket conflict').body, /tracker 2026-12-01, Evidence 2026-10-30/)
+   assert.equal(remote.due, '2026-12-01')
+   await owner(`/api/tickets/${ticket.id}/resolve`, { keep: 'evidence' }, 200)
+   assert.equal(remote.due, '2026-10-30'); assert.equal((await detail(ob3)).tickets.find(t => t.id === ticket.id).sync_state, 'linked')
+   await owner(`/api/trackers/${dest.jira.id}/mapping`, { labels: 'evidence', priority_high: 'Urgent' }, 200)
+   await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.jira.id }, 400)
+   const failed = (await detail(ob3)).tickets.find(t => t.destination_id === dest.jira.id)
+   assert.equal(failed.sync_state, 'mapping failed'); assert.match(failed.sync_error, /priority: Specify the Priority/)
+   await owner(`/api/trackers/${dest.jira.id}/mapping`, { labels: 'evidence', priority_high: 'High' }, 200)
+   await owner(`/api/remediation/${ob3}/tickets`, { destination_id: dest.jira.id })
+   assert.equal((await detail(ob3)).tickets.find(t => t.destination_id === dest.jira.id).sync_state, 'linked')
+  }
  })
  await scenario('WORK-001 / REMEDY-002: A source change verifies closure automatically within 15 minutes; revoked grants and deleted tickets remain visible', async () => {
   tracker.tokens.linear = 'rotated-elsewhere'

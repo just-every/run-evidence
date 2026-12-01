@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "09a2815fd6f4635f46d3f612d57b0a10d91b5cfdb025e0cd4f3689295c4274b4",
+  "manifest": "00bac7d319b8b93f1c583c11658e4027b5dbbdb8e1be0dd3b8af7b2756076b08",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2835,12 +2835,12 @@
           "migrations/core/0072_submission_erasure_fence.sql",
           "migrations/core/0073_entity_exhibit_erasure.sql",
           "migrations/core/0074_audit_access_sampling.sql",
-          "migrations/core/0074_onboarding.sql",
-          "migrations/core/0074_questionnaire_assignments.sql",
-          "migrations/core/0074_trust_control_status.sql",
-          "migrations/core/0074_trust_reports.sql",
-          "migrations/core/0074_vector_security_issues.sql",
-          "migrations/core/0074_vendor_reassessments.sql",
+          "migrations/core/0075_onboarding.sql",
+          "migrations/core/0076_questionnaire_assignments.sql",
+          "migrations/core/0077_trust_control_status.sql",
+          "migrations/core/0078_trust_reports.sql",
+          "migrations/core/0079_vector_security_issues.sql",
+          "migrations/core/0080_vendor_reassessments.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -3658,7 +3658,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "2b041a0cabd2894eb48997a56450036f2db9b578ce06ea6055a5e1d081a56703",
+      "sha256": "bc9ab2321ec869f1c746dbb38166824b4ee24247cd79650ec4caaa13b1574a64",
       "executable": false
     },
     "DEMO.md": {
@@ -3770,7 +3770,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "09a2815fd6f4635f46d3f612d57b0a10d91b5cfdb025e0cd4f3689295c4274b4",
+      "sha256": "00bac7d319b8b93f1c583c11658e4027b5dbbdb8e1be0dd3b8af7b2756076b08",
       "executable": false
     },
     "examples/harbour-and-vine/branding.json": {
@@ -3790,7 +3790,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "479aacab9520369e8a4230e9da1408819cc528128b55f6e5adba9d9977f75302",
+      "sha256": "d6f6ef3dd39331a86f6b998b72756737bc4fe54d568a4dd42ee4cc182b4cd737",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -4093,27 +4093,27 @@
       "sha256": "ad63a8811698eaf1b1ce644ff6c865c99e06ea4a93c83956dc825c4dc58f2563",
       "executable": false
     },
-    "migrations/core/0074_onboarding.sql": {
+    "migrations/core/0075_onboarding.sql": {
       "sha256": "0614619d59d8992876a13eac32915c805b6d08a43812397e8c0f85e8ee58817b",
       "executable": false
     },
-    "migrations/core/0074_questionnaire_assignments.sql": {
+    "migrations/core/0076_questionnaire_assignments.sql": {
       "sha256": "39b7141dc4fe48e0806407b5f061f75d956bfa47aa7140ed5b8fbcfc5464957d",
       "executable": false
     },
-    "migrations/core/0074_trust_control_status.sql": {
+    "migrations/core/0077_trust_control_status.sql": {
       "sha256": "22bb710bd41bfb7f2101e5412b1ae43d39730bb0417a968693312b0d706c7f45",
       "executable": false
     },
-    "migrations/core/0074_trust_reports.sql": {
+    "migrations/core/0078_trust_reports.sql": {
       "sha256": "b146054e75accf90e43afd2918f6d7556df92828ddc2cc24699a45e1928ef9a3",
       "executable": false
     },
-    "migrations/core/0074_vector_security_issues.sql": {
+    "migrations/core/0079_vector_security_issues.sql": {
       "sha256": "6b8f9b14263ecefce2b77f390d9fc7b7540ba1b6c9ec26ba1a05d4a8c37ab561",
       "executable": false
     },
-    "migrations/core/0074_vendor_reassessments.sql": {
+    "migrations/core/0080_vendor_reassessments.sql": {
       "sha256": "feeb2a0a1150bfd15a1e85b31e194d35fc82bb9c4f1b984a3034151bd64e291a",
       "executable": false
     },
@@ -8534,7 +8534,7 @@
       "executable": false
     },
     "tests/helpers/git-fix-read-order.mjs": {
-      "sha256": "745ce943e64003f3c2e35a6dcf8abfee20660684e1567c7f41cbe5e8eda31f72",
+      "sha256": "bddc86c4da4667d51ed70628938f43277e7a605ef14ac7626adcf6960f5aa625",
       "executable": false
     },
     "tests/helpers/github-dependencies-journey.mjs": {
@@ -8786,7 +8786,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "1cc725c623d8b0a61c3eb901fd54eb76cc1aa3261d3dd5b0164fc01f5f33e4a7",
+      "sha256": "d334f7fe1929d30ead1d51453185b684ce76f34adbed722e5d6957e2e070b88d",
       "executable": false
     },
     "tests/inventory-browser.mjs": {
@@ -8858,7 +8858,7 @@
       "executable": false
     },
     "tests/ops.mjs": {
-      "sha256": "44f9f80ce7bf89e57d89bb992b2fbec239d4e72d9ce99fcc719a35394a1460c9",
+      "sha256": "ecb5a234cf75a6166c45636ca500a5ab45241238e35ef350d11c195f0adff597",
       "executable": false
     },
     "tests/period-agent-browser.mjs": {
@@ -8874,7 +8874,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "e1557f2438f3480094834b230d1331399b637d2eb1ab9733b0ce0278b6a3f9ee",
+      "sha256": "a1325d1e981a9fe88a43527396aa8b4939853776cbff34b16782c06546cbf36c",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {
@@ -8962,7 +8962,7 @@
       "executable": false
     },
     "tests/work.mjs": {
-      "sha256": "f4539f3477616febdf77dfd647936ee830874c27afcdc6b96e1f433ac52ee972",
+      "sha256": "67e35d43f18c5802696c06b98597be9d25ef7a962930d80fc3a99c4c342e4a93",
       "executable": false
     },
     "tsconfig.json": {

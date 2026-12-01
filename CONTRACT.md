@@ -1,4 +1,4 @@
-# Evidence target contract
+# Evidence contract
 
 Target date: **16 October 2026**. Evidence is an owned security compliance automation and customer-trust product for a US security or operations lead at a 20–250 person business. A buyer can replace Vanta, Drata or Secureframe for framework readiness, continuous control testing, policy and employee compliance, remediation, risk/vendor management, auditor collaboration and customer security reviews. Comp AI, Sprinto and Delve are the comparison set for the next step: agents carry a failed control to a narrowly authorized fix and fresh source proof, while preserving the original failure.
 
@@ -875,8 +875,8 @@ ACCESS-001 updated 20 October 2026 with clause-named campaign, revocation-eviden
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 6 | 2 | 0 | 8 |
-| Target and push further | 40 | 14 | 18 | 72 |
-| All | 46 | 16 | 18 | 80 |
+| Target and push further | 40 | 27 | 5 | 72 |
+| All | 46 | 29 | 5 | 80 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |

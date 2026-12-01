@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 
-export async function gitFixReadOrder({ post, get, assignee, git, collect }) {
+export async function gitFixReadOrder({ post, get, assignee, git, collect, connection }) {
  const { id } = await post('/api/tests', { name: 'At least four local branches', resourceType: 'private.git.repository', criteria: JSON.stringify([{ attribute: 'branches', op: 'min', value: 4 }]), controls: ['AC-05'], cadence: 'hourly', category: 'code' })
  const test = '/api/tests/' + id
  await collect()
- const failure = (await get(test)).latest[0]
+ const failure = (await get(test)).latest.find(row => row.source_ref === 'private-git:' + connection)
  assert.equal(failure.result, 'fail')
  const path = '/api/remediation/' + failure.obligation
  const stale = await post(path + '/git-fix', { assignee: assignee.id })
@@ -16,7 +16,7 @@ export async function gitFixReadOrder({ post, get, assignee, git, collect }) {
  await post(decision(request.id), { action: 'approved', reason: 'Create the reviewed local branch.' }, 200)
  git('branch', '--', request.proposal.branch, request.proposal.head)
  await collect(request)
- assert.equal((await get(test)).latest[0].result, 'pass')
+ assert.equal((await get(test)).latest.find(row => row.source_ref === 'private-git:' + connection).result, 'pass')
  assert.equal((await get(path)).obligation.state, 'open', 'a passing read alone cannot establish that the assignee carried out the request')
  git('branch', '-D', '--', request.proposal.branch)
  git('branch', 'unrelated')
@@ -26,7 +26,7 @@ export async function gitFixReadOrder({ post, get, assignee, git, collect }) {
  await collect()
  assert.equal((await get(path)).obligation.state, 'awaiting verification', 'an ordinary collector read has no exact-ref proof')
  await collect(request)
- assert.equal((await get(test)).latest[0].result, 'pass')
+ assert.equal((await get(test)).latest.find(row => row.source_ref === 'private-git:' + connection).result, 'pass')
  const unresolved = await get(path)
  assert.equal(unresolved.obligation.state, 'open', 'a different branch can pass the count without satisfying the approved request')
  assert.equal(unresolved.git_fix.history.at(-1).body.ref_matches, false)
@@ -40,10 +40,10 @@ export async function gitFixReadOrder({ post, get, assignee, git, collect }) {
  assert.deepEqual(verified.git_fix.history.filter(e => e.kind === 'git fix re-test').map(e => e.body.result), ['fail', 'pass'])
 }
 
-export async function pendingGitFix({ post, get, assignee, collect }) {
+export async function pendingGitFix({ post, get, assignee, collect, connection }) {
  const { id } = await post('/api/tests', { name: 'At least five local branches', resourceType: 'private.git.repository', criteria: JSON.stringify([{ attribute: 'branches', op: 'min', value: 5 }]), controls: ['AC-05'], cadence: 'hourly', category: 'code' })
  await collect()
- const path = '/api/remediation/' + (await get('/api/tests/' + id)).latest[0].obligation
+ const path = '/api/remediation/' + (await get('/api/tests/' + id)).latest.find(row => row.source_ref === 'private-git:' + connection).obligation
  const request = await post(path + '/git-fix', { assignee: assignee.id })
  await post(`${path}/git-fix/${request.id}/decision`, { action: 'approved', reason: 'Create the fifth local branch.' }, 200)
  const { git_fix } = await get(path)
