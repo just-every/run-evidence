@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { runtime } from './runtime.mjs'
 import { xlsx,zipFixture } from './xlsx.mjs'
 import { socReport,pdfFixture } from './pdf-fixture.mjs'
@@ -6,6 +7,107 @@ export const questionRows=[['id','section','question','format','answer'],['Q1','
 export const csvQuestionnaire=()=>questionRows.map(r=>r.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')).join('\r\n')
 export const docxQuestionnaire=()=>zipFixture({'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>','_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>'+questionRows.map(r=>'<w:tr>'+r.map(c=>'<w:tc><w:p><w:r><w:t>'+c+'</w:t></w:r></w:p></w:tc>').join('')+'</w:tr>').join('')+'</w:tbl></w:body></w:document>','word/media/synthetic.bin':Buffer.from([0,255,1,254])})
 export function zipEntries(bytes){const out=new Map();let at=0;while(bytes.readUInt32LE(at)===0x04034b50){const size=bytes.readUInt32LE(at+18),n=bytes.readUInt16LE(at+26),extra=bytes.readUInt16LE(at+28),name=bytes.subarray(at+30,at+30+n).toString();out.set(name,bytes.subarray(at+30+n+extra,at+30+n+extra+size));at+=30+n+extra+size}return out}
+async function pdfQuestionnaireJourney(app, post, get, program, reviewer, quote) {
+ const expected = Array.from({length:40}, (_, i) => {
+  const page = Math.floor(i / 10) + 1, number = String(i + 1)
+  return {
+   number, page, page_end:page, section:'Section ' + page + ' - Buyer review',
+   question:'Describe quarterly access reviews for control ' + number + '?',
+  }
+ })
+ const pages = Array.from({length:4}, (_, i) => [expected[i * 10].section,
+  ...expected.slice(i * 10, i * 10 + 10).map(q => q.number + '. ' + q.question), 'Page ' + (i + 1) + ' of 4'])
+ // The seventh prompt is broken at a repeated label, and the eighth and
+ // ninth prompts share a line. The owner must correct both boundaries.
+ pages[0].splice(7, 3, '7. Describe quarterly access reviews', '7. for control 7?',
+  '8. ' + expected[7].question + ' 9. ' + expected[8].question)
+ const bytes = pdfFixture(pages)
+ const upload = async (pathname, data) => {
+  const form = new FormData()
+  form.set('name', 'New buyer questionnaire')
+  form.set('program_id', program.id)
+  form.set('file', new File([data], 'buyer.pdf', {type:'application/pdf'}))
+  return app.fetch(pathname, {method:'POST',headers:{origin:app.origin},body:form})
+ }
+ assert.match(await (await app.fetch('/app/questionnaires')).text(), /Capture PDF questions/)
+ assert.equal((await upload('/api/questionnaires', pdfFixture([['Company questionnaire']]))).status, 422)
+ const uploaded = await upload('/app/questionnaires', bytes)
+ assert.equal(uploaded.status, 303, await uploaded.clone().text())
+ const page = uploaded.headers.get('location'), path = page.replace('/app/', '/api/')
+ const pending = await get(path)
+ assert.equal(pending.pdf_review.reviewed, false)
+ assert.equal(pending.pdf_review.page_count, 4)
+ assert.equal(pending.questions.length, 40)
+ const shape = ({number, section, page, page_end, question}) => ({number, section, page, page_end, question})
+ assert.deepEqual(pending.questions.slice(10).map(shape), expected.slice(10))
+ assert.deepEqual(pending.questions.slice(6,9).map(q => q.number), ['7','7','8'])
+ const pendingHtml = await (await app.fetch(page)).text()
+ assert.match(pendingHtml, /Review extracted PDF questions/)
+ assert.match(pendingHtml, /Download original PDF/)
+ assert.match(pendingHtml, /Split question/)
+ assert.doesNotMatch(pendingHtml, /Generate cited extractive draft/)
+ const original = await app.fetch(path + '/original')
+ assert.equal(original.status, 200)
+ assert.equal(original.headers.get('content-type'), 'application/pdf')
+ const retained = Buffer.from(await original.arrayBuffer())
+ assert.deepEqual(retained, bytes)
+ assert.equal(pending.questionnaire.sha256, createHash('sha256').update(retained).digest('hex'))
+ assert.equal((await app.fetch(path + '/original', {headers:{cookie:''}})).status, 401)
+ await post(path + '/drafts', {}, 409)
+
+ const merge = {operation:'merge', revision:pending.pdf_review.revision, question_id:pending.questions[6].id}
+ const mergeForm = new URLSearchParams(merge)
+ assert.equal((await app.fetch(page + '/pdf-review', {method:'POST',body:mergeForm})).status, 403)
+ const merged = await app.fetch(page + '/pdf-review', {method:'POST', headers:{origin:app.origin},body:mergeForm})
+ assert.equal(merged.status, 303, await merged.clone().text())
+ await post(path + '/pdf-review', {...merge, operation:'confirm'}, 409)
+ const afterMerge = await get(path)
+ assert.equal(afterMerge.questions.length, 39)
+ assert.deepEqual(shape(afterMerge.questions[6]), expected[6])
+ const split = {
+  operation:'split', revision:afterMerge.pdf_review.revision, question_id:afterMerge.questions[7].id,
+  ...expected[7], second_number:expected[8].number, second_section:expected[8].section,
+  second_page:1, second_page_end:1, second_question:expected[8].question,
+ }
+ await post(path + '/pdf-review', {...split, second_page:5, second_page_end:5}, 400)
+ const corrected = await post(path + '/pdf-review', split, 200)
+ assert.deepEqual(corrected.questions.map(shape), expected)
+ const confirmed = await post(path + '/pdf-review', {operation:'confirm', revision:corrected.review.revision}, 200)
+ assert.equal(confirmed.review.reviewed, true)
+ const audit = await get('/api/audit?action=questionnaire.pdf-confirm')
+ assert.deepEqual(audit.entries.map(({subject, revision}) => [subject, revision]),
+  [['questionnaire:' + pending.questionnaire.id, String(confirmed.review.revision)]])
+ await post(path + '/pdf-review', {...merge, revision:confirmed.review.revision}, 409)
+ const confirmedHtml = await (await app.fetch(page)).text()
+ assert.match(confirmedHtml, /Reviewed PDF questions/)
+ assert.match(confirmedHtml, /Generate cited extractive draft/)
+ assert.doesNotMatch(confirmedHtml, /Merge with next question/)
+
+ const draft = await post(path + '/drafts', {})
+ const draftPath = path + '/drafts/' + draft.id
+ const snapshot = (await get(draftPath)).snapshot
+ assert.deepEqual(snapshot.questions, confirmed.questions)
+ assert.equal(snapshot.stats.cited, 40)
+ assert.equal(snapshot.template_sha256, pending.questionnaire.sha256)
+ const recipient = 'new-buyer@customer.test', exportPath = draftPath + '/export?recipient=' + recipient
+ assert.equal((await app.fetch(exportPath)).status, 409)
+ await post(draftPath + '/approve', {snapshot_hash:draft.snapshot_hash, reviewer_person_id:reviewer.id, recipient,
+  expires_on:'2027-01-01', reason:'Reviewed all 40 questions and their cited answers'}, 200)
+ assert.equal((await app.fetch(draftPath + '/export?recipient=another@customer.test')).status, 409)
+ assert.match(await (await app.fetch(draftPath.replace('/api/', '/app/'))).text(), /Export approved DOCX answers/)
+ const exported = await app.fetch(exportPath)
+ assert.equal(exported.status, 200)
+ assert.match(exported.headers.get('content-type'), /wordprocessingml\.document/)
+ assert.match(exported.headers.get('content-disposition'), /approved-questionnaire\.docx/)
+ const xml = zipEntries(Buffer.from(await exported.arrayBuffer())).get('word/document.xml').toString()
+ const headings = [...xml.matchAll(/<w:pStyle w:val="Heading1"\/><\/w:pPr><w:r><w:t xml:space="preserve">([^<]+)/g)].map(m => m[1])
+ assert.deepEqual(headings, expected.map(q => q.number + ' · ' + q.question))
+ assert.ok(xml.includes('Section 4 - Buyer review · Page 4'))
+ assert.ok(xml.includes(quote))
+ console.log('PASS ANSWER-003 text PDF: reviewed split and merge, original SHA-256 and exact-recipient DOCX in buyer order')
+ return {path, bytes, questions:confirmed.questions, exportPath, id:pending.questionnaire.id}
+}
+
 export async function answerJourney(){const app=await runtime();try{
  await app.signin();await app.clock('2026-11-02T15:00:00Z')
  const post=async(path,body,status=201)=>{const r=await app.fetch(path,{method:'POST',headers:{origin:app.origin,'content-type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,status,path+' '+await r.clone().text());return r.json()},get=async path=>{const r=await app.fetch(path);assert.equal(r.status,200,path);return r.json()}
@@ -42,6 +144,7 @@ export async function answerJourney(){const app=await runtime();try{
   created.push({q,draft:mapped,path:mappedPath})
  }
  console.log('ANSWER-001 buyer templates verified')
+ const pdf=await pdfQuestionnaireJourney(app,post,get,program,reviewer,body)
  // Prior cited answers retain their exact decision and recursively validate
  // every underlying source. A new draft or expiry of the parent invalidates reuse.
  const parent=created[0],prior=await post('/api/questionnaires/sources',{kind:'approved-answer',source_id:parent.draft.id+':Q1',quote:body})
@@ -84,18 +187,26 @@ export async function answerJourney(){const app=await runtime();try{
  await post('/api/questionnaires/sources',{kind:'observation',source_id:observation.id,quote:'access_reviews_quarterly'})
  const conflicting=await post(`/api/questionnaires/${created[2].q.id}/drafts`,{}),conflicts=(await get(`/api/questionnaires/${created[2].q.id}/drafts/${conflicting.id}`)).snapshot
  assert.deepEqual(conflicts.stats,{cited:0,flagged:2,conflicting:1,total:3});assert.equal(conflicts.answers[0].answer,'');assert.ok(conflicts.answers[0].citations.some(c=>c.state==='fail'))
- const checklist=(await get('/api/programs/'+program.id)).readiness.checklist.find(a=>a.area==='Questionnaires');assert.equal(checklist.total,3);assert.equal(checklist.ready,0);assert.equal(checklist.records.length,3)
+ const checklist=(await get('/api/programs/'+program.id)).readiness.checklist.find(a=>a.area==='Questionnaires')
+ assert.equal(checklist.total,4);assert.equal(checklist.ready,1);assert.equal(checklist.records.length,4)
+ assert.equal(checklist.records.find(record=>record.id===pdf.id).state,'complete')
  const current=created[0],edit=await post(current.path+'/edit',{snapshot_hash:current.draft.snapshot_hash,question_id:'Q2',flag:'yes',reason:'Buyer asks about an unsupported activity'})
  assert.equal((await app.fetch(current.path+'/export?recipient=buyer@customer.test')).status,409,'a new draft requires a fresh decision')
  assert.equal((await app.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409,'a newer parent draft invalidates recursively reused answers')
  assert.equal((await get(current.path)).snapshot.answers[1].reason,'No authorized matching source passage.','earlier draft unchanged')
  const changed=await post('/api/policies',{title:'Questionnaire access policy',body:'Access reviews occur monthly for all users.'}),changedRevision=await get(`/api/policies/${changed.policy}/revisions/${changed.revision}`)
  await post(`/api/policies/${changed.policy}/revisions/${changed.revision}/decision`,{decision:'approved',body_sha256:changedRevision.body_sha256},200)
+ assert.equal((await app.fetch(pdf.exportPath)).status,409,'source change invalidates approved PDF answers')
  for(const c of created.slice(1))assert.equal((await app.fetch(c.path+'/export?recipient=buyer@customer.test')).status,409,'source change invalidates reuse')
  await post(`/api/questionnaires/${current.q.id}/drafts/${edit.id}/approve`,{snapshot_hash:edit.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2027-01-01',reason:'Old source'},409)
  console.log('ANSWER-001 source and decision refusals verified; exporting custody')
  const archive=Buffer.from(await (await app.fetch('/api/archive/export')).arrayBuffer()),dest=await runtime()
- try{await dest.signin();const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(r.status,200,await r.clone().text());const restored=await (await dest.fetch(created[1].path)).json();assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot);assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)}finally{await dest.close()}
+ try{await dest.signin();assert.equal((await dest.fetch(pdf.path+'/original')).status,404);const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(r.status,200,await r.clone().text());const restored=await (await dest.fetch(created[1].path)).json();assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot);
+  const restoredPdf=await (await dest.fetch(pdf.path)).json()
+  assert.equal(restoredPdf.pdf_review.reviewed,true)
+  assert.deepEqual(restoredPdf.questions,pdf.questions)
+  assert.deepEqual(Buffer.from(await (await dest.fetch(pdf.path+'/original')).arrayBuffer()),pdf.bytes)
+  assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)}finally{await dest.close()}
  console.log('ANSWER-001 custody restore verified')
  // Isolate approval expiry from the source/parent changes tested above.
  const currentQuote='Access reviews occur monthly for all users.',stableSource=await post('/api/questionnaires/sources',{kind:'policy',source_id:changed.revision,quote:currentQuote})

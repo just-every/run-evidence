@@ -8,6 +8,8 @@ import { validDate } from '../model'
 import { requirePerson } from '../program/people'
 import { readQuestionnaire,exportAnswers,validChoice,type Mapping,type Question } from './format'
 import { sources,assertSources,type Source } from './sources'
+import { capturePdf, pdfMediaType, type PdfReview } from './pdf'
+import { pdfAnswerDocument, docxMediaType } from './pdf-export'
 export interface Questionnaire {id:string;program_id:string;name:string;filename:string;media_type:string;size:number;sha256:string;object_key:string;format:string;mapping_json:string;questions_json:string;created_by:string;created_at:string}
 export interface Answer {document?:PortalDocument;id:string;answer:string;state:'cited'|'flagged'|'conflicting';reason:string;citations:Source[];mapping?:{value:string;format:string;reason:string}}
 export interface Draft {id:string;questionnaire_id:string;revision:number;snapshot_json:string;snapshot_hash:string;created_by:string;created_at:string}
@@ -20,10 +22,12 @@ export async function uploadQuestionnaire(env:Bindings,request:Request,actor:Act
  if(!(file instanceof File)||!file.size||file.size>MAX_FILE)throw new Refusal('Choose a nonempty questionnaire no larger than 10 MiB.')
  if(typeof program!=='string'||!await env.DB.prepare('SELECT 1 FROM programs WHERE id=?').bind(program).first())throw new Refusal('Choose its program.')
  if(typeof name!=='string'||!name.trim()||name.length>200)throw new Refusal('Name the questionnaire.')
- const mapping=Object.fromEntries(['id','question','section','format','answer'].map(k=>[k,String(form.get(k+'_column')??'')])) as unknown as Mapping,bytes=new Uint8Array(await file.arrayBuffer()),parsed=readQuestionnaire(file.name,bytes,mapping),id=crypto.randomUUID(),key='questionnaires/'+id,hash=await sha(bytes)
+ const mapping=Object.fromEntries(['id','question','section','format','answer'].map(k=>[k,String(form.get(k+'_column')??'')])) as unknown as Mapping,bytes=new Uint8Array(await file.arrayBuffer())
+ const parsed=/\.pdf$/i.test(file.name)?await capturePdf(bytes):{...readQuestionnaire(file.name,bytes,mapping),mapping}
+ const id=crypto.randomUUID(),key='questionnaires/'+id,hash=await sha(bytes)
  if(!await env.EXHIBITS.put(key,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/octet-stream'}}))throw new Refusal('Template storage conflict.',409)
  const stored=await env.EXHIBITS.get(key);if(!stored||await sha(await stored.arrayBuffer())!==hash)throw new Refusal('Stored template could not be verified.',503)
- await env.DB.batch([env.DB.prepare('INSERT INTO questionnaires VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,program,name.trim(),file.name.replace(/[\x00-\x1f\x7f]/g,'').slice(0,240),file.type||'application/octet-stream',bytes.length,hash,key,parsed.format,JSON.stringify(mapping),JSON.stringify(parsed.questions),actor.name,now.toISOString()),auditStatement(env,actor,'questionnaire.uploaded','questionnaire:'+id,now,'succeeded',parsed.questions.length+' questions',{revision:hash})])
+ await env.DB.batch([env.DB.prepare('INSERT INTO questionnaires VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,program,name.trim(),file.name.replace(/[\x00-\x1f\x7f]/g,'').slice(0,240),parsed.format==='pdf'?pdfMediaType:file.type||'application/octet-stream',bytes.length,hash,key,parsed.format,JSON.stringify(parsed.mapping),JSON.stringify(parsed.questions),actor.name,now.toISOString()),auditStatement(env,actor,'questionnaire.uploaded','questionnaire:'+id,now,'succeeded',parsed.questions.length+' questions',{revision:hash})])
  return questionnaire(env,id)
 }
 const words=(s:string)=>new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter(w=>!['what','does','your','with','that','this','have','from','please','describe','provide','which','when'].includes(w))??[])
@@ -35,9 +39,13 @@ export function extractiveAnswers(questions:Question[],selected:Source[]):Answer
 })}
 export async function draftOf(env:Bindings,q:string,id:string){const r=await env.DB.prepare('SELECT * FROM questionnaire_drafts WHERE id=? AND questionnaire_id=?').bind(id,q).first<Draft>();if(!r)throw new Refusal('Draft not found.',404);return r}
 const fingerprint=(s:string)=>sha(new TextEncoder().encode(s))
+function draftableQuestions(row: Questionnaire): Question[] {
+ if(row.format==='pdf'&&!(JSON.parse(row.mapping_json) as PdfReview).reviewed)throw new Refusal('Confirm the reviewed PDF questions before drafting.',409)
+ return JSON.parse(row.questions_json)
+}
 export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:Actor,now:Date,replacement?:Replacement){
  const previous=await env.DB.prepare('SELECT id FROM questionnaire_drafts WHERE questionnaire_id=? ORDER BY revision DESC LIMIT 1').bind(q).first<{id:string}>()
- const row=await questionnaire(env,q),questions=JSON.parse(row.questions_json) as Question[]
+ const row=await questionnaire(env,q),questions=draftableQuestions(row)
  if(answers.length!==questions.length||answers.some((a,i)=>{
   if(a.id!==questions[i].id)return true
   if(a.state!=='cited')return a.answer!==''
@@ -53,7 +61,7 @@ export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:A
  const stats={cited:answers.filter(a=>a.state==='cited').length,flagged:answers.filter(a=>a.state==='flagged').length,conflicting:answers.filter(a=>a.state==='conflicting').length,total:questions.length},snapshot=JSON.stringify({questions,answers,stats,template_sha256:row.sha256}),hash=await fingerprint(snapshot),id=crypto.randomUUID()
  await env.DB.batch([env.DB.prepare('INSERT INTO questionnaire_drafts SELECT ?,?,COALESCE(max(revision),0)+1,?,?,?,? FROM questionnaire_drafts WHERE questionnaire_id=?').bind(id,q,snapshot,hash,actor.name,now.toISOString(),q),...(previous?[carryDependencies(env,'answer',previous.id,id,replacement)]:[]),auditStatement(env,actor,'questionnaire.drafted','questionnaire:'+q,now,'succeeded',JSON.stringify(stats),{revision:hash})]);return draftOf(env,q,id)
 }
-export async function generateDraft(env:Bindings,q:string,actor:Actor,now:Date,replacement?:Replacement){return appendDraft(env,q,extractiveAnswers(JSON.parse((await questionnaire(env,q)).questions_json),await sources(env,now)),actor,now,replacement)}
+export async function generateDraft(env:Bindings,q:string,actor:Actor,now:Date,replacement?:Replacement){return appendDraft(env,q,extractiveAnswers(draftableQuestions(await questionnaire(env,q)),await sources(env,now)),actor,now,replacement)}
 export async function editDraft(env:Bindings,q:string,id:string,input:Input,actor:Actor,now:Date){
  const row=await draftOf(env,q,id);if(input.snapshot_hash!==row.snapshot_hash)throw new Refusal('Review the exact draft.',409)
  const s=JSON.parse(row.snapshot_json),answer=s.answers.find((a:Answer)=>a.id===input.question_id),question=s.questions.find((q:Question)=>q.id===input.question_id)
@@ -89,8 +97,9 @@ export async function approvedExport(env:Bindings,q:string,id:string,recipient:s
  if((await env.DB.prepare('SELECT max(revision) AS n FROM questionnaire_drafts WHERE questionnaire_id=?').bind(q).first<{n:number}>())?.n!==row.revision)throw new Refusal('A newer draft needs its own decision.',409)
  await assertSources(env,snapshot.answers.flatMap((a:Answer)=>a.citations),now);await assertPortalDocuments(env,snapshot.answers)
  const original=await questionnaire(env,q);if(original.format==='portal')throw new Refusal('Portal questionnaires fill through the scoped browser extension; there is no buyer file template to export.',409);const out=new Map<string,string>(snapshot.answers.map((a:Answer)=>[a.id,a.state==='cited'?a.answer+(a.mapping?'':'\n'+a.citations.map(c=>`Source ${c.kind}:${c.source_id} revision ${c.revision}, period ${c.period_from} to ${c.period_to||'not specified'}`).join('\n')):`FLAGGED (${a.state}): ${a.reason}`]))
- const bytes=exportAnswers(original.filename,await templateBytes(env,original),JSON.parse(original.mapping_json),out)
- await auditStatement(env,actor,'questionnaire.exported','questionnaire:'+q,now,'succeeded','approved recipient '+recipient,{revision:row.snapshot_hash}).run();return {bytes,filename:original.filename,media_type:original.media_type,citations:{questionnaire_id:q,template_sha256:original.sha256,draft_id:id,snapshot_hash:row.snapshot_hash,recipient,approved_at:approval.approved_at,answers:snapshot.answers}}
+ const template=await templateBytes(env,original),isPdf=original.format==='pdf'
+ const bytes=isPdf?pdfAnswerDocument(original.name,snapshot.questions,out):exportAnswers(original.filename,template,JSON.parse(original.mapping_json),out)
+ await auditStatement(env,actor,'questionnaire.exported','questionnaire:'+q,now,'succeeded','approved recipient '+recipient,{revision:row.snapshot_hash}).run();return {bytes,filename:isPdf?'approved-questionnaire.docx':original.filename,media_type:isPdf?docxMediaType:original.media_type,citations:{questionnaire_id:q,template_sha256:original.sha256,draft_id:id,snapshot_hash:row.snapshot_hash,recipient,approved_at:approval.approved_at,answers:snapshot.answers}}
 }
 export async function questionnaireChecklist(env:Bindings,program:string,now:Date){const rows=await questionnaireList(env,program),records=[]
  for(const q of rows){const draft=await env.DB.prepare('SELECT * FROM questionnaire_drafts WHERE questionnaire_id=? ORDER BY revision DESC LIMIT 1').bind(q.id).first<Draft>();let complete=false

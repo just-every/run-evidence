@@ -3,17 +3,28 @@ import { sha,fail } from './format'
 import { pages,staged,type Store } from './registry'
 import { validateExtraction } from '../vendor/review-model'
 import { validChoice } from '../answer/format'
+import { pdfMediaType, validPdfReview } from '../answer/pdf'
 export async function validateFeatureRecords(env:Store,id:string) {
  await validateManifestArchive(env,id)
  const t=(name:string)=>staged(id,name)
  for(const [kind,table]of [['person','people'],['vendor','vendors'],['engagement','audit_engagements']])if(await env.DB.prepare(`SELECT 1 FROM ${t('privacy_exhibit_scopes')} s WHERE s.kind=? AND NOT EXISTS(SELECT 1 FROM ${t(table)} p WHERE p.id=s.subject_id) LIMIT 1`).bind(kind).first())fail('Invalid retained privacy classification subject.')
- for(const table of ['privacy_requests','vendor_document_reviews','questionnaire_drafts','tailoring_proposals'])for await(const rows of pages(env,table,t(table)))for(const r of rows){
+ for(const table of ['questionnaires','privacy_requests','vendor_document_reviews','questionnaire_drafts','tailoring_proposals'])for await(const rows of pages(env,table,t(table)))for(const r of rows){
+  if(table==='questionnaires'){
+   if(r.format==='pdf'){
+    try {
+     if(r.media_type!==pdfMediaType||r.object_key!=='questionnaires/'+r.id||
+         typeof r.mapping_json!=='string'||typeof r.questions_json!=='string'||
+         !validPdfReview(JSON.parse(r.mapping_json),JSON.parse(r.questions_json)))throw Error()
+    }catch{fail('Invalid retained PDF questionnaire review.')}
+   }
+   continue
+  }
   if(typeof r.snapshot_json!=='string'||await sha(new TextEncoder().encode(r.snapshot_json))!==r.snapshot_hash)fail('Retained review fingerprint does not match.')
   let value:any;try{value=JSON.parse(r.snapshot_json)}catch{fail('Invalid retained review JSON.')}
   if(table==='privacy_requests'){if(value.kind!==r.kind||value.subject!==r.subject_id||!['preview','pending','complete','partial'].includes(String(r.state)))fail('Invalid retained erasure scope.')}
   else if(table==='questionnaire_drafts') {
-   const q=await env.DB.prepare(`SELECT questions_json,sha256 FROM ${t('questionnaires')} WHERE id=?`).bind(r.questionnaire_id).first<{questions_json:string;sha256:string}>()
-   if(!q||JSON.stringify(value.questions)!==q.questions_json||value.template_sha256!==q.sha256||!Array.isArray(value.answers)||value.answers.length!==value.questions.length)fail('Questionnaire draft contradicts its retained template.')
+   const q=await env.DB.prepare(`SELECT questions_json,sha256,format,mapping_json FROM ${t('questionnaires')} WHERE id=?`).bind(r.questionnaire_id).first<{questions_json:string;sha256:string;format:string;mapping_json:string}>()
+   if(!q||(q.format==='pdf'&&!JSON.parse(q.mapping_json).reviewed)||JSON.stringify(value.questions)!==q.questions_json||value.template_sha256!==q.sha256||!Array.isArray(value.answers)||value.answers.length!==value.questions.length)fail('Questionnaire draft contradicts its retained template.')
    const stats={cited:0,flagged:0,conflicting:0,total:value.answers.length}
    for(const [i,a]of value.answers.entries()){
     if(a.id!==value.questions[i].id||!['cited','flagged','conflicting'].includes(a.state)||!Array.isArray(a.citations))fail('Invalid retained questionnaire answer.')
