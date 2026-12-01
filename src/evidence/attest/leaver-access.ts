@@ -2,20 +2,37 @@ import type { Bindings } from '../../auth.server'
 import { manualReadbacks, type ManualReadback } from '../access/manual-readback'
 import { Refusal } from '../upload'
 
-// Freeze the latest reviewed matches in the same transaction as the departure.
-// The departure itself supplies the accountable owner and due date.
+// Freeze reviewed account matches in the same transaction as the departure.
+// A replacement list keeps the match while that account key stays on the list.
 export function leaverAccessItems(env: Bindings, person: string) {
  return env.DB.prepare(`
+  WITH departure AS (
+   SELECT person_id,departed_at FROM people_departures WHERE person_id=?
+  ), lists AS (
+   SELECT u.id,u.source_system,ROW_NUMBER() OVER (
+    PARTITION BY u.source_system ORDER BY u.as_of DESC,u.uploaded_at DESC,u.rowid DESC
+   ) AS recency
+   FROM population_uploads u CROSS JOIN departure d
+   WHERE u.kind='accounts' AND u.uploaded_at<=d.departed_at AND u.as_of<=substr(u.uploaded_at,1,10)
+  ), decisions AS (
+   SELECT l.source_system,r.row_key,l.recency,m.person_id,m.state,ROW_NUMBER() OVER (
+    PARTITION BY l.source_system,r.row_key ORDER BY l.recency
+   ) AS newest
+   FROM lists l JOIN population_rows r ON r.upload_id=l.id
+   JOIN population_matches m ON m.row_id=r.id CROSS JOIN departure d
+   WHERE m.state IN ('approved','rejected') AND m.decided_at<=d.departed_at
+  )
   INSERT INTO leaver_access_items(person_id,account_row_id)
-  SELECT m.person_id,r.id
-  FROM population_matches m
-  JOIN population_rows r ON r.id=m.row_id
-  JOIN population_uploads u ON u.id=r.upload_id
-  JOIN people_departures d ON d.person_id=m.person_id
-  WHERE m.person_id=? AND m.state='approved' AND u.kind='accounts'
-   AND u.id=(SELECT id FROM population_uploads
-    WHERE kind='accounts' AND source_system=u.source_system AND uploaded_at<=d.departed_at
-    ORDER BY uploaded_at DESC,rowid DESC LIMIT 1)
+  SELECT d.person_id,r.id
+  FROM departure d JOIN decisions m ON m.person_id=d.person_id
+  JOIN lists l ON l.source_system=m.source_system AND l.recency=1
+  JOIN population_rows r ON r.upload_id=l.id AND r.row_key=m.row_key
+  WHERE m.newest=1 AND m.state='approved'
+   AND NOT EXISTS (
+    SELECT 1 FROM lists between_lists
+    LEFT JOIN population_rows seen ON seen.upload_id=between_lists.id AND seen.row_key=m.row_key
+    WHERE between_lists.source_system=m.source_system AND between_lists.recency<m.recency AND seen.id IS NULL
+   )
  `).bind(person)
 }
 
@@ -34,10 +51,13 @@ export async function leaverChecklist(env: Bindings, person: string) {
   JOIN population_uploads u ON u.id=r.upload_id
   WHERE i.person_id=? ORDER BY u.source_system,r.row_key
  `).bind(person).all<{ account_key: string; app: string; id: string; filename: string; uploaded_at: string; uploaded_name: string; as_of: string; account: string }>()).results
- const readbacks = accounts.length ? await env.DB.batch<ManualReadback>(accounts.map(account => {
-  const since = account.as_of > due_date ? account.as_of : due_date
-  return manualReadbacks(env, account.app, account.account_key, departure.departed_at, since)
- })) : []
+ const readbacks: D1Result<ManualReadback>[] = []
+ for (let offset = 0; offset < accounts.length; offset += 100) {
+  const statements = accounts.slice(offset, offset + 100).map(account => manualReadbacks(
+   env, account.app, account.account_key, departure.departed_at, due_date,
+  ))
+  readbacks.push(...await env.DB.batch<ManualReadback>(statements))
+ }
  const items = accounts.map(({ app, account, account_key, ...original }, index) => {
   const provenance = 'manually-asserted' as const
   const history = readbacks[index].results.map(readback => ({ ...readback, provenance }))

@@ -21,7 +21,7 @@ export function leaverChecklistView(checklist: Checklist) {
   proofLink(item.proof) + (item.history.length > 1 ? `<details><summary>List history</summary><ul>${item.history.slice(1).map(proof => `<li>${proofLink(proof)}</li>`).join('')}</ul></details>` : ''),
  ])
  const content = items.length
-  ? `<p class="panel-intro"><a href="/app/populations">Upload an updated account list</a> for the same app to record removal or deactivation.</p>${table(['Account', 'App', 'Owner', 'Due', 'Status', 'List evidence'], items, 'Leaver access checklist')}`
+  ? `<p class="panel-intro"><a href="/app/populations">Upload an updated account list</a> using the app name shown here as the source system.</p>${table(['Account', 'App', 'Owner', 'Due', 'Status', 'List evidence'], items, 'Leaver access checklist')}`
   : '<p>No matched app accounts were recorded for this departure.</p>'
  return `<p class="page-intro"><a href="/app/people">People</a> · Departure recorded ${when(checklist.person.departed_at)}</p>${slab(`<section aria-labelledby="leaver-checklist"><h2 id="leaver-checklist">${escape(checklist.person.name)}</h2>${content}</section>`)}`
 }
