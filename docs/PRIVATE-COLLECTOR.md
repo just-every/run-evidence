@@ -67,3 +67,34 @@ restore the connection inactive. The owner must issue a fresh token before the
 installed collector can report again. No third-party collector or model receives
 these records; data stays in this installation and its private custody archives.
 The collector costs USD $0 from Evidence; local execution and hosting are yours.
+
+## Local Semgrep findings
+
+In **Vulnerabilities → Local scanner findings**, choose **Set up a Semgrep
+collector**. Review the fields and register the checkout label. Install
+Semgrep Community Edition on the private computer, make `semgrep` available on
+PATH, and put the receiving token in the private service environment as
+`EVIDENCE_COLLECTOR_TOKEN`. Run the command shown on the connection:
+
+```sh
+node scripts/private-collector.mjs --origin https://evidence.example \
+  --connection UUID --label "Production service" \
+  --repository /absolute/path/to/checkout --rules /absolute/path/to/rules.yml
+```
+
+Use one local YAML rules file and the same checkout directory for each retest.
+Semgrep runs the Community Edition engine with metrics, version checks and
+inline suppressions disabled. The report contains the scope digest, number of
+files scanned, digests for each checked rule/file pair, and rule IDs, relative paths, first lines, severity and match counts
+for findings. Code, rule bodies and raw scanner output stay on the computer.
+Rule metadata can set `evidence_severity` to critical, high, medium or low.
+Semgrep ERROR, WARNING and INFO otherwise map to high, medium and low.
+
+One finding groups the matches for one rule in one file. Its due date is fixed
+at first detection. A successful rescan verifies a fix only if the original
+rule checked the file in the same scope and found no match. An interrupted scan,
+a skipped rule or file, or a missing file leaves the finding open. A recurrence reopens
+the same record and retains every sighting and verified fix. Scope changes
+require a separate reviewed connection. Each scan is limited to five minutes,
+1,000 checked rule/file pairs, 1,000 scanned files, 100 findings and a 96,000-byte report. Review scan outcomes
+in **Connections** and individual history in **Vulnerabilities**.

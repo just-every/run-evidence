@@ -2,8 +2,9 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { collectGit } from './private-collector/git.mjs'
+import { collectSemgrep } from './private-collector/semgrep.mjs'
 
-const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--scan-ai-sdks]
+const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--scan-ai-sdks | --rules LOCAL.yml]
 
 Requires Node.js 22+ and Git. Copy private-collector.mjs and the adjacent
 private-collector/ directory together to install; no npm dependencies are needed.
@@ -31,6 +32,15 @@ URLs or Git diagnostics are sent. Git never fetches or writes.
 Unreadable repositories send outcome=failed, error=repository_unreadable,
 revision and observedAt, with no resource. Source failures and delivery failures
 exit nonzero; a delivered source failure never reports success.
+
+With --rules, use a reviewed Semgrep connection and an installed Semgrep Community
+Edition CLI. Scan one local directory using one local YAML rules file. Send the
+registered label, scope and rule/file coverage digests, and each matching rule ID,
+relative file path, first line, severity and match count. Source contents,
+messages, rule bodies and scanner diagnostics stay local. ERROR, WARNING and
+INFO map to high, medium and low; rules can set metadata.evidence_severity
+to critical, high, medium or low. Run again on the same directory and rules to
+verify a fix. Failed and incomplete scans cannot verify a fix.
 `
 
 function parseOptions(args) {
@@ -44,16 +54,17 @@ function parseOptions(args) {
       continue
     }
     const value = args[++i]
-    if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
+    if (!['--origin', '--connection', '--label', '--repository', '--rules'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
     options[key] = value
   }
-  if (Object.keys(options).length !== 4) throw new Error('arguments')
+  if (['--origin', '--connection', '--label', '--repository'].some(key => !options[key])) throw new Error('arguments')
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(options['--connection'])) throw new Error('arguments')
   if (!options['--label'].trim() || /[\u0000-\u001f\u007f]/.test(options['--label'])) throw new Error('arguments')
   const origin = new URL(options['--origin'])
   const loopback = origin.hostname === 'localhost' || origin.hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(origin.hostname)
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol === 'http:' && !loopback)) throw new Error('arguments')
-  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], scanAiSdks }
+  if (scanAiSdks && options['--rules']) throw new Error('arguments')
+  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], scanAiSdks, rules: options['--rules'] }
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -75,8 +86,11 @@ export async function main(args = process.argv.slice(2)) {
   let observation
   const revision = options.scanAiSdks ? 'private-git/v2' : 'private-git/v1'
   try {
+    if (options.rules) observation = await collectSemgrep(options.repository, options.rules, options.label)
+    else {
     const { attributes, aiSdkScan } = await collectGit(options.repository, options.scanAiSdks)
     observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}) }
+    }
   } catch {
     observation = { revision, outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }
   }
@@ -101,7 +115,7 @@ export async function main(args = process.argv.slice(2)) {
     return 1
   }
   if (observation.outcome === 'failed') {
-    console.error('Repository unreadable; failure reported.')
+    console.error(options.rules ? 'Semgrep scan incomplete; failure reported.' : 'Repository unreadable; failure reported.')
     return 1
   }
   if (observation.aiSdkScan?.error) {

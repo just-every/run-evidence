@@ -11,6 +11,11 @@ export const sdkSchema: ResourceSchema = { fields: { manifest_path: 'string', co
 export const dataFields = 'Repository label, branch count, distinct branch-head count, HEAD commit ID and commit time, and bare-repository state. The optional AI SDK scan adds recognized package names from the root package.json. File contents, dependency versions, authors, remote URLs, local repository paths and credentials stay on the collector computer.'
 export const unsupported = 'Hosted branch protection, required review/check policies, repository privacy, membership/MFA and dependency/secret alerts cannot be read from local Git. They stay unknown; attach manual evidence to the relevant control requirement or connect the hosting provider.'
 const exact = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
+export function reportTime(value: unknown, now: Date): string {
+ const observed = typeof value === 'string' ? Date.parse(value) : NaN
+ if (!Number.isFinite(observed) || new Date(observed).toISOString() !== value || observed > now.getTime() + 5 * 60000 || observed < now.getTime() - 3600000) throw new Refusal('The source read must be within the last hour, with at most five minutes of clock skew.')
+ return value as string
+}
 export function validateReport(body: unknown, label: string, now: Date, reviewedRevision: string) {
  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Refusal('Send one collector report.')
  const b = body as Record<string, unknown>, complete = b.outcome === 'complete', failed = b.outcome === 'failed'
