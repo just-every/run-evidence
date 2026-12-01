@@ -34,7 +34,7 @@ const optionalTableGroups = [
  ['privacy_exhibit_scopes'], vendorReviewTables, answerTables, tailoringTables,
  codeManifestTables, auditTables, sharingTables, evidenceDecisionTables,
  originalTrustTables, trustGrantTables, Object.keys(onboardingColumns),
-  Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'], reportTables,
+  Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'], reportTables, ['vendor_reassessments'],
 ]
 
 function matchesPortableRegistry(value: unknown) {
@@ -56,7 +56,8 @@ function matchesPortableRegistry(value: unknown) {
  }
  const expected = Object.fromEntries(Object.entries(registry).filter(([table]) => !omitted.has(table)))
  if (JSON.stringify(tables.product_audit) === JSON.stringify(auditColumnsBefore)) expected.product_audit = auditColumnsBefore
- return JSON.stringify(tables) === JSON.stringify(expected)
+ return Object.keys(tables).length === Object.keys(expected).length
+  && Object.entries(expected).every(([table, columns]) => JSON.stringify(tables[table]) === JSON.stringify(columns))
 }
 
 export async function decodePortable(env:Store,session:Session,reader:Reader,first:{data:any;bytes:Uint8Array;prefix:Uint8Array},options:RestoreOptions={}) {

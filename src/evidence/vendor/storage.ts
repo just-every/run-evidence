@@ -3,6 +3,7 @@ import { validDate } from '../model'
 import { Refusal, MAX_FILE } from '../upload'
 import { auditStatement, list, oneOf, parseList, text, type Actor, type Input } from '../door'
 import { requirePerson } from '../program/people'
+import { accessReassessment } from './reassessment'
 // VENDOR-001 supplier register: profile, subprocessors, retained documents and
 // the marketing claims that stay apart from verified evidence.
 export const criticalities = ['low', 'medium', 'high', 'critical'] as const
@@ -60,9 +61,11 @@ export async function updateProfile(env: Bindings, actor: Actor, id: string, inp
  const prior = await profileOf(env, id), reason = text(input, 'reason', 500)
  const f = profileFields(input, criticality, now), revision = (prior?.revision ?? 0) + 1
  const owner = typeof input.owner_person_id === 'string' && input.owner_person_id ? (await requirePerson(env, input.owner_person_id, 'business owner')).id : vendor.owner_person_id
+ const access = typeof input.data_access === 'string' ? input.data_access.trim().slice(0, 500) : null
  const values = [f.website, f.service, f.contact_name, f.contact_email, JSON.stringify(f.data_types), f.region, f.annual_cost_usd, f.risk_tier, f.tier_basis, f.renewal_date, revision, actor.name, f.at] as const
  await env.DB.batch([
-  env.DB.prepare('UPDATE vendors SET criticality=?,owner_person_id=?,data_access=?,updated_at=? WHERE id=?').bind(criticality, owner, typeof input.data_access === 'string' ? input.data_access.trim().slice(0, 500) : vendor.data_access, f.at, id),
+  ...accessReassessment(env, actor, id, access, f.data_types, reason, now),
+  env.DB.prepare('UPDATE vendors SET criticality=?,owner_person_id=?,data_access=COALESCE(?,data_access),updated_at=? WHERE id=?').bind(criticality, owner, access, f.at, id),
   prior ? env.DB.prepare('UPDATE vendor_profiles SET website=?,service=?,contact_name=?,contact_email=?,data_types=?,region=?,annual_cost_usd=?,risk_tier=?,tier_basis=?,renewal_date=?,revision=?,updated_by=?,updated_at=? WHERE vendor_id=?').bind(...values, id)
    : env.DB.prepare('INSERT INTO vendor_profiles(website,service,contact_name,contact_email,data_types,region,annual_cost_usd,risk_tier,tier_basis,renewal_date,revision,updated_by,updated_at,vendor_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values, id),
   auditStatement(env, actor, 'vendor.profile-updated', 'vendor:' + id, now, 'succeeded', `tier ${f.risk_tier}, renewal ${f.renewal_date ?? 'none'}`, { reason, revision }),
