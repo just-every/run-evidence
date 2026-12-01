@@ -44,9 +44,10 @@ export function memberHandler(clock: () => Date) {
     const [assignment] = await memberAssignments(env, person.id, now, question[1])
     if (!assignment) return json({ error: 'Question assignment not found.' }, 404)
     if (isApi) return json(assignment)
-    const { id, questionnaire, question_id, question: prompt, section, format, due_date, status, response } = assignment
+    const { id, questionnaire, question_id, question: prompt, section, format, options, due_date, status, response } = assignment
+    const allowed = options?.length ? `<p>Allowed values${format === 'multi-select' ? ' (enter a JSON list of values)' : ''}</p><ul>${options.map(o => `<li>${escape(o.label)} <code>${escape(o.value)}</code></li>`).join('')}</ul>` : ''
     return page('Questionnaire assignment', slab(`<section aria-labelledby="assigned-question"><h2 id="assigned-question">${escape(questionnaire)}</h2>
-     <p>${escape([section,question_id,format].filter(Boolean).join(' · '))}</p><p>${escape(prompt)}</p><p>${stateChip(status)} · Due ${when(due_date)}</p>
+     <p>${escape([section,question_id,format].filter(Boolean).join(' · '))}</p><p>${escape(prompt)}</p><p>${stateChip(status)} · Due ${when(due_date)}</p>${allowed}
      ${response === null ? `<form method="post" action="/me/questionnaire-assignments/${id}"><label>Response<textarea name="response" required maxlength="10000"></textarea></label><p>The questionnaire owner will review your response for citations and approval.</p><button>Submit for review</button></form>` : `<h3>Your response</h3><blockquote>${escape(response)}</blockquote>`}
      <p><a href="/me#questionnaire-tasks">Back to my tasks</a></p></section>`), 200, { member: true, owner: person.name })
    }

@@ -38,7 +38,7 @@ export function questionnaireAssignmentsView(
    <details><summary>Change assignment for ${escape(q.id)}</summary><form method="post" action="${base}/assignments">
    <input type="hidden" name="question_id" value="${escape(q.id)}"><input type="hidden" name="assignment_id" value="${a.id}">
    ${formFields(a.person_id, a.due_date < today ? '' : a.due_date)}<button>Save assignment</button></form></details>` : ''
-  return [escape(`${q.id} · ${q.question}`), escape(a.person_name), when(a.due_date), stateChip(a.status), review + reassign]
+  return [`<span id="assignment-${escape(a.id)}">${escape(`${q.id} · ${q.question}`)}</span>`, escape(a.person_name), when(a.due_date), stateChip(a.status), review + reassign]
  })
  return slab(`<section aria-labelledby="questionnaire-assignments"><h2 id="questionnaire-assignments">Question assignments</h2>
  ${progress ? `<ul>${progress}</ul>${table(['Question', 'Teammate', 'Due', 'Status', 'Actions'], rows, 'Question assignments')}` : '<p>No questions assigned.</p>'}

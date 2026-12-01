@@ -16,9 +16,9 @@ export function baseRow(table:string,row:Record<string,any>) {
   if(!['answer','trust'].includes(row.subject_kind)||!source||typeof source.kind!=='string'||typeof source.source_id!=='string'||typeof source.quote!=='string'||typeof source.href!=='string'||!/^\/app\//.test(source.href)||! /^[a-f0-9]{64}$/.test(source.fingerprint))fail('Invalid promise dependency.')
  }
  if(table==='questionnaire_assignments'){
-  if(typeof row.id!=='string'||!/^[-a-f0-9]{36}$/.test(row.id)||!validDate(row.due_date)||!timestamp(row.assigned_at)||
-    row.due_date<row.assigned_at.slice(0,10)||(row.submitted_at!==null&&(!timestamp(row.submitted_at)||row.submitted_at<row.assigned_at))||
-    (row.response===null)!==(row.submitted_at===null)||(row.response!==null&&(typeof row.response!=='string'||!row.response.trim()||row.response.length>10000)))fail('Invalid questionnaire assignment.')
+  if(typeof row.id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.id)||!validDate(row.due_date)||!timestamp(row.assigned_at)||
+    row.due_date<row.assigned_at.slice(0,10)||(row.submitted_at!==null&&(!timestamp(row.submitted_at)||Date.parse(row.submitted_at)<Date.parse(row.assigned_at)))||
+    (row.response===null)!==(row.submitted_at===null)||(row.response!==null&&(typeof row.response!=='string'||!row.response.trim()||row.response.includes('\0')||row.response.length>10000)))fail('Invalid questionnaire assignment.')
  }
  if(!Object.hasOwn(columns,table))return
  for(const c of columns[table as keyof typeof columns]){const v=row[c];if(v===null&&nullable.has(table+'.'+c))continue;if(table==='exhibits'&&c==='size'){if(!Number.isSafeInteger(v)||v<1||v>10*1024*1024)fail('Invalid exhibit size.');continue}if(typeof v!=='string'||!v||v.length>(c==='source'?1000:1024))fail('Invalid custody field.');if((c==='id'||c.endsWith('_id')||['added_by','supersedes'].includes(c))&&!/^[A-Za-z0-9_-]{1,128}$/.test(v))fail('Invalid record identity.');if(c.endsWith('_at')&&!timestamp(v))fail('Invalid custody timestamp.')}
@@ -35,8 +35,10 @@ export async function validateRelationships(env:Store,id:string) {
  invalid(`SELECT 1 FROM ${t('promise_dependencies')} d WHERE (d.subject_kind='answer' AND NOT EXISTS(SELECT 1 FROM ${t('questionnaire_drafts')} a WHERE a.id=d.subject_id)) OR (d.subject_kind='trust' AND NOT EXISTS(SELECT 1 FROM ${t('trust_updates')} u WHERE u.id=d.subject_id)) LIMIT 1`,'Promise dependency has no exact subject revision.')
  invalid(`SELECT 1 FROM ${t('questionnaire_assignments')} a
   JOIN ${t('questionnaire_drafts')} d ON d.id=a.draft_id
+  JOIN ${t('questionnaires')} q ON q.id=a.questionnaire_id
   JOIN ${t('people')} p ON p.id=a.person_id
   WHERE a.questionnaire_id<>d.questionnaire_id OR p.kind NOT IN ('employee','contractor')
+    OR NOT EXISTS(SELECT 1 FROM json_each(q.questions_json) j WHERE json_extract(j.value,'$.id')=a.question_id)
     OR NOT EXISTS(SELECT 1 FROM json_each(d.snapshot_json,'$.answers') j
       WHERE json_extract(j.value,'$.id')=a.question_id AND json_extract(j.value,'$.state') IN ('flagged','conflicting')) LIMIT 1`,'Questionnaire assignment does not match a flagged draft question and teammate.')
  invalid(`SELECT 1 FROM ${t('exhibits')} e WHERE NOT EXISTS(SELECT 1 FROM ${t('receipts')} r WHERE r.exhibit_id=e.id) LIMIT 1`,'Exhibit has no immutable receipt.')
