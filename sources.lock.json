@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "0d62a3a29a1e3ba7d78d0c9baaa58a6d77437cf749df8bc8ab2c4f1c3d063c58",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3393,6 +3393,7 @@
           "src/site/styles/site.css",
           "src/site/styles/timeline.css",
           "src/site/styles/trust.css",
+          "test-budget.json",
           "tests/access.mjs",
           "tests/agent.mjs",
           "tests/api.mjs",
@@ -3700,7 +3701,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "0d62a3a29a1e3ba7d78d0c9baaa58a6d77437cf749df8bc8ab2c4f1c3d063c58",
       "executable": false
     },
     "LICENSE": {
@@ -4620,7 +4621,7 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "abb8b2d8739f2b0e997dbb67c10e3c64c789adfc1d809c8b3d8ec41b68db1b6a",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -8039,6 +8040,10 @@
       "sha256": "990c518540310961df942ec7a2c8cd30831eabf1a7f1fd6d9c6922c2470c85cb",
       "executable": false
     },
+    "test-budget.json": {
+      "sha256": "4832fc510def28b7b1c5cdbdbf3fffd8fffe7c4905540ed05e0ce022302a8195",
+      "executable": false
+    },
     "tests/access.mjs": {
       "sha256": "7b2974a5b196cb6039cad30ba43b3cc19e9b5e20b4d926d6a472768951d30e93",
       "executable": false
@@ -8472,7 +8477,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "1b58ccf9f9cf7b40c85ce83e176925e689d102ab96133cdedea82da26510bf8c",
+      "sha256": "3fdff7ea990f96ce9ced17c4d78105ea7fc8e1b03afd4b09c10104b4552539e6",
       "executable": false
     },
     "tests/inventory-browser.mjs": {
@@ -8632,7 +8637,7 @@
       "executable": false
     },
     "tests/work.mjs": {
-      "sha256": "b7c34b7953de3ddeaf8565f72030df46a1dae0ee9eb739a2877335e74264ca76",
+      "sha256": "f4539f3477616febdf77dfd647936ee830874c27afcdc6b96e1f433ac52ee972",
       "executable": false
     },
     "tsconfig.json": {

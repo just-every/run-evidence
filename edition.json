@@ -3385,6 +3385,7 @@
           "src/site/styles/site.css",
           "src/site/styles/timeline.css",
           "src/site/styles/trust.css",
+          "test-budget.json",
           "tests/access.mjs",
           "tests/agent.mjs",
           "tests/api.mjs",
