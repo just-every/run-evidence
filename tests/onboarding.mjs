@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { runtime } from './helpers/runtime.mjs'
-
+import { archiveHeaderWithoutTable } from './helpers/portable-format.mjs'
 const require = createRequire(import.meta.url)
 const { build } = createRequire(require.resolve('wrangler/package.json'))('esbuild')
 const bundled = await build({ entryPoints: ['src/evidence/training/courses.ts'], bundle: true, write: false, format: 'esm', platform: 'neutral' })
@@ -78,6 +78,13 @@ try {
  app.setCookie(owner)
  const leeSession = await invite(lee, 'lee@northstar.test')
  app.setCookie(owner)
+ for (const scope of [{ scope_kind: 'business' }, ...['personnel', 'connector-data'].map(scope_ref => ({ scope_kind: 'area', scope_ref }))]) {
+  await post('/api/roles/grants', { email: 'lee@northstar.test', role: 'compliance_manager', reason: 'Review onboarding access boundaries', ...scope }, 201)
+ }
+ app.setCookie(leeSession)
+ await post(`/api/populations/rows/${leeRow.id}/match`, { decision: 'approved' }, 403)
+ await post('/api/attestations/onboarding', { policy_id: required, audience: 'off' }, 403)
+ app.setCookie(owner)
  await app.clock('2026-10-12T03:55:00Z')
  await app.tick()
  assert.deepEqual(await checklists(), [])
@@ -104,8 +111,6 @@ try {
  app.setCookie(leeSession)
  assert.equal((await get('/api/me')).onboarding, null)
  await get('/api/me/assignments/' + opened.tasks[0].assignment_id, 404)
- await post('/api/attestations/onboarding', { policy_id: required, audience: 'off' }, 403)
-
  app.setCookie(owner)
  await publish('Incident reporting', today, 'no')
  app.setCookie(patSession)
@@ -138,7 +143,6 @@ try {
  assert.equal(completed.tasks[1].score, 100)
  assert.match(await get('/app/people'), /2 of 2 tasks complete/)
  console.log('PASS LIFECYCLE-001: confirmed hire receives applicable tasks once at local day one; owner and hire see the exact acknowledgment and passing result')
-
  const lateAt = '2026-10-13T14:00:00Z'
  await app.clock(lateAt)
  const missedPath = `/api/populations/rows/${leeRow.id}/open-onboarding`
@@ -172,7 +176,6 @@ try {
  assert.deepEqual((await get('/api/me')).onboarding.tasks, late.tasks)
  app.setCookie(owner)
  console.log('PASS LIFECYCLE-001: the owner can open a missed checklist once after approving a late roster match')
-
  const archive = await app.fetch('/api/archive/export')
  assert.equal(archive.status, 200)
  const archiveBytes = await archive.arrayBuffer()
@@ -182,11 +185,7 @@ try {
   assert.deepEqual((await (await destination.fetch('/api/people')).json()).onboarding, [])
   assert.equal((await destination.fetch('/api/me', { headers: { cookie: patSession } })).status, 401)
   const restore = body => destination.fetch('/api/archive/restore', { method: 'POST', headers: { origin: destination.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body })
-  const bytes = Buffer.from(archiveBytes), magicLength = Buffer.byteLength('EVIDENCE-ARCHIVE\n')
-  const header = JSON.parse(bytes.subarray(magicLength + 4, magicLength + 4 + bytes.readUInt32BE(magicLength)))
-  delete header.tables.onboarding_tasks
-  const payload = Buffer.from(JSON.stringify(header)), prefix = Buffer.alloc(4); prefix.writeUInt32BE(payload.length)
-  const incomplete = await restore(Buffer.concat([bytes.subarray(0, magicLength), prefix, payload]))
+  const incomplete = await restore(archiveHeaderWithoutTable(archiveBytes, 'onboarding_tasks'))
   assert.equal(incomplete.status, 400)
   assert.match(await incomplete.text(), /incomplete portable archive registry/)
   const restored = await restore(archiveBytes)

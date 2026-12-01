@@ -4,6 +4,15 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const base=['controls','requirements','exhibits','receipt_actors','receipts','review_folders','review_folder_controls','review_events']
 const agents=['agent_tokens','agent_proposals','agent_decisions']
 const onboardingTables=['policy_onboarding_audiences','onboarding_checklists','onboarding_tasks']
+export function archiveHeaderWithoutTable(archive,table) {
+ const bytes=Buffer.from(archive),magicLength=Buffer.byteLength('EVIDENCE-ARCHIVE\n')
+ const header=JSON.parse(bytes.subarray(magicLength+4,magicLength+4+bytes.readUInt32BE(magicLength)))
+ assert.ok(Object.hasOwn(header.tables,table))
+ delete header.tables[table]
+ const payload=Buffer.from(JSON.stringify(header)),prefix=Buffer.alloc(4)
+ prefix.writeUInt32BE(payload.length)
+ return Buffer.concat([bytes.subarray(0,magicLength),prefix,payload])
+}
 export function decodeArchive(bytes){
  let at=Buffer.byteLength('EVIDENCE-ARCHIVE\n')
  const take=n=>{assert.ok(at+n<=bytes.length,'complete archive frame');const b=bytes.subarray(at,at+n);at+=n;return b}

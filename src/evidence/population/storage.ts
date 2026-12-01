@@ -85,11 +85,15 @@ export async function admit(env: Bindings, actor: Actor, upload: Upload, now: Da
  ])
  return { id, rows: rows.length }
 }
-export async function decide(env: Bindings, actor: Actor, rowId: string, input: Record<string, unknown>, now: Date) {
- const row = await env.DB.prepare('SELECT id,upload_id FROM population_rows WHERE id=?').bind(rowId).first<{ id: string; upload_id: string }>()
+export async function decide(env: Bindings, actor: Actor, rowId: string, input: Record<string, unknown>, now: Date, owner: boolean) {
+ const row = await env.DB.prepare(`
+  SELECT r.upload_id,u.kind,json_extract(r.attributes_json,'$.start_date') AS start_date
+  FROM population_rows r JOIN population_uploads u ON u.id=r.upload_id WHERE r.id=?
+ `).bind(rowId).first<{ upload_id: string; kind: Kind; start_date: string | null }>()
  if (!row) throw new Refusal('Row not found.', 404)
  const decision = String(input.decision), person = typeof input.person_id === 'string' && input.person_id ? input.person_id : null
  if (!['approved', 'rejected'].includes(decision)) throw new Refusal('Approve or reject the match.')
+ if (decision === 'approved' && !owner && row.kind === 'roster' && row.start_date) throw new Refusal('Only the owner can approve a roster match with an onboarding start date.', 403)
  const existing = await env.DB.prepare('SELECT person_id FROM population_matches WHERE row_id=?').bind(rowId).first<{ person_id: string | null }>()
  const chosen = decision === 'approved' ? person ?? existing?.person_id ?? null : existing?.person_id ?? null
  if (decision === 'approved' && !chosen) throw new Refusal('Choose the person this row belongs to.')

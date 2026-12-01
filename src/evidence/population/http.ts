@@ -7,7 +7,7 @@ import { facts, options, personOptions, table } from '../program/view'
 import { people } from '../program/people'
 import { Refusal } from '../upload'
 import { missedOnboarding, openMissedOnboarding } from './onboarding'
-import { admit, columnTemplates, decide, differences, plan, readUpload, rows, uploads, type Kind } from './storage'
+import { admit, columnTemplates, decide, differences, plan, readUpload, rows, uploads, type Kind, type RowView } from './storage'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 const kinds = Object.keys(columnTemplates) as Kind[]
@@ -57,7 +57,11 @@ export function populationHandler(clock: () => Date) {
    const missedIds = new Set(missed.map(hire => hire.row_id))
    const folks = await people(c.env), name = (pid: string) => folks.find(p => p.id === pid)?.name ?? pid
    const head = slab(`<section aria-labelledby="upload-facts"><h2 id="upload-facts">${escape(columnTemplates[u.kind].label)}</h2>${facts([['Source system', escape(u.source_system)], ['True as of', escape(u.as_of)], ['State', stateChip(u.state) + ` stale after ${escape(u.stale_after)}`], ['Provenance', manual(u.uploaded_at) + ` by ${escape(u.uploaded_name)}`], ['File', `${escape(u.filename)} · ${u.size} bytes · <code>${u.sha256.slice(0, 16)}…</code> <a href="/app/populations/${u.id}/file">Download original</a>`], ['Tests', 'Manual rows never satisfy a test that needs a source read; for those tests they are unknown.']])}${diff ? `<h3>Changes since the previous list</h3>${facts([['Joiners', escape(diff.joiners.join(', ') || 'none')], ['Leavers', escape(diff.leavers.join(', ') || 'none')], ['Removed', escape(diff.removed.join(', ') || 'none')]])}` : ''}</section>`)
-   const body = slab(`<section aria-labelledby="rows-title"><h2 id="rows-title">Rows and matches</h2>${table(['Row', 'Key', 'Details', 'Person', ''], list.map(r => [String(r.row_number), escape(r.row_key), escape(Object.entries(r.attributes).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k}: ${v}`).join('; ')), r.match ? `${stateChip(r.match.state)} ${escape(r.match.person ?? (r.match.candidates.length ? 'one of ' + r.match.candidates.map(name).join(' or ') : '—'))}<br><small>${escape(r.match.basis)}</small>` : stateChip('unmatched'), `<form method="post" action="/app/populations/rows/${r.id}/match"><select name="person_id" aria-label="Person for row ${r.row_number}">${personOptions(folks, r.match?.person_id ?? '', 'Proposed person')}</select><select name="decision" aria-label="Decision for row ${r.row_number}"><option value="approved">Approve</option><option value="rejected">Reject</option></select><button class="button-secondary">Decide</button></form>${missedIds.has(r.id) ? `<form method="post" action="/app/populations/rows/${r.id}/open-onboarding"><button class="button-secondary">Open missed onboarding checklist</button></form>` : ''}`]), 'Rows')}</section>`)
+   const matchForm = (r: RowView) => {
+    const ownerReview = c.delegate && u.kind === 'roster' && r.attributes.start_date
+    return `<form method="post" action="/app/populations/rows/${r.id}/match"><select name="person_id" aria-label="Person for row ${r.row_number}">${personOptions(folks, r.match?.person_id ?? '', 'Proposed person')}</select><select name="decision" aria-label="Decision for row ${r.row_number}">${ownerReview ? '' : '<option value="approved">Approve</option>'}<option value="rejected">Reject</option></select><button class="button-secondary">Decide</button></form>${ownerReview ? '<p>Owner approval is required for an onboarding start date.</p>' : ''}`
+   }
+   const body = slab(`<section aria-labelledby="rows-title"><h2 id="rows-title">Rows and matches</h2>${table(['Row', 'Key', 'Details', 'Person', ''], list.map(r => [String(r.row_number), escape(r.row_key), escape(Object.entries(r.attributes).filter(([, v]) => v !== null && v !== '').map(([k, v]) => `${k}: ${v}`).join('; ')), r.match ? `${stateChip(r.match.state)} ${escape(r.match.person ?? (r.match.candidates.length ? 'one of ' + r.match.candidates.map(name).join(' or ') : '—'))}<br><small>${escape(r.match.basis)}</small>` : stateChip('unmatched'), `${matchForm(r)}${missedIds.has(r.id) ? `<form method="post" action="/app/populations/rows/${r.id}/open-onboarding"><button class="button-secondary">Open missed onboarding checklist</button></form>` : ''}`]), 'Rows')}</section>`)
    return page('Population', `${head}${body}`, 200, { owner: c.actor.name, active: 'connections' })
   } },
   { method: 'GET', pattern: new RegExp(`^/app/populations/${id}/file$`), run: async (c, m) => {
@@ -74,7 +78,7 @@ export function populationHandler(clock: () => Date) {
    if (!checklist) throw new Refusal('Choose a current, approved roster match with a past start date, an active person and no checklist.', 409)
    return done(c, '/app/people#onboarding-' + checklist, { id: checklist }, 201)
   } },
-  { method: 'POST', pattern: both(`/populations/rows/${id}/match`), run: async (c, m) => { const uploadId = await decide(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/populations/' + uploadId, { decided: true }) } },
+  { method: 'POST', pattern: both(`/populations/rows/${id}/match`), run: async (c, m) => { const uploadId = await decide(c.env, c.actor, m[1], await readInput(c.request), c.now, !c.delegate); return done(c, '/app/populations/' + uploadId, { decided: true }) } },
 
  ]
  return ownerRoutes(routes, clock)
