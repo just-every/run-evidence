@@ -2,7 +2,7 @@ import type { Bindings } from '../auth.server'
 import { validDate } from './model'
 export const MAX_FILE = 10 * 1024 * 1024
 export class Refusal extends Error { constructor(message: string, public status = 400, public details?: unknown) { super(message) } }
-export async function boundedBody(request: Request, limit: number) {
+export async function boundedBody(request: Pick<Request, 'headers' | 'body'>, limit: number) {
  const declared = request.headers.get('content-length')
  if (declared && (!/^\d+$/.test(declared) || Number(declared) > limit)) throw new Refusal('Upload exceeds the size limit.', 413)
  const reader = request.body?.getReader()

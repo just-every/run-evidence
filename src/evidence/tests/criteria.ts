@@ -50,7 +50,7 @@ export const describe = (criteria: Criterion[]) => criteria.map(c => statement(c
 const instant = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z/g
 /** Why an observation has its result, in words: the failing or unreported criteria, from what was expected and found. */
 export function explain(o: { result: string; reason: string; expected_json: string; actual_json: string }) {
- if (o.result !== 'fail' && !(o.result === 'unknown' && o.reason.startsWith('Source did not expose'))) return o.reason.replace(instant, usInstant)
+ if (!(o.result === 'fail' && o.reason.startsWith('Fails ')) && !(o.result === 'unknown' && o.reason.startsWith('Source did not expose'))) return o.reason.replace(instant, usInstant)
  const criteria = parseCriteria(o.expected_json), actual = JSON.parse(o.actual_json) as Record<string, unknown>, e = evaluate(criteria, actual)
  return [...e.failing, ...e.unknown].map(a => statement(criteria.find(c => c.attribute === a)!, actual[a] ?? null)).join('; ')
 }
