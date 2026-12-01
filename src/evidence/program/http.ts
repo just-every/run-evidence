@@ -22,7 +22,7 @@ import { boardPage } from './board-view'
 import { boundaryPanel, handoffPack } from './boundary'
 import { acceptLibraryRevision, libraryReview } from './library'
 import { libraryPage } from './library-view'
-import { localLearnerEnabled } from '../attest/local-learner'
+import { localInvitationPeople } from '../attest/local-learner'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 
@@ -115,9 +115,8 @@ export function programHandler(clock: () => Date) {
   { method: 'GET', pattern: both('/people'), run: async c => {
    const rows = (await c.env.DB.prepare('SELECT p.id,p.name,p.email,p.kind,p.created_at,d.departed_at,d.access_outcome FROM people p LEFT JOIN people_departures d ON d.person_id=p.id ORDER BY p.name,p.id').all<Person & { departed_at: string | null; access_outcome: string | null }>()).results
    if (c.isApi) return json({ people: rows })
-   const local = !c.delegate && localLearnerEnabled(c.env)
-   const mail = !local || !!c.env.MAIL_PROVIDER && !['development', 'none'].includes(c.env.MAIL_PROVIDER)
-   return peoplePage(rows, c.actor.name, await populationMemberships(c.env, c.now), { local, mail })
+   const [manual, local] = await Promise.all([populationMemberships(c.env, c.now), c.delegate ? new Set<string>() : localInvitationPeople(c.env)])
+   return peoplePage(rows, c.actor.name, manual, local, c.env.MAIL_PROVIDER !== 'none')
   } },
   { method: 'POST', pattern: both('/people'), run: async c => done(c, '/app/people', await addPerson(c.env, c.actor, await readInput(c.request), c.now), 201) },
   { method: 'POST', pattern: both(`/requirements/${id}/schedule`), run: async (c, m) => { await scheduleRequirement(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/requirements/' + m[1], { scheduled: true }) } },

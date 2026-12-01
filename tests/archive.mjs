@@ -20,6 +20,8 @@ const rows=async(app,table)=>(await app.db.prepare(`SELECT * FROM ${table} ORDER
 const snapshot=async app=>Object.fromEntries(await Promise.all(tableNames.map(async t=>[t,await rows(app,t)])))
 const assertEmpty=async app=>{for(const t of tableNames)assert.equal((await rows(app,t)).length,0,t+' remains empty');assert.equal((await(await app.mf.getR2Bucket('EXHIBITS')).list()).objects.length,0)}
 const restore=(app,bytes,dry=false)=>app.fetch('/api/archive/restore'+(dry?'?dry-run=1':''),{method:'POST',headers:{origin:app.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:bytes})
+const postJSON=(app,path,body,cookie)=>app.fetch(path,{method:'POST',headers:{origin:app.origin,'content-type':'application/json',...(cookie===undefined?{}:{cookie})},body:JSON.stringify(body)})
+const claimLocal=(app,invitation)=>postJSON(app,'/auth/local-learner/accept',{invitation},'')
 const createControl=async(app,name)=>{const res=await app.fetch('/app/controls',{method:'POST',headers:{origin:app.origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name,group:'Access',proof:'Dated proof',cadence:'daily'})});assert.equal(res.status,303);return res.headers.get('location').split('/').at(-1)}
 const upload=async(app,id,bytes,supersedes)=>{const form=new FormData();Object.entries({source:'archive source',covered_from:'2026-10-11',covered_to:'2026-10-11',...(supersedes?{supersedes}:{})}).forEach(([k,v])=>form.set(k,v));form.set('file',new File([bytes],'proof.html',{type:'text/html'}));const res=await app.fetch('/app/requirements/'+id+'/uploads',{method:'POST',headers:{origin:app.origin},body:form});assert.equal(res.status,303);return(await app.fetch(res.headers.get('location').replace('/app/','/api/'))).json()}
 const stopForCLI=async app=>{await app.mf.dispose();app.close=()=>rm(app.persistencePath,{recursive:true,force:true})}
@@ -31,7 +33,7 @@ try{
  app=await runtime({migrationThrough:'0007'});await app.signin()
  // The restricted-record tables belong to every receipt read of the current Worker, so they exist from the start, as 0010 to 0029 do.
  for(const file of ['0067_access_roles.sql','0068_secure_records_flows.sql'])await app.db.batch(unstable_splitSqlQuery(await readFile('migrations/core/'+file,'utf8')).map(sql=>app.db.prepare(sql)))
- let first,second,third,missing,raw,parsed,before,reviewPath
+ let first,second,third,missing,raw,parsed,before,reviewPath,localInvitation,localSession,localPerson
  await scenario('OPS-001: Prior r1 records and bytes survive additive migration and retain immutable facts',async()=>{
   const a=await createControl(app,'Access review'),b=await createControl(app,'Vendor review'),c=await createControl(app,'Data review')
   first=await upload(app,a,Buffer.alloc(2*1024*1024,11));second=await upload(app,a,Buffer.alloc(2*1024*1024,12),first.id);third=await upload(app,b,Buffer.alloc(2*1024*1024,13));missing=await upload(app,c,'missing original')
@@ -53,6 +55,17 @@ try{
   assert.equal((await app.fetch('/api/archive/restore',{method:'POST'})).status,403)
  })
  await scenario('Streamed archive retains every receipt and event; explicitly inventories missing bytes',async()=>{
+  for(const state of ['active','pending']){
+   const created=await postJSON(app,'/api/people',{name:`Archive ${state} learner`,email:`archive-${state}@example.test`,kind:'employee'});assert.equal(created.status,201)
+   const person=await created.json(),issued=await postJSON(app,`/api/people/${person.id}/local-invite`,{});assert.equal(issued.status,201)
+   const {link}=await issued.json(),invitation=new URLSearchParams(new URL(link).hash.slice(1)).get('invite')
+   if(state==='pending'){localInvitation=invitation;continue}
+   localPerson=person.id
+   const claims=await Promise.all([claimLocal(app,invitation),claimLocal(app,invitation)])
+   assert.deepEqual(claims.map(r=>r.status).sort(),[303,400])
+   localSession=claims.find(r=>r.status===303).headers.get('set-cookie').split(';')[0]
+   assert.equal((await app.fetch('/api/me',{headers:{cookie:localSession}})).status,200)
+  }
   const controls=await rows(app,'controls')
   const issued=await app.fetch('/api/folders',{method:'POST',headers:{origin:app.origin,'content-type':'application/json'},body:JSON.stringify({reviewer_label:'Independent reviewer',period_from:'2026-10-11',period_to:'2026-10-11',expires_at:'2026-10-20T00:00:00Z',control_ids:controls.slice(0,2).map(c=>c.id)})});assert.equal(issued.status,201)
   const grant=await issued.json();reviewPath=new URL(grant.review_url).pathname
@@ -67,6 +80,9 @@ try{
   assert.equal(digest(parsed.envelope.manifest),parsed.envelope.sha256)
   assert.equal(parsed.manifest.rows.receipts.length,5);assert.deepEqual(parsed.manifest.rows.receipts,before.receipts)
   assert.ok(!parsed.envelope.manifest.includes('token_hash'));assert.ok(!parsed.envelope.manifest.includes(grant.review_url.split('/').at(-1)))
+  assert.ok(!Object.hasOwn(parsed.manifest.rows,'local_learner_invitations'))
+  assert.ok(!parsed.envelope.manifest.includes(localInvitation) && !parsed.envelope.manifest.includes(localSession.split('=')[1]))
+  assert.equal(parsed.manifest.rows.product_audit.filter(r=>r.action==='auth.local-learner-signed-in'&&r.actor_id===localPerson).length,1)
   assert.equal(parsed.manifest.files.filter(f=>!f.available).length,1);assert.equal(parsed.entries.length,4)
   for(const e of parsed.entries){const f=parsed.manifest.files.find(f=>f.path===e.path);assert.equal(digest(e.bytes),f.sha256);assert.equal(e.bytes.length,f.size)}
   const dry=await(await app.fetch('/api/archive/export?dry-run=1')).json();assert.equal(dry.available,4);assert.equal(dry.missing.length,1)
@@ -111,6 +127,8 @@ try{
   for(const folder of after.review_folders){const old=before.review_folders.find(x=>x.id===folder.id);assert.deepEqual({...folder,closed_at:old.closed_at,token_hash:old.token_hash},old)}
   for(const file of parsed.manifest.files){const exhibit=before.exhibits.find(e=>e.id===file.exhibit_id),stored=await(await target.mf.getR2Bucket('EXHIBITS')).get(exhibit.object_key);if(file.available){assert.ok(stored);assert.equal(digest(Buffer.from(await stored.arrayBuffer())),file.sha256)}else assert.equal(stored,null)}
   assert.equal((await target.fetch(reviewPath,{headers:{cookie:''}})).status,404)
+  assert.equal((await claimLocal(target,localInvitation)).status,400)
+  assert.equal((await target.fetch('/api/me',{headers:{cookie:localSession}})).status,401)
   assert.equal((await target.fetch('/api/receipts/'+missing.id+'/download')).status,410)
   assert.equal((await target.fetch('/api/desk')).status,200)
   await assert.rejects(target.db.prepare('UPDATE review_folders SET closed_at=NULL').run(),/closed_review_folder/)

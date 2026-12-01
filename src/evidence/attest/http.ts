@@ -31,7 +31,7 @@ export function attestHandler(clock: () => Date) {
    if (c.delegate) throw new Refusal('Only the owner can issue local invitations.', 403)
    const invitation = await issueLocalInvitation(c.env, c.actor, m[1], c.now)
    if (c.isApi) return json(invitation, 201)
-   return page('Local invitation created', slab(`<p>Copy this link and open it in a private window or a fresh browser on this computer. It works once and expires in ${invitationMinutes} minutes.</p><label>Local invitation link<input type="url" readonly value="${escape(invitation.link)}" spellcheck="false"></label><p><a href="/app/people">Back to People</a></p>`), 201, { owner: c.actor.name, active: 'people' })
+   return page('Local invitation created', slab(`<p>Copy this link and open it in a private window or a fresh browser on this computer. It works once and expires in ${invitationMinutes} minutes. Creating another link ends this learner’s previous local session.</p><label>Local invitation link<input type="url" readonly value="${escape(invitation.link)}" spellcheck="false"></label><p><a href="/app/people">Back to People</a></p>`), 201, { owner: c.actor.name, active: 'people' })
   } },
   { method: 'POST', pattern: both(`/people/${id}/invite`), run: async (c, m) => {
    const person = await invite(c.env, c.request, c.actor, m[1], c.now)

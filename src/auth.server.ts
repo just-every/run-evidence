@@ -121,16 +121,21 @@ async function localLearnerResponse(request: Request, env: Bindings, url: URL, c
  if (previewPath || request.method !== 'POST') return refusal('method_not_allowed', 405)
  if (request.headers.get('origin') !== env.AUTH_ORIGIN || request.headers.get('sec-fetch-site') === 'cross-site') return refusal('invalid_origin', 403)
  const now = clock()
- let cookie: string | null
- if (url.pathname.endsWith('/signout')) cookie = await signOutLocalLearner(env, request, now)
- else {
-  if (await operatorAuth(env).getSession(request)) return page('Use a fresh browser', '<p>Open the invitation in a private window or a fresh browser on this computer.</p>', 409, { member: true })
-  try { cookie = await acceptLocalInvitation(env, request, (await readInput(request, 1024)).invitation, now) }
-  catch (error) { if (!(error instanceof Refusal)) throw error; cookie = null }
-  if (!cookie) {
-   await auditStatement(env, { id: 'unauthenticated', name: 'Unauthenticated request', kind: 'system' }, 'auth.local-learner-refused', 'POST ' + url.pathname, now, 'refused', 'Invalid, expired, or already used invitation.').run()
-   return page('Invitation unavailable', '<p role="alert">This invitation has expired, has already been used, or is no longer available. Ask your owner for a new link.</p>', 400, { member: true })
+ try {
+  let cookie: string | null
+  if (url.pathname.endsWith('/signout')) cookie = await signOutLocalLearner(env, request, now)
+  else {
+   if (await operatorAuth(env).getSession(request)) return page('Use a fresh browser', '<p>Open the invitation in a private window or a fresh browser on this computer.</p>', 409, { member: true })
+   try { cookie = await acceptLocalInvitation(env, request, (await readInput(request, 1024)).invitation, now) }
+   catch (error) { if (!(error instanceof Refusal)) throw error; cookie = null }
+   if (!cookie) {
+    await auditStatement(env, { id: 'unauthenticated', name: 'Unauthenticated request', kind: 'system' }, 'auth.local-learner-refused', 'POST ' + url.pathname, now, 'refused', 'Invalid, expired, or already used invitation.').run()
+    return page('Invitation unavailable', '<p role="alert">This invitation has expired, has already been used, or is no longer available. Ask your owner for a new link.</p>', 400, { member: true })
+   }
   }
+  return new Response(null, { status: 303, headers: { ...headers, location: '/me', 'set-cookie': cookie } })
+ } catch {
+  console.error('Local learner authentication storage unavailable')
+  return refusal('storage_unavailable', 503)
  }
- return new Response(null, { status: 303, headers: { ...headers, location: '/me', 'set-cookie': cookie } })
 }

@@ -24,7 +24,8 @@ export function memberHandler(clock: () => Date) {
   if (url.origin !== env.AUTH_ORIGIN || (request.headers.has('host') && request.headers.get('host')?.toLowerCase() !== url.host.toLowerCase())) return json({ error: 'Invalid host.' }, 403)
   if (request.headers.get('sec-fetch-site') === 'cross-site' || (request.headers.has('origin') && request.headers.get('origin') !== env.AUTH_ORIGIN) || (!['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== env.AUTH_ORIGIN)) return json({ error: 'Same-origin request required.' }, 403)
   const session = await operatorAuth(env).getSession(request), now = clock()
-  const local = session ? null : await localLearner(env, request, now)
+  const local = session ? null : await localLearner(env, request, now).catch(() => undefined)
+  if (local === undefined) return json({ error: 'Sign-in storage unavailable.' }, 503)
   if (!session && !local) return isApi ? json({ error: 'Sign-in required.' }, 401) : page('Sign in', '<p><a href="/signin?returnTo=%2Fme">Sign in to see your compliance tasks</a></p>', 401, { member: true })
   const person = session ? await env.DB.prepare('SELECT p.id,p.name,p.email,(SELECT departed_at FROM people_departures d WHERE d.person_id=p.id) AS departed_at FROM people p WHERE p.email=?').bind(session.operator.email.toLowerCase()).first<{ id: string; name: string; email: string; departed_at: string | null }>() : local
   if (!person || person.departed_at) return isApi ? json({ error: 'No compliance tasks for this account.' }, 403) : page('No tasks', '<p>Your sign-in is not linked to a person in this workspace, or your access has ended.</p>', 403, { member: true })
