@@ -1,3 +1,5 @@
+CREATE INDEX access_reviews_completed_at ON access_reviews(completed_at,id) WHERE completed_at IS NOT NULL;
+
 CREATE TABLE audit_access_sampling (
  engagement_id TEXT PRIMARY KEY NOT NULL,
  control_id TEXT NOT NULL,

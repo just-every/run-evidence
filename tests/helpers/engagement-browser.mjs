@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve,extname,join} from 'node:path'
 import {chromium} from 'playwright'
-export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,trustForms=false,customerSubmission=false,issueGrant}){
+export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,trustForms=false,customerSubmission=false,issueGrant}){
  const output=resolve(process.env.EVIDENCE_BROWSER_OUTPUT??'.cache/browser/engagements');let browser,server,origin
  try{
   server=createServer(async(req,res)=>{try{
@@ -34,6 +34,22 @@ export async function engagementBrowser(app,{cookie,program,leaver,stage='open',
      await form.getByRole('button',{name:'Record decision',exact:true}).click()
      await page.getByText(comment,{exact:false}).first().waitFor()
      assert.equal(new URL(page.url()).pathname.startsWith('/auditor/'),true,'decision returns to the auditor screen')
+    }
+    if(samplingForms&&name==='sample'){
+     const seed='Browser sampling '+width
+     await page.getByRole('button',{name:'Generate access-review population',exact:true}).click()
+     const form=page.locator('form').filter({has:page.getByRole('button',{name:'Open evidence requests for sample',exact:true})})
+     await form.getByLabel('Sample seed').fill(seed)
+     await form.getByLabel('Sample size').fill('1')
+     await form.getByRole('button',{name:'Open evidence requests for sample',exact:true}).click()
+     const sampled=page.getByRole('article').filter({hasText:seed})
+     await sampled.getByText(seed,{exact:true}).waitFor()
+     const href=await sampled.getByRole('link',{name:'Evidence request 1',exact:true}).getAttribute('href')
+     const request=await page.request.get(origin+href)
+     assert.equal(request.status(),200)
+     assert.equal((await request.json()).state,'open')
+     assert.equal(new URL(page.url()).pathname,path)
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sample results fit viewport')
     }
     if(customerSubmission){
      await page.getByRole('textbox',{name:'Comment on Customer assurance detail',exact:true}).fill('Browser customer comment at '+width)

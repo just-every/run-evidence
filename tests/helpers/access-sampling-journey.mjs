@@ -103,8 +103,8 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  assert.deepEqual(emptyPack.access_review_populations,[incomplete])
  assert.deepEqual(emptyPack.requests,[])
  if(browserProof){
-  await browserProof(app,{cookie:auditorCookie,stage:'access-sampling',screens:[['sample','/auditor/'+engagement.id,'Recorded seed'],['incomplete','/auditor/'+empty.id,'does not establish complete coverage']]})
-  await browserProof(app,{cookie:ownerCookie,stage:'access-sampling',screens:[['settings','/app/audit-engagements/'+engagement.id+'/access-review-sampling','Save request defaults'],['preview','/app/audit-engagements/'+engagement.id+'/preview','Recorded seed']]})
+  await browserProof(app,{cookie:auditorCookie,followLink:false,samplingForms:true,stage:'access-sampling',screens:[['sample','/auditor/'+engagement.id,'Recorded seed'],['incomplete','/auditor/'+empty.id,'does not establish complete coverage']]})
+  await browserProof(app,{cookie:ownerCookie,followLink:false,stage:'access-sampling',screens:[['settings','/app/audit-engagements/'+engagement.id+'/access-review-sampling','Save request defaults'],['preview','/app/audit-engagements/'+engagement.id+'/preview','Recorded seed']]})
  }
  return {path:ownerBase+'/pack',pack:await call(ownerBase+'/pack')}
 }
