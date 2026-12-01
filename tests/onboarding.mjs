@@ -139,6 +139,40 @@ try {
  assert.match(await get('/app/people'), /2 of 2 tasks complete/)
  console.log('PASS LIFECYCLE-001: confirmed hire receives applicable tasks once at local day one; owner and hire see the exact acknowledgment and passing result')
 
+ const lateAt = '2026-10-13T14:00:00Z'
+ await app.clock(lateAt)
+ await post('/api/training/campaigns', { name: 'Contractor onboarding', course_id: 'security-awareness', kind: 'onboarding', audience: 'contractors', due_days: '14' }, 201)
+ const missedPath = `/api/populations/rows/${leeRow.id}/open-onboarding`
+ await post(missedPath, {}, 409)
+ await post(`/api/populations/rows/${leeRow.id}/match`, { decision: 'approved' })
+ await app.tick()
+ assert.deepEqual(await checklists(), [completed])
+ assert.match(await get('/app/populations/' + upload), /Open missed onboarding checklist/)
+ app.setCookie(leeSession)
+ await post(missedPath, {}, 403)
+ assert.equal((await get('/api/me')).onboarding, null)
+ app.setCookie(owner)
+ assert.equal((await app.fetch(missedPath, { method: 'POST', headers: { origin: 'https://unrelated.test' } })).status, 403)
+ const response = await app.fetch(missedPath.replace('/api/', '/app/'), { method: 'POST', headers: { origin: app.origin } })
+ assert.equal(response.status, 303)
+ const late = (await checklists()).find(checklist => checklist.person_id === lee)
+ assert.equal(response.headers.get('location'), '/app/people#onboarding-' + late.id)
+ assert.deepEqual([late.start_date, late.opened_at, late.upload_id, late.completed], [today, new Date(lateAt).toISOString(), upload, 0])
+ assert.deepEqual(late.tasks.map(task => [task.kind, task.title, task.due_date]), [
+  ['policy', 'Contractor working practices', '2026-11-11'],
+  ['policy', 'Incident reporting', '2026-11-11'],
+  ['training', 'Security awareness', '2026-10-26'],
+ ])
+ await post(missedPath, {}, 409)
+ await app.clock('2026-10-13T14:05:00Z')
+ await app.tick()
+ assert.deepEqual((await checklists()).find(checklist => checklist.person_id === lee), late)
+ assert.doesNotMatch(await get('/app/populations/' + upload), /Open missed onboarding checklist/)
+ app.setCookie(leeSession)
+ assert.deepEqual((await get('/api/me')).onboarding.tasks, late.tasks)
+ app.setCookie(owner)
+ console.log('PASS LIFECYCLE-001: the owner can open a missed checklist once after approving a late roster match')
+
  const archive = await app.fetch('/api/archive/export')
  assert.equal(archive.status, 200)
  const archiveBytes = await archive.arrayBuffer()
@@ -149,7 +183,7 @@ try {
   assert.equal(restored.status, 200, await restored.clone().text())
   const people = await destination.fetch('/api/people')
   assert.equal(people.status, 200)
-  assert.deepEqual((await people.json()).onboarding, [completed])
+  assert.deepEqual((await people.json()).onboarding, await checklists())
  } finally { await destination.close() }
  console.log('PASS PORTABLE-001: the checklist, original roster attribution and linked evidence survive restore')
 } finally { await app.close() }
