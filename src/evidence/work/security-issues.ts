@@ -13,9 +13,12 @@ type Source = {
  project_id: string | null; project_name: string | null; label_id: string | null; label_name: string | null
  read_id: string | null; read_at: string | null
 }
-type History = { kind: 'resolved in tracker' | 'reopen observed'; at: string }
+type History =
+ | { kind: 'resolved in tracker' | 'reopen observed'; at: string }
+ | { kind: 'priority changed'; at: string; from: string; to: string; previous_due_at: string; due_at: string }
 type IssueRow = VectorSecurityIssue & { sla_policy_id: string | null; sla_days: number; due_at: string; history_json: string }
 const excluded = (category: string) => category === 'canceled' || category === 'duplicate'
+const closed = (category: string) => category === 'completed' || excluded(category)
 
 export const safeSource = ({ secret_ciphertext, secret_iv, revision: _revision, ...source }: Source) =>
  ({ ...source, connected: !!(secret_ciphertext && secret_iv) })
@@ -62,14 +65,17 @@ async function sourceChoices(source: Source, token: string) {
  if (choices.workspace.id !== source.workspace_id) throw new Refusal('This token points to a different Vector workspace.', 409)
  return choices
 }
+async function readToken(env: Bindings, source: Source) {
+ if (!source.secret_ciphertext || !source.secret_iv) throw new Refusal('Reconnect this Vector source before reading issues.', 409)
+ try { return await unseal(env, source.secret_ciphertext, source.secret_iv, source.id) }
+ catch { throw new Refusal('The stored Vector credential is unavailable. Reconnect to refresh the saved results.', 409) }
+}
 export async function issueChoices(env: Bindings, source: Source) {
  if (!source.secret_ciphertext || !source.secret_iv) return null
- const token = await unseal(env, source.secret_ciphertext, source.secret_iv, source.id)
- return sourceChoices(source, token)
+ return sourceChoices(source, await readToken(env, source))
 }
 export async function syncSecurityIssues(env: Bindings, actor: Actor, source: Source, input: Input, now: Date) {
- if (!source.secret_ciphertext || !source.secret_iv) throw new Refusal('Reconnect this Vector source before reading issues.', 409)
- const token = await unseal(env, source.secret_ciphertext, source.secret_iv, source.id)
+ const token = await readToken(env, source)
  const choices = await sourceChoices(source, token)
  const project = choices.projects.find(p => p.id === input.project_id), selectedLabel = choices.labels.find(l => l.id === input.label_id)
  if (!project || !selectedLabel) throw new Refusal('Choose a project and label visible to this Vector token.')
@@ -86,11 +92,16 @@ export async function syncSecurityIssues(env: Bindings, actor: Actor, source: So
   const created = previous?.created_at ?? i.created_at
   const policy = policies.get(i.id)
   const days = policy?.days ?? previous!.sla_days
+  const due = policy ? new Date(Date.parse(created) + days * DAY).toISOString() : previous!.due_at
+  if (previous && i.created_at !== created) throw new Refusal('A Vector issue returned a different creation time. The saved results are unchanged.', 502)
   const history: History[] = previous ? JSON.parse(previous.history_json) : []
   if (i.resolved_at && previous?.resolved_at !== i.resolved_at) history.push({ kind: 'resolved in tracker', at: i.resolved_at })
-  if (previous?.resolved_at && !i.resolved_at && !excluded(i.category)) history.push({ kind: 'reopen observed', at: readAt })
+  if (previous && closed(previous.category) && !closed(i.category)) history.push({ kind: 'reopen observed', at: readAt })
+  if (previous && previous.severity !== i.severity) history.push({
+   kind: 'priority changed', at: readAt, from: previous.severity, to: i.severity, previous_due_at: previous.due_at, due_at: due,
+  })
   return { ...i, created_at: created, sla_policy_id: policy ? policy.id : previous!.sla_policy_id, sla_days: days,
-   due_at: policy ? new Date(Date.parse(created) + days * DAY).toISOString() : previous!.due_at, history_json: JSON.stringify(history) }
+   due_at: due, history_json: JSON.stringify(history) }
  })
  // A competing read, reconnect or disconnect invalidates the entire write.
  // Only the winning source revision can publish rows or its audit event.
@@ -111,14 +122,20 @@ export async function syncSecurityIssues(env: Bindings, actor: Actor, source: So
  if (!saved.meta.changes) throw new Refusal('The Vector connection or selection changed during this read. Read again.', 409)
  return { matched: rows.length }
 }
-export async function securityIssues(env: Bindings, source: Source, now: Date) {
- const { results } = await env.DB.prepare('SELECT * FROM vector_security_issues WHERE source_id=? AND read_id=? ORDER BY due_at,identifier')
-  .bind(source.id, source.read_id).all<IssueRow>()
+export async function securityIssueReport(env: Bindings, id: string, now: Date) {
+ const [sources, list] = await env.DB.batch([
+  env.DB.prepare('SELECT * FROM vector_issue_sources WHERE id=?').bind(id),
+  env.DB.prepare(`SELECT i.* FROM vector_security_issues i JOIN vector_issue_sources s ON s.id=i.source_id AND s.read_id=i.read_id
+   WHERE s.id=? ORDER BY i.due_at,i.identifier`).bind(id),
+ ])
+ const source = sources.results[0] as Source | undefined
+ if (!source) throw new Refusal('Vector source not found.', 404)
  const base = publicBase(source.api_base, '')
- return results.map(({ history_json, ...row }) => ({
+ const issues = (list.results as IssueRow[]).map(({ history_json, ...row }) => ({
   ...row, source_url: `${base}/app/issues/${encodeURIComponent(row.identifier)}`, provenance: 'source-observed', observed_at: source.read_at,
   history: JSON.parse(history_json) as History[],
   sla_status: row.resolved_at ? (row.resolved_at <= row.due_at ? 'Resolved within SLA' : 'SLA missed')
    : excluded(row.category) ? 'Closed without resolution' : now.getTime() >= Date.parse(row.due_at) ? 'Open and overdue' : 'Open within SLA',
  }))
+ return { source, issues }
 }

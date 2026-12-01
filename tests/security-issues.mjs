@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { runtime } from './helpers/runtime.mjs'
+import { decodeArchive, editPortableRow } from './helpers/portable-format.mjs'
 
 const vector = 'https://vector.example.com', token = randomUUID()
 const project = { id: '01K0000000000000000PROJECT', name: 'Platform' }
@@ -10,6 +11,7 @@ const otherLabel = { id: '01K00000000000000000OTHERL', name: 'support' }
 const selection = { project_id: project.id, label_id: security.id }
 const completed = { id: 'done', name: 'Done', category: 'completed' }
 const open = { id: 'todo', name: 'Todo', category: 'unstarted' }
+const canceled = { id: 'canceled', name: 'Canceled', category: 'canceled' }
 const createdAt = '2026-10-02T10:00:00.000Z', due = '2026-10-09T10:00:00.000Z'
 const reopeningRead = '2026-10-23T12:00:00.000Z'
 const rows = [
@@ -20,14 +22,14 @@ const rows = [
  { identifier: 'SEC-5', title: 'Different label', labels: [otherLabel], status: open, completedAt: null },
 ].map((row, index) => ({ id: String(index + 1), project, labels: [security], priority: 'high', version: 1, createdAt, ...row }))
 const requests = []
-let brokenPage = false
+let brokenPage = false, workspaceId = 'workspace'
 const outbound = request => {
  const url = new URL(request.url)
  assert.equal(url.origin, vector)
  assert.equal(request.method, 'GET', 'the issue source has no write calls')
  if (request.headers.get('authorization') !== 'Bearer ' + token) return Response.json({}, { status: 401 })
  requests.push(url.pathname + url.search)
- if (url.pathname === '/api/v1/metadata') return Response.json({ workspace: { id: 'workspace', name: 'Northstar' }, projects: [project, otherProject], labels: [security, otherLabel] })
+ if (url.pathname === '/api/v1/metadata') return Response.json({ workspace: { id: workspaceId, name: 'Northstar' }, projects: [project, otherProject], labels: [security, otherLabel] })
  if (url.pathname === '/api/v1/issues') {
   const query = Object.fromEntries(url.searchParams)
   assert.equal(query.limit, '100')
@@ -61,8 +63,10 @@ try {
  assert.equal(denied.status, 403)
  await app.clock('2026-10-01T00:00:00Z')
  await post('/api/remediation/sla', { category: 'security issue', severity: 'high', days: 7 }, 201)
+ await post('/api/remediation/sla', { category: 'security issue', severity: 'critical', days: 2 }, 201)
  await app.clock('2026-10-11T00:00:00Z')
  await post('/api/remediation/sla', { category: 'security issue', severity: 'high', days: 3 }, 201)
+ await post('/api/remediation/sla', { category: 'security issue', severity: 'critical', days: 1 }, 201)
  await app.clock('2026-10-20T12:00:00Z')
  const source = await post('/api/security-issues', { api_base: vector, token }, 201)
  const path = '/api/security-issues/' + source.id, page = '/app/security-issues/' + source.id
@@ -95,11 +99,25 @@ try {
  assert.ok(!JSON.stringify(first).includes('Private tracker body') && !JSON.stringify(first).includes(token))
  console.log('PASS ISSUES-001: the owner selects a Vector project and label and sees source links, on-time and late resolutions, and an overdue open issue')
 
+ workspaceId = 'different-workspace'
+ await post(path + '/read', selection, 409)
+ assert.deepEqual((await get(path)).issues, first.issues)
+ workspaceId = 'workspace'
+ await app.setSettings({ CUSTODY_KEYS: JSON.stringify({ k2: randomUUID() }), CUSTODY_CURRENT: 'k2' })
+ assert.deepEqual((await get('/api/connections/flows')).custody.sealed_by_key, { session: 1 })
+ const rotation = await post('/api/connections/custody/rotate', {})
+ assert.equal(rotation.resealed, 1)
+ assert.deepEqual(rotation.unrecoverable, [])
+ await app.setSettings({ CUSTODY_SESSION_KEY_RETIRED: 'yes' })
+ Object.assign(rows[0], { status: canceled, completedAt: null, version: 2 })
+ await post(path + '/read', selection)
+ const canceledSnapshot = (await get(path)).issues
+ assert.equal(canceledSnapshot[0].sla_status, 'Closed without resolution')
  await app.clock(reopeningRead)
- Object.assign(rows[0], { status: open, completedAt: null, version: 2 })
+ Object.assign(rows[0], { status: open, version: 3 })
  brokenPage = true
  await post(path + '/read', selection, 502)
- assert.deepEqual((await get(path)).issues, first.issues)
+ assert.deepEqual((await get(path)).issues, canceledSnapshot)
  brokenPage = false
  // Submit the same form the owner uses, including its redirect to the report.
  const refresh = await app.fetch(page + '/read', { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(selection) })
@@ -111,23 +129,39 @@ try {
  assert.deepEqual(reopened.history, [{ kind: 'resolved in tracker', at: due }, { kind: 'reopen observed', at: reopeningRead }])
  await post(path + '/read', selection)
  assert.deepEqual((await get(path)).issues[0].history, reopened.history)
+ Object.assign(rows[2], { priority: 'urgent', version: 2 })
+ await post(path + '/read', selection)
+ const reprioritized = (await get(path)).issues.find(i => i.identifier === 'SEC-3')
+ assert.equal(reprioritized.sla_days, 2)
+ assert.deepEqual(reprioritized.history, [{ kind: 'priority changed', at: reopeningRead,
+  from: 'high', to: 'critical', previous_due_at: due, due_at: '2026-10-04T10:00:00.000Z' }])
  console.log('PASS ISSUES-001: an incomplete refresh preserves the last read, and reopening preserves the original policy, deadline and prior resolution')
 
  const exported = await app.fetch('/api/archive/export')
  assert.equal(exported.status, 200)
  const archive = Buffer.from(await exported.arrayBuffer())
  assert.ok(!archive.includes(token))
- const restored = await runtime()
+ const restored = await runtime({ ownerEmail: 'receiver@example.test' })
  try {
   await restored.signin()
-  const restore = await restored.fetch('/api/archive/restore', { method: 'POST', headers: {
+  const restoreFrom = body => restored.fetch('/api/archive/restore', { method: 'POST', headers: {
    origin: restored.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged',
-  }, body: archive })
+  }, body })
+  assert.equal((await restored.fetch(path)).status, 404)
+  const malformed = await restoreFrom(editPortableRow(archive, 'vector_security_issues', row => { row.history_json = '{}' }))
+  assert.equal(malformed.status, 400)
+  assert.match(await malformed.text(), /Invalid archived Vector issue history/)
+  assert.equal((await restored.fetch(path)).status, 404, 'a refused archive admits no source')
+  const restore = await restoreFrom(archive)
   assert.equal(restore.status, 200, await restore.text())
   const snapshot = await (await restored.fetch(path)).json()
   assert.equal(snapshot.source.connected, false)
-  assert.deepEqual(snapshot.issues[0].history, reopened.history)
-  assert.equal(snapshot.issues[0].due_at, due)
+  assert.deepEqual(snapshot.issues.find(i => i.identifier === 'SEC-1').history, reopened.history)
+  const exportedAgain = await restored.fetch('/api/archive/export')
+  assert.equal(exportedAgain.status, 200)
+  const beforeRows = decodeArchive(archive).allRows
+  const afterRows = decodeArchive(Buffer.from(await exportedAgain.arrayBuffer())).allRows
+  for (const table of ['vector_issue_sources', 'vector_security_issues']) assert.deepEqual(afterRows[table], beforeRows[table])
  } finally { await restored.close() }
  await post(path + '/disconnect', {})
  await post(path + '/read', selection, 409)

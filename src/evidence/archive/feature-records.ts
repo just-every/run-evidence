@@ -3,8 +3,44 @@ import { sha,fail } from './format'
 import { pages,staged,type Store } from './registry'
 import { validateExtraction } from '../vendor/review-model'
 import { validChoice } from '../answer/format'
+import { publicBase } from '../net'
+import { DAY } from '../remedy/storage'
+import { severities } from '../tests/storage'
+import { vectorIssueCategories, vectorIssueIdentifier, vectorIssueInstant } from '../work/vector'
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/
+const nonempty = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+const instant = (v: unknown): v is string => nonempty(v) && vectorIssueInstant(v) === v
+const severity = (v: unknown) => (severities as readonly unknown[]).includes(v)
+async function validateVectorIssues(env: Store, id: string) {
+ const sources = staged(id, 'vector_issue_sources'), issues = staged(id, 'vector_security_issues')
+ for await (const rows of pages(env, 'vector_issue_sources', sources)) for (const row of rows) {
+  let base = ''
+  try { base = publicBase(row.api_base, '') } catch { fail('Invalid archived Vector address.') }
+  if (!base || base !== row.api_base || !uuid.test(String(row.id)) || !uuid.test(String(row.revision)) ||
+   !nonempty(row.workspace_id) || !nonempty(row.workspace_name)) fail('Invalid archived Vector source.')
+  const selection = [row.project_id, row.project_name, row.label_id, row.label_name, row.read_id, row.read_at]
+  if (selection.some(v => v !== null) && (!selection.every(nonempty) || !uuid.test(String(row.read_id)) || !instant(row.read_at))) fail('Invalid archived Vector selection.')
+ }
+ for await (const rows of pages(env, 'vector_security_issues', issues)) for (const row of rows) {
+  if (!nonempty(row.id) || !vectorIssueIdentifier.test(String(row.identifier)) || !nonempty(row.title) || row.title.length > 1000 ||
+   !nonempty(row.status) || !vectorIssueCategories.includes(String(row.category)) || !severity(row.severity) ||
+   !uuid.test(String(row.read_id)) || !instant(row.created_at) || !instant(row.due_at) || !Number.isInteger(row.sla_days) ||
+   Date.parse(row.due_at) - Date.parse(row.created_at) !== Number(row.sla_days) * DAY) fail('Invalid archived Vector issue or SLA deadline.')
+  if (row.category === 'completed' ? !instant(row.resolved_at) || row.resolved_at < row.created_at : row.resolved_at !== null) fail('Invalid archived Vector resolution.')
+  const history = JSON.parse(String(row.history_json))
+  if (!Array.isArray(history) || !history.every(event => event && instant(event.at) &&
+   (event.kind === 'resolved in tracker' || event.kind === 'reopen observed' ||
+    (event.kind === 'priority changed' && severity(event.from) && severity(event.to) && event.from !== event.to &&
+     instant(event.previous_due_at) && instant(event.due_at))))) fail('Invalid archived Vector issue history.')
+  if (row.resolved_at && !history.some(event => event.kind === 'resolved in tracker' && event.at === row.resolved_at)) fail('Archived Vector resolution is missing from its history.')
+ }
+ const policies = staged(id, 'sla_policies')
+ if (await env.DB.prepare(`SELECT 1 FROM ${issues} i JOIN ${policies} p ON p.id=i.sla_policy_id
+  WHERE p.category<>'security issue' OR p.severity<>i.severity OR p.days<>i.sla_days OR p.effective_at>i.created_at LIMIT 1`).first()) fail('Archived Vector issue contradicts its SLA policy.')
+}
 export async function validateFeatureRecords(env:Store,id:string) {
  await validateManifestArchive(env,id)
+ await validateVectorIssues(env,id)
  const t=(name:string)=>staged(id,name)
  for(const [kind,table]of [['person','people'],['vendor','vendors'],['engagement','audit_engagements']])if(await env.DB.prepare(`SELECT 1 FROM ${t('privacy_exhibit_scopes')} s WHERE s.kind=? AND NOT EXISTS(SELECT 1 FROM ${t(table)} p WHERE p.id=s.subject_id) LIMIT 1`).bind(kind).first())fail('Invalid retained privacy classification subject.')
  for(const table of ['privacy_requests','vendor_document_reviews','questionnaire_drafts','tailoring_proposals'])for await(const rows of pages(env,table,t(table)))for(const r of rows){

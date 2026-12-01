@@ -7,7 +7,7 @@ import { connectDestination, destinations, requireDestination, requireTicket, re
 import { createTicket, resolveConflict, syncTicket } from './sync'
 import { trackerPage, trackersPage } from './view'
 import { createForTest, saveSettings } from './granularity'
-import { connectIssueSource, disconnectIssueSource, issueChoices, issueSources, requireIssueSource, safeSource, securityIssues, syncSecurityIssues } from './security-issues'
+import { connectIssueSource, disconnectIssueSource, issueChoices, issueSources, requireIssueSource, safeSource, securityIssueReport, syncSecurityIssues } from './security-issues'
 import { issueSourcesPage, securityIssuesPage } from './security-issues-view'
 import { Refusal } from '../upload'
 const id = `(${uuid})`
@@ -23,8 +23,7 @@ export function workHandler(clock: () => Date) {
    return done(c, '/app/security-issues/' + source.id, source, 201)
   } },
   { method: 'GET', pattern: both(`/security-issues/${id}`), run: async (c, m) => {
-   const source = await requireIssueSource(c.env, m[1])
-   const issues = await securityIssues(c.env, source, c.now)
+   const { source, issues } = await securityIssueReport(c.env, m[1], c.now)
    let choices = null, read_error = null
    try { choices = await issueChoices(c.env, source) }
    catch (error) { if (!(error instanceof Refusal)) throw error; read_error = error.message }
