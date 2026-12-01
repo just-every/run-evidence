@@ -8554,7 +8554,7 @@
       "executable": false
     },
     "tests/helpers/git-fix-read-order.mjs": {
-      "sha256": "bddc86c4da4667d51ed70628938f43277e7a605ef14ac7626adcf6960f5aa625",
+      "sha256": "48cc706c9241de0ccc84fb46c4cde1c0a2021b4854d507e406a5aa59d724de51",
       "executable": false
     },
     "tests/helpers/github-dependencies-journey.mjs": {
@@ -8894,7 +8894,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "a1325d1e981a9fe88a43527396aa8b4939853776cbff34b16782c06546cbf36c",
+      "sha256": "a55650533695ea6249fbb66d73b4cd8f3b031029ecb0467fbd643b00bcd37704",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

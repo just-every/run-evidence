@@ -153,7 +153,7 @@ try {
   assignee = await post('/api/people', { name: 'Alex Chen', email: 'alex@example.test', kind: 'employee' })
   const { id: test } = await post('/api/tests', { name: 'At least three local branches', resourceType: 'private.git.repository', criteria: JSON.stringify([{ attribute: 'branches', op: 'min', value: 3 }]), controls: ['AC-05'], cadence: 'hourly', category: 'code' })
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
-  const initial = (await get('/api/tests/' + test)).latest.find(row => row.source_ref === 'private-git:' + issued.id)
+  const initial = (await get('/api/tests/' + test)).latest.find(row => row.source_label === 'Production service')
   assert.equal(initial.result, 'fail')
   gitObligation = initial.obligation
   gitFailure = initial.id
@@ -220,7 +220,7 @@ try {
   assert.match(await html(), /Re-test result/)
   assert.ok((await html()).includes(gitFailure))
   assert.doesNotMatch(await html(), /git branch --/)
-  await gitFixReadOrder({ post, get, assignee, git, collect, connection: issued.id })
+  await gitFixReadOrder({ post, get, assignee, git, collect, sourceLabel: 'Production service' })
  })
  await scenario('enrolled Linux root encryption fails, recovers, and becomes unknown without losing earlier results', async () => {
   const label = 'Design team laptop', bin = join(dir, 'block-tools')
@@ -323,7 +323,7 @@ try {
   assert.equal((await cli(issued.token)).code, 1)
   issued = await post(`/api/collectors/${issued.id}/rotate`, {}, 200)
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
-  const inactive = await pendingGitFix({ post, get, assignee, collect, connection: issued.id })
+  const inactive = await pendingGitFix({ post, get, assignee, collect, sourceLabel: 'Production service' })
   const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
   const retained = new TextDecoder().decode(raw)
   assert.ok(!retained.includes(issued.token) && !retained.includes(laptop.token) && !retained.includes('collector_token_hash'))
