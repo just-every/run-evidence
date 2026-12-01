@@ -82,7 +82,12 @@ try {
   const supplierPath = new URL(links[width].url).pathname
   const context = await browser.newContext({ viewport: { width, height: 1000 } })
   const page = await context.newPage(), errors = []; page.on('pageerror', e => errors.push(e.message));
-  const capture = async name => { await page.evaluate(() => document.fonts.ready); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}`); await page.screenshot({ path: join(output, `${width}-${name}.png`), fullPage: true }) }
+  const capture = async name => {
+   await page.waitForLoadState('load')
+   await page.evaluate(() => document.fonts.ready)
+   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} overflow at ${width}`)
+   await page.screenshot({ path: join(output, `${width}-${name}.png`), fullPage: true })
+  }
   // The supplier needs no sign-in: the link shows only its own requests.
   await page.goto(origin + supplierPath)
   await page.getByRole('heading', { name: 'Security information for Acme Notes' }).waitFor()
