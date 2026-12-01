@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { collectGit } from './private-collector/git.mjs'
+import { collectGitReport } from './private-collector/git.mjs'
 
-const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH
+const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--verify-request UUID:COMMIT]
 
 Requires Node.js 22+ and Git. Copy private-collector.mjs and the adjacent
 private-collector/ directory together to install; no npm dependencies are needed.
@@ -22,8 +22,11 @@ resource.uniqueId and resource.displayName are LABEL. resource.attributes holds
 branches (number of local branch refs), heads (distinct local branch commit IDs),
 head (HEAD commit ID or null), latest_commit_at (HEAD commit time or null),
 and bare (boolean). An unborn branch may have null HEAD/time and zero counts.
-Only these fields leave the machine: no repository path, author, remote URL,
-file names, file contents or Git diagnostics. Git never fetches or writes.
+For an approved branch request, add the verifier argument provided by Evidence.
+The report then includes the request ID, expected commit and whether the exact
+requested ref points to it. No other ref details are sent.
+No repository path, author, remote URL, file names, file contents or Git
+diagnostics leave the machine. Git never fetches or writes.
 
 Unreadable repositories send outcome=failed, error=repository_unreadable,
 revision and observedAt, with no resource. Source failures and delivery failures
@@ -35,16 +38,22 @@ function parseOptions(args) {
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i]
     const value = args[i + 1]
-    if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
+    if (!['--origin', '--connection', '--label', '--repository', '--verify-request'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
     options[key] = value
   }
-  if (Object.keys(options).length !== 4) throw new Error('arguments')
+  if (!['--origin', '--connection', '--label', '--repository'].every(key => Object.hasOwn(options, key))) throw new Error('arguments')
   if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(options['--connection'])) throw new Error('arguments')
   if (!options['--label'].trim() || /[\u0000-\u001f\u007f]/.test(options['--label'])) throw new Error('arguments')
   const origin = new URL(options['--origin'])
   const loopback = origin.hostname === 'localhost' || origin.hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(origin.hostname)
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol === 'http:' && !loopback)) throw new Error('arguments')
-  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'] }
+  let verification
+  if (options['--verify-request']) {
+    const match = /^([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}):([a-f0-9]{40}|[a-f0-9]{64})$/.exec(options['--verify-request'])
+    if (!match) throw new Error('arguments')
+    verification = { request: match[1], commit: match[2] }
+  }
+  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], verification }
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -65,8 +74,8 @@ export async function main(args = process.argv.slice(2)) {
 
   let observation
   try {
-    const attributes = await collectGit(options.repository)
-    observation = { revision: 'private-git/v1', outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes } }
+    const { attributes, verification } = await collectGitReport(options.repository, options.verification)
+    observation = { revision: 'private-git/v1', outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(verification ? { verification } : {}) }
   } catch {
     observation = { revision: 'private-git/v1', outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }
   }

@@ -8,10 +8,9 @@ import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runtime } from './helpers/runtime.mjs'
-import { gitFixReadOrder } from './helpers/git-fix-read-order.mjs'
+import { assertGitFixRestore, gitFixReadOrder, pendingGitFix } from './helpers/git-fix-read-order.mjs'
 const app = await runtime(), dir = await mkdtemp(join(tmpdir(), 'evidence-private-source-')), repo = join(dir, 'service')
-let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload
-let gitObligation, gitFailure, gitProof
+let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload, gitObligation, gitFailure, gitProof, assignee
 const server = createServer(async (req, res) => {
  try {
   const chunks = []; for await (const chunk of req) chunks.push(chunk)
@@ -31,11 +30,13 @@ const post = async (path, body, expected = 201, target = app) => {
 const get = async path => { const r = await app.fetch(path); assert.equal(r.status, 200); return r.json() }
 const v1 = (token, path, init = {}) => app.fetch(path, { ...init, headers: { cookie: '', authorization: 'Bearer ' + token, 'content-type': 'application/json' } })
 const resource = async () => (await (await v1(reader.token, '/v1/resources')).json()).data.filter(r => r.type === 'private.git.repository')
-const cli = async (token, repository = repo, connection = issued.id, label = 'Production service') => new Promise((done, fail) => {
- const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, '--repository', repository], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
+const cli = async (token, repository = repo, connection = issued.id, label = 'Production service', request) => new Promise((done, fail) => {
+ const verification = request ? ['--verify-request', `${request.id}:${request.proposal.head}`] : []
+ const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, '--repository', repository, ...verification], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
  let output = ''; p.stdout.on('data', b => output += b); p.stderr.on('data', b => output += b); p.once('error', fail); p.once('close', code => done({ code, output }))
 })
 const clockNow = target => target.clock(new Date().toISOString())
+const collect = async request => { await clockNow(app); assert.equal((await cli(issued.token, repo, issued.id, 'Production service', request)).code, 0) }
 const scenario = async (name, fn) => { await fn(); console.log('PASS CONNECT-001: ' + name); passed++ }
 try {
  await app.signin(); await clockNow(app)
@@ -83,7 +84,7 @@ try {
   assert.equal(recovered.latest[0].result, 'pass'); assert.ok(recovered.runs.some(r => r.unknown === 1))
  })
  await scenario('AGENT-003 / only the owner issues the exact branch request and a fresh qualifying re-test verifies it', async () => {
-  const assignee = await post('/api/people', { name: 'Alex Chen', email: 'alex@example.test', kind: 'employee' })
+  assignee = await post('/api/people', { name: 'Alex Chen', email: 'alex@example.test', kind: 'employee' })
   const { id: test } = await post('/api/tests', { name: 'At least three local branches', resourceType: 'private.git.repository', criteria: JSON.stringify([{ attribute: 'branches', op: 'min', value: 3 }]), controls: ['AC-05'], cadence: 'hourly', category: 'code' })
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
   const initial = (await get('/api/tests/' + test)).latest[0]
@@ -122,10 +123,11 @@ try {
   assert.equal((await get(path)).obligation.owner_person_id, assignee.id)
   assert.ok((await html()).includes(`git branch -- ${approved.proposal.branch} ${approved.proposal.head}`))
   assert.equal(git('for-each-ref', '--format=%(refname)', 'refs/heads/'), refs)
-  await post(path + '/done', { body: 'Assignee asked to re-test.' }, 200)
+  await post(path + '/done', { body: 'Assignee asked to re-test.' }, 409)
+  await post(path + '/done', { git_request: approved.id, body: 'Assignee asked to re-test.' }, 200)
   await post('/api/tests/' + test + '/run', {}, 200)
   assert.equal((await get(path)).obligation.state, 'awaiting verification', 'cached evaluation is not the re-test')
-  await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
+  await collect(approved)
   const failed = await get(path)
   assert.equal(failed.obligation.state, 'open')
   assert.equal(failed.obligation.verified_observation_id, null)
@@ -136,8 +138,8 @@ try {
 
   git('branch', '--', approved.proposal.branch, approved.proposal.head)
   assert.equal(git('rev-parse', 'refs/heads/' + approved.proposal.branch), approved.proposal.head)
-  await post(path + '/done', { body: 'Assignee created the approved ref at the reviewed commit locally.' }, 200)
-  await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
+  await post(path + '/done', { git_request: approved.id, body: 'Assignee created the approved ref at the reviewed commit locally.' }, 200)
+  await collect(approved)
   const verified = await get(path)
   assert.equal(verified.obligation.state, 'verified')
   assert.equal(verified.obligation.opened_observation_id, gitFailure)
@@ -147,12 +149,12 @@ try {
   gitProof = proof[1].observation_id
   assert.equal(verified.obligation.verified_observation_id, gitProof)
   assert.ok(verified.events.some(e => e.kind === 'verified' && e.observation_id === gitProof))
-  assert.equal(proof[1].body.proposal, approved.id)
+  assert.deepEqual([proof[1].body.proposal, lastPayload.verification], [approved.id, { request: approved.id, commit: approved.proposal.head, matches: true }])
   assert.equal(proof[1].body.collection, (await get('/api/connections/' + issued.id)).runs[0].id)
   assert.match(await html(), /Re-test result/)
   assert.ok((await html()).includes(gitFailure))
   assert.doesNotMatch(await html(), /git branch --/)
-  await gitFixReadOrder({ post, get, assignee, git, collect: async () => { await clockNow(app); assert.equal((await cli(issued.token)).code, 0) } })
+  await gitFixReadOrder({ post, get, assignee, git, collect })
  })
  await scenario('PORTABLE-001 / credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
   const second = await post('/api/collectors', { label: 'Second private service', reviewed: 'yes' })
@@ -164,18 +166,19 @@ try {
   assert.equal((await cli(issued.token)).code, 1)
   issued = await post(`/api/collectors/${issued.id}/rotate`, {}, 200)
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
+  const inactive = await pendingGitFix({ post, get, assignee, collect })
   const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
   const retained = new TextDecoder().decode(raw)
   assert.ok(!retained.includes(issued.token) && !retained.includes('collector_token_hash'))
-  const target = await runtime()
+  const target = await runtime({ origin: 'http://127.0.0.1:8792', ownerEmail: 'other-owner@example.test' })
   try {
    await target.signin(); await clockNow(target)
+   assert.equal((await target.fetch(inactive.path)).status, 404)
    const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history':'unverified acknowledged' }, body: raw })
    assert.equal(restored.status, 200, await restored.clone().text())
    const fix = await (await target.fetch('/api/remediation/' + gitObligation)).json()
-   assert.equal(fix.obligation.opened_observation_id, gitFailure)
-   assert.equal(fix.obligation.verified_observation_id, gitProof)
-   assert.deepEqual(fix.git_fix.history.map(e => e.kind), ['git fix prepared', 'git fix rejected', 'git fix prepared', 'git fix approved', 'git fix reported', 'git fix re-test', 'git fix reported', 'git fix re-test'])
+   assert.deepEqual([fix.obligation.opened_observation_id, fix.obligation.verified_observation_id], [gitFailure, gitProof])
+   assert.deepEqual(fix.git_fix.history, (await get('/api/remediation/' + gitObligation)).git_fix.history)
    receiver = target
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()
@@ -184,6 +187,7 @@ try {
    await clockNow(target); assert.equal((await cli(fresh.token)).code, 1, 'PORTABLE-001 fresh credentials still require explicit collection reauthorization')
    await post('/api/archive/reauthorize', { capability: 'collections', subject: issued.id }, 200, target)
    assert.equal((await cli(fresh.token)).code, 0)
+   await assertGitFixRestore({ inactive, target, post })
   } finally { receiver = app; await target.close() }
   const before = (await get('/api/connections/' + issued.id)).runs.length
   await app.clock(new Date(Date.now() + 3 * 3600000).toISOString()); await app.tick()

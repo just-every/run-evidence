@@ -5,7 +5,7 @@ import { auditStatement, type Actor } from '../door'
 import { sendFollowup, sent as delivered } from '../followup/send'
 import { settings } from '../followup/settings'
 import type { Observation, TestRow } from '../tests/storage'
-import { gitFixEvent, gitFixKinds, gitFixRetest, gitFixState, gitFixWork, type PrivateGitRead } from './git-fix'
+import { gitFixEvent, gitFixKinds, gitFixRetest, gitFixState, gitFixWork, liveGitFixSource, type PrivateGitRead } from './git-fix'
 // REMEDY-001/002. Each failing item gets one durable obligation with its own SLA
 // clock from its first failing observation. Only a later passing observation
 // from the item's source closes it; a ticket or a person marking it done does not.
@@ -33,19 +33,20 @@ export async function remediationStatements(env: Bindings, test: TestRow, observ
  for (const o of observations) {
   const ob = existing.get(o.resource_id), label = o.source_kind === 'source-reported' ? 'source-reported data' : 'a fresh source read'
   if (ob && ob.state !== 'verified' && o.source_ref.startsWith('private-git:') && (o.result === 'pass' || o.result === 'fail')) {
-   const { approval, proof } = await gitFixRetest(env, ob, o, at, gitRead)
+   const { approval, proof, snapshot } = await gitFixRetest(env, ob, o, at, gitRead)
    if (approval) {
-    if (proof && gitRead) {
+    if (proof && gitRead && snapshot) {
      const status = proof.result === 'pass' ? "state='verified',closed_at=?,verified_observation_id=?" : "state=CASE WHEN state='awaiting verification' THEN 'open' ELSE state END"
      statements.push(env.DB.prepare(`UPDATE obligations SET ${status} WHERE id=? AND state<>'verified' AND (${gitFixState})=? AND (${gitFixWork})=?
+      AND owner_person_id=? AND NOT EXISTS (SELECT 1 FROM people_departures WHERE person_id=obligations.owner_person_id)
       AND EXISTS (SELECT 1 FROM tests t JOIN resources r ON r.id=obligations.resource_id JOIN connections s ON r.source_ref='private-git:'||s.id
-       WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND s.status='active'
+       WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND ${liveGitFixSource}
         AND (s.rotated_at IS NULL OR s.rotated_at<=r.observed_at))`)
-      .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, proof.proposal, proof.work, o.revision, gitRead.at),
+      .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, proof.proposal, proof.work, snapshot.assignee.id, o.revision, gitRead.at, snapshot.source_generation),
      gitFixEvent(env, crypto.randomUUID(), ob.id, gitFixKinds.retest, system, at, proof, o.id, 'changes()=1'),
      proof.result === 'pass'
       ? observedTransition(env, ob.id, 'verified', at, 'Passed on a fresh private Git collector read.', o.id)
-      : observedTransition(env, ob.id, 'retest failed', at, 'The fresh private Git read still fails. ' + o.reason, o.id))
+      : observedTransition(env, ob.id, 'retest failed', at, proof.ref_matches ? 'The branch count still fails. ' + o.reason : 'The approved ref does not point to the approved commit.', o.id))
     }
     continue
    }

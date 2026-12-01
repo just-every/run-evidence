@@ -20,6 +20,10 @@ function gitEnvironment() {
 }
 
 export async function collectGit(repository) {
+  return (await collectGitReport(repository)).attributes
+}
+
+export async function collectGitReport(repository, verification) {
   try {
     const cwd = await realpath(repository)
     const options = { cwd, env: gitEnvironment(), encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
@@ -59,7 +63,11 @@ export async function collectGit(repository) {
       if (!unborn.startsWith('refs/heads/') || branches.some(({ ref }) => ref === unborn)) throw new Error()
     }
 
-    return { branches: branches.length, heads: new Set(branches.map(({ sha }) => sha)).size, head, latest_commit_at: latestCommitAt, bare }
+    const attributes = { branches: branches.length, heads: new Set(branches.map(({ sha }) => sha)).size, head, latest_commit_at: latestCommitAt, bare }
+    if (!verification) return { attributes }
+    const ref = 'refs/heads/evidence-fix-' + verification.request
+    const matches = branches.some(branch => branch.ref === ref && branch.sha === verification.commit)
+    return { attributes, verification: { ...verification, matches } }
   } catch {
     // Git diagnostics can contain local paths, remote URLs and other private data.
     throw new Error('repository_unreadable')

@@ -1,5 +1,5 @@
 import { Refusal } from '../upload'
-import { branchFailure, decideGitFix, prepareGitFix, reportGitFix } from '../agent/git-fix'
+import { branchFailure, decideGitFix, gitFixCanExecute, prepareGitFix, reportGitFix } from '../agent/git-fix'
 import { gitFixPanel } from '../agent/git-fix-view'
 import { currentGitFix, gitFixHistory, gitFixKinds } from './git-fix'
 import { validDate } from '../model'
@@ -40,15 +40,16 @@ export function remedyHandler(clock: () => Date) {
    const events = (await obligationEvents(c.env, row.id)).filter(event => !Object.values(gitFixKinds).some(kind => kind === event.kind))
    const git = !c.delegate && row.resource_type === 'private.git.repository' && row.source_kind === 'source-observed'
     ? { failure: await branchFailure(c, row), history: await gitFixHistory(c.env, row.id), current: await currentGitFix(c.env, row.id) } : null
+   const canExecute = git ? await gitFixCanExecute(c, row, git.current) : false
    const observations = (await c.env.DB.prepare('SELECT o.result,o.reason,o.expected_json,o.actual_json,o.observed_at,o.revision,l.library_revision,o.source_kind,r.trigger AS run_trigger FROM observations o JOIN test_runs r ON r.id=o.run_id JOIN run_library_revisions l ON l.run_id=r.id WHERE o.test_id=? AND o.resource_id=? ORDER BY o.observed_at DESC,o.rowid DESC LIMIT 200').bind(row.test_id, row.resource_id).all<{ result: string; reason: string; expected_json: string; actual_json: string; observed_at: string; revision: number; library_revision: number; source_kind: string; run_trigger: string }>()).results
    const controls = (await c.env.DB.prepare('SELECT c.id,c.name,l.library_id FROM test_controls t JOIN controls c ON c.id=t.control_id LEFT JOIN library_adoptions l ON l.control_id=c.id WHERE t.test_id=? ORDER BY c.name').bind(row.test_id).all<{ id: string; name: string; library_id: string | null }>()).results
    const tickets = await ticketsOf(c.env, row.id), stale = (t: { last_synced_at: string | null; remote_id: string | null }) => !!t.remote_id && (!t.last_synced_at || c.now.getTime() - Date.parse(t.last_synced_at) > 15 * 60000)
-   if (c.isApi) return json({ obligation: row, controls, events, observations, ...(git ? { git_fix: { ...git, history: git.history.map(item => ({ ...item, body: JSON.parse(item.body) })) } } : {}), tickets: tickets.map(t => ({ ...t, stale: stale(t) })), followups: (await c.env.DB.prepare('SELECT kind,cycle_key,recipient,channel,state,detail,created_at FROM followups WHERE subject_id=? ORDER BY created_at,rowid').bind(row.id).all()).results, paused: !!await c.env.DB.prepare('SELECT 1 FROM followup_pauses WHERE subject_id=? AND resumed_at IS NULL').bind(row.id).first() })
+   if (c.isApi) return json({ obligation: row, controls, events, observations, ...(git ? { git_fix: { ...git, can_execute: canExecute, history: git.history.map(item => ({ ...item, body: JSON.parse(item.body) })) } } : {}), tickets: tickets.map(t => ({ ...t, stale: stale(t) })), followups: (await c.env.DB.prepare('SELECT kind,cycle_key,recipient,channel,state,detail,created_at FROM followups WHERE subject_id=? ORDER BY created_at,rowid').bind(row.id).all()).results, paused: !!await c.env.DB.prepare('SELECT 1 FROM followup_pauses WHERE subject_id=? AND resumed_at IS NULL').bind(row.id).first() })
    const ticketHistory = new Map(await Promise.all(tickets.map(async t => [t.id, await ticketEvents(c.env, t.id)] as const)))
    const paused = await c.env.DB.prepare('SELECT reason,paused_by,paused_at FROM followup_pauses WHERE subject_id=? AND resumed_at IS NULL').bind(row.id).first<{ reason: string; paused_by: string; paused_at: string }>()
    const deliveries = (await c.env.DB.prepare('SELECT kind,recipient,channel,state,detail,created_at FROM followups WHERE subject_id=? ORDER BY created_at DESC,rowid DESC LIMIT 50').bind(row.id).all<{ kind: string; recipient: string; channel: string; state: string; detail: string; created_at: string }>()).results
    const directory = await people(c.env)
-   return obligationPage(row, controls, events, observations, row.catalogue_id ? catalogueEntry(row.catalogue_id) : undefined, directory, git ? gitFixPanel(row, git.failure, git.history, git.current, directory) : '', ticketPanel(row.id, tickets, ticketHistory, await destinations(c.env), stale) + followupPanel(row.id, paused, deliveries), c.actor.name, git?.current?.kind === gitFixKinds.approved)
+   return obligationPage(row, controls, events, observations, row.catalogue_id ? catalogueEntry(row.catalogue_id) : undefined, directory, git ? gitFixPanel(row, git.failure, git.history, git.current, canExecute, directory) : '', ticketPanel(row.id, tickets, ticketHistory, await destinations(c.env), stale) + followupPanel(row.id, paused, deliveries), c.actor.name, git?.current?.kind === gitFixKinds.approved)
   } },
   { method: 'POST', pattern: both(`/remediation/${id}/git-fix`), run: async (c, m) => {
    if (c.delegate) throw new Refusal('Owner access required.', 403)

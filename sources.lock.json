@@ -3596,7 +3596,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "257025952f840b1b892091f01ff3b9c7a9c4f4176fcb2c3728be3a0529ac561c",
+      "sha256": "f2f4623a85972a3b257df4e15fe668e805d4b081e0698f5dd567dabc28af95cc",
       "executable": false
     },
     "DEMO.md": {
@@ -3672,7 +3672,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "12e89b886b038f49373be622172e3891c8a379db08a0afb6706f2d806d7e206d",
+      "sha256": "a3792fc6755ea041a491998e4b07ec1ab5bfb8cd50277468248e4436badf8644",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -4616,11 +4616,11 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "ae0f8d5bdbc32d2bbf38dc2db7c09c7fa2649af1620126ee939f652855713a13",
+      "sha256": "9acbd6711757aaf7dc4e856570ce18747a08907950eb7679287e14d470305968",
       "executable": false
     },
     "scripts/private-collector/git.mjs": {
-      "sha256": "1be7d52ce43a64753f5923aaeb3817753a9db18e20c36d4268513ea1eeea9dd3",
+      "sha256": "e86d072e7d78fd5cdbc9f0f20dd90d4c744191638f9d4babce1563164bb90fe3",
       "executable": false
     },
     "scripts/verify.mjs": {
@@ -4780,11 +4780,11 @@
       "executable": false
     },
     "src/evidence/agent/git-fix-view.ts": {
-      "sha256": "d452bc379034a5eb25a476dbf9c650ebd46e6ede2dfe3f7abb0ac47fe4a3181d",
+      "sha256": "22f2fa863ac03509c941df2fe8adefdf6cced9dadc8e5bbf493cddb5ef4c89d1",
       "executable": false
     },
     "src/evidence/agent/git-fix.ts": {
-      "sha256": "257d2aaabb652ef81a6be3c77b6b20eeba8b2d8c509b9b13de22012d7409bf28",
+      "sha256": "2868bb15d824dc11360a19326a740df747e262c2a83b2f3ed92a082c3c8a2b87",
       "executable": false
     },
     "src/evidence/agent/http.ts": {
@@ -5104,11 +5104,11 @@
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "aaa90d1dc146ca45338df761340e0538d8eff6dd3cbc67aa679d338937b4b387",
+      "sha256": "97d052b53af2048b8c89dd45f830ff8638829bf83b847cf9a722ba8fd4eb24af",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
-      "sha256": "5f94a60b67889e8456062fe683c2ebd2acecbad132f039213de2a912db21c823",
+      "sha256": "0b8685a35d4ffafc46306a233366b8832ba2c6d8a72b83608492dbeaa0b346dd",
       "executable": false
     },
     "src/evidence/collector/storage.ts": {
@@ -6528,15 +6528,15 @@
       "executable": false
     },
     "src/evidence/remedy/git-fix.ts": {
-      "sha256": "88c697e88f51d1c2892a09833b71725f71464202d35d867c5142d899bc707986",
+      "sha256": "bd77ab19b1ff0a141fb5f837e6d0e91f4ce6a39df1e41aa8a2a7a8415247bc47",
       "executable": false
     },
     "src/evidence/remedy/http.ts": {
-      "sha256": "59ebec1fb361dba781d178619754fb480ce2e289e5a0ad4befab1bf3055e306b",
+      "sha256": "1c5a5fe5b0e50443a8a98a02aeaf31f678e41e8c209d6290fda5bfecae031c7e",
       "executable": false
     },
     "src/evidence/remedy/storage.ts": {
-      "sha256": "cd53c50dedf4088eb6dec0979352a361938f80c7003cbad8d222f5f219a206b4",
+      "sha256": "9fdb852867e8ae19936105ee3cfdb7b723317370589250a55dbeb24efd738200",
       "executable": false
     },
     "src/evidence/remedy/view.ts": {
@@ -8260,7 +8260,7 @@
       "executable": false
     },
     "tests/helpers/git-fix-read-order.mjs": {
-      "sha256": "53fe98b6c2024026ae641c43607534ee8b16e3caf68d9cd10f16327231ce1994",
+      "sha256": "745ce943e64003f3c2e35a6dcf8abfee20660684e1567c7f41cbe5e8eda31f72",
       "executable": false
     },
     "tests/helpers/github-dependencies-journey.mjs": {
@@ -8576,7 +8576,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "b3375e4156830ca4cdb39abc0615076c480401bdc265e63420683e4b127f3a70",
+      "sha256": "ec368a8ae299050b07f9137fd22da1497fb034993efbdc8e843c12473ba60337",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

@@ -15,7 +15,9 @@ run at least hourly even with the browser closed. `--help` documents the exact
 command. HTTPS is required except on loopback. Redirects are refused.
 
 The fixed collector reads only local Git metadata: repository label, local branch
-count, distinct branch-head count, HEAD commit ID/time and bare state. It never
+count, distinct branch-head count, HEAD commit ID/time and bare state. An
+explicit branch-request re-test also reports whether the approved ref points to
+the approved commit. It never
 fetches, writes, runs hooks, reads file contents, or sends authors, remote URLs,
 paths or credentials. An empty repository can report null HEAD/time. Git's
 optional locks, fsmonitor and lazy fetching are disabled. Missing/unreadable
@@ -60,12 +62,13 @@ assignee. They run it in the registered repository using their own Git access.
 Enter the assignee's outcome in **Git drift investigation** and select
 **Record work for re-test**.
 
-Run the same collector again after recording the outcome. A failed re-test
-leaves the obligation open. A new read that passes the original test revision
-verifies the branch count and closes the obligation. The investigation keeps
-the original failure, decision, assignee outcome and linked re-tests together.
-The approver records which work the assignee reports. The collector verifies
-the branch count independently.
+After recording the outcome, use the current collector script and append the
+investigation's `--verify-request` argument to your usual command. A failed
+re-test leaves the obligation open. Closure requires a fresh read showing both
+the exact approved branch at the approved commit and a passing count under the
+original test revision. The investigation keeps the original failure, decision,
+assignee outcome and linked re-tests together. If the request becomes inactive,
+withdraw it and investigate a fresh failure before issuing another request.
 
 The receiving credential is stored as SHA-256 only and is never recoverable
 from lists, history or exports. Rotate to invalidate a lost token immediately;
