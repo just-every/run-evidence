@@ -1,9 +1,10 @@
+import { diagnoseCollectionFailures } from './collection-diagnosis-journey.mjs'
 import { collectionScheduleJourney } from './collection-schedule-journey.mjs'
 import assert from 'node:assert/strict'
 import { runtime } from './runtime.mjs'
 import { collectionScheduleBrowser } from './collection-schedule-browser.mjs'
 import { githubFixture } from './github-fixture.mjs'
-// COLLECTION-001 through owner HTTP, Cloudflare Cron and streamed custody restore.
+// COLLECTION-001 and AGENT-004 through owner HTTP, Cloudflare Cron and custody restore.
 export async function collectionJourney() {
  const apiBase = 'https://github.example.test'
  const { github, outbound } = githubFixture(apiBase), app = await runtime({ outbound,settings:{HARNESS_RECEIPT_OFFSET_MS:3000} }), target = await runtime()
@@ -14,7 +15,7 @@ export async function collectionJourney() {
  }
  const at = async time => { github.clock = time; await app.clock(time) }
  try {
-  const cookie = await app.signin(); github.clock = '2026-10-11T12:00:00Z'
+  const cookie = await app.signin(); await at('2026-10-11T11:55:00Z')
   const connection = await send('/api/connections', { account: 'northstar', token: 'synthetic-evidence-1', label: 'Production repositories', api_base: apiBase }, 201), path = '/api/connections/' + connection.id
   await send(path + '/repositories', { repositories: ['northstar/web'] })
   const program = await send('/api/programs', { framework: 'soc2', name: 'Source period', legal_entity: 'Northstar', report_type: 'Type II', audit_from: '2026-10-01', audit_to: '2026-10-31' }, 201)
@@ -30,6 +31,7 @@ export async function collectionJourney() {
   await send(path + '/schedule', { minutes: '15' })
   assert.equal(JSON.parse((await get(path)).connection.config_json).collection_minutes, 15)
   assert.ok((await get('/api/audit')).entries.some(e => e.action === 'connection.schedule' && /15 minutes; previous 60 minutes/.test(e.detail)))
+  await at('2026-10-11T12:00:00Z')
   await app.tick()
   let history = (await get(path)).runs
   assert.equal(history.length, 1); assert.equal(history[0].outcome, 'complete')
@@ -67,6 +69,7 @@ export async function collectionJourney() {
   await at('2026-10-11T12:30:00Z'); await app.tick()
   history = (await get(path)).runs
   assert.equal(history[0].outcome, 'throttled')
+  const throttled = history[0]
   const observations = (await app.db.prepare('SELECT COUNT(*) AS n FROM observations').first()).n
   await at('2026-10-11T12:45:00Z'); await app.tick()
   assert.equal((await get(path)).runs.length, 3, 'backoff overrides elapsed interval')
@@ -101,13 +104,17 @@ export async function collectionJourney() {
   assert.match((await get(path)).runs[0].coverage_json,/Source repository identity mismatch/)
   assert.deepEqual((await latest('github.branch-protection')).map(o=>o.result),['unknown'],'a successful response for another repository cannot refresh the selected source')
   github.overrides.clear()
+  github.hidden.add('northstar/web')
+  await at('2026-10-11T13:28:00Z'); await send(path + '/collect', {}, 201)
+  const missingRepo = (await get(path)).runs[0]
+  github.hidden.delete('northstar/web')
   const html = await (await app.fetch('/app/connections/' + connection.id)).text()
   assert.match(html, /Evidence gaps by run/); assert.match(html, /schema drift/); assert.match(html, /pagination incomplete/)
   // Restart reopens real D1/R2 without changing the schedule or run facts.
   await at('2026-10-11T13:30:00Z'); assert.equal(JSON.parse((await get(path)).connection.config_json).collection_minutes, 15)
   assert.deepEqual((await get(path)).runs.find(r => r.id === failed.id), failed)
   await send(path + '/schedule', { minutes: 60 })
-  await collectionScheduleBrowser(app, [(await get(path)).connection])
+  await collectionScheduleBrowser(app, [(await get(path)).connection], { diagnose: true })
   await send(path + '/schedule', { minutes: 15 })
   github.overrides.clear()
   github.repos['northstar/web'].dependabot=11
@@ -155,13 +162,14 @@ export async function collectionJourney() {
   await collectionScheduleBrowser(app,[(await get(path)).connection],{suffix:'-github-resume',reportExpected:['page=11']})
   await send(path+'/schedule',{minutes:15})
   github.overrides.clear()
+  const query = '?from=2026-10-11&to=2026-10-11'
+  const findings = await diagnoseCollectionFailures({ app, github, connection, path, query, at, get, send, latest, throttled, malformed, missingRepo })
   await at('2026-10-11T13:55:00Z')
   await send(path + '/revoke', {})
   await send(path + '/collect', {}, 201)
   const refused = (await get(path)).runs[0]
   assert.equal(refused.outcome, 'failed')
   assert.equal(JSON.parse(refused.coverage_json).source_read_started_at, null, 'refused authority cannot acquire a source-read timestamp')
-  const query = '?from=2026-10-11&to=2026-10-11'
   const report = await get(path + '/report' + query)
   assert.deepEqual(report.attempts.map(r => r.id).sort(), (await get(path)).runs.map(r => r.id).sort())
   assert.ok(report.attempts.some(r => r.outcome === 'throttled')); assert.ok(report.attempts.some(r => r.outcome === 'failed')); assert.ok(report.attempts.some(r => r.outcome === 'complete'))
@@ -176,11 +184,14 @@ export async function collectionJourney() {
 
   assert.equal(JSON.parse(refused.coverage_json).interval_minutes, 15, 'COLLECTION-001 retains the schedule even when authority is revoked before any provider read')
   await target.signin()
+  assert.equal((await target.fetch(path + '/diagnosis' + query)).status, 404, 'another installation cannot read the source run')
   const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: await (await app.fetch('/api/archive/export')).arrayBuffer() })
   assert.equal(restored.status, 200, await restored.clone().text())
   const copy = await (await target.fetch(path)).json()
   assert.deepEqual((await (await target.fetch(path + '/report' + query)).json()).attempts, report.attempts); assert.deepEqual(copy.runs, (await get(path)).runs); assert.equal(JSON.parse(copy.connection.config_json).collection_minutes, 15)
   assert.equal(copy.connection.status, 'inactive after restore')
+  const restoredDiagnosis = await (await target.fetch(path + '/diagnosis' + query)).json()
+  assert.deepEqual(restoredDiagnosis.findings.filter(f => f.run && !f.window && f.run.id !== refused.id), findings.filter(f => f.run && !f.window))
   await at('2026-10-11T14:00:00Z'); await send(path + '/rotate',{token:'synthetic-evidence-2'})
   await collectionScheduleJourney(app,at)
  } finally { await app.close(); await target.close() }

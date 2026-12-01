@@ -6,13 +6,13 @@ import {connectBitbucket} from './bitbucket-collect'
 import {productionEnvironments} from './code-settings'
 import {connectGitlab} from './gitlab-collect'
 import { eventHistory, grantEvents } from './events'
-import { collectionReport, collectionReportPage } from './report'
+import { collectionDiagnosis, collectionReport, collectionReportPage } from './report'
 import { done, json, ownerRoutes, readInput, uuid, type Route } from '../door'
 import { apiTokens, issueApiToken, revokeApiToken } from '../api/tokens'
 import { saveCollectionSchedule } from './schedule'
 import { runCollection } from './collect'
 import { connectGithub, connections, repositories, requireConnection, revokeConnection, rotateCredential, runs, selectRepositories } from './storage'
-import { connectionPage, connectionsPage } from './view'
+import { collectionDiagnosisPage, connectionPage, connectionsPage } from './view'
 import { connectAws } from '../cloud/connect'
 import { connectDirectory, isDirectory } from '../identity/collect'
 import { isScopedCloud, scopedClouds } from '../cloud/clouds'
@@ -47,7 +47,11 @@ export function connectHandler(clock: () => Date) {
    const events = await eventHistory(c.env, row.id)
    return c.isApi ? json({ connection: safe(row), repositories: repos, runs: history, source_events: events }) : connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), events)
   } },
-  { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name) } },
+  { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name, c.url.searchParams.get('run')) } },
+  { method: 'GET', pattern: both(`/connections/${id}/diagnosis`), run: async (c, m) => {
+   const diagnosis = await collectionDiagnosis(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now)
+   return c.isApi ? json(diagnosis) : collectionDiagnosisPage(diagnosis, c.actor.name)
+  } },
   {method:'POST',pattern:both(`/connections/${id}/production-environments`),run:async(c,m)=>done(c,'/app/connections/'+m[1]+'#code-environments',await productionEnvironments(c.env,c.actor,m[1],await readInput(c.request),c.now))},
   { method: 'POST', pattern: both(`/connections/${id}/repositories`), run: async (c, m) => { await selectRepositories(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/connections/' + m[1], { saved: true }) } },
   { method: 'POST', pattern: both(`/connections/${id}/events/permissions`), run: async (c,m)=>done(c,'/app/connections/'+m[1]+'#source-events',await grantEvents(c.env,c.actor,m[1],await readInput(c.request),c.now)) },

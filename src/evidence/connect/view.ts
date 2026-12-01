@@ -13,6 +13,7 @@ import { scopes, type ApiToken } from '../api/tokens'
 import { readPermissions } from './github'
 import type { Connection } from './storage'
 import type { repositories, runs } from './storage'
+import { collectionPeriodActions, type collectionDiagnosis } from './report'
 import { awsConfig, awsPermissions } from '../cloud/connect'
 import { directories, directoryConfig, isDirectory } from '../identity/collect'
 import { isScopedCloud, scopedClouds } from '../cloud/clouds'
@@ -43,9 +44,31 @@ function uptimeForm() {
  <label>Connection name<input name="label" maxlength="120"></label>
  <button>Connect Uptime</button></form></section>`)
 }
-// Shared existing schedule form for every hosted collector.
+export function collectionDiagnosisPage(diagnosis: Awaited<ReturnType<typeof collectionDiagnosis>>, owner: string) {
+ const { connection, from, to, findings } = diagnosis
+ const path = '/app/connections/' + connection.id
+ const dates = `from=${escape(from)}&amp;to=${escape(to)}`
+ const localSchedule = connection.provider === 'private-git'
+ const labels = { authorization: 'Authorization expired or unavailable', 'malformed-response': 'Malformed source response', 'missed-read': 'Missed or incomplete read', 'coverage-gap': 'Other coverage gap' }
+ const rows = findings.map(f => {
+  const day = f.run?.started_at.slice(0, 10)
+  const run = f.run && day
+   ? `<a href="${path}/report?from=${escape(day)}&amp;to=${escape(day)}&amp;run=${escape(f.run.id)}#run-${escape(f.run.id)}">${when(f.run.started_at)}</a><br><small>${escape(f.run.connector_revision)}</small>`
+   : 'No retained run'
+  const citation = f.window ? `${when(f.window.from)} to ${when(f.window.to)}<br>${f.run ? 'Previous attempt · ' : ''}${run}` : run
+  const proposal = f.proposal === 'reconnect'
+   ? 'Review the original account and permissions, then reconnect with a fresh credential.'
+   : localSchedule ? 'Check the local path and permissions, then run the read-only collector again on its computer.'
+    : 'Review the cited gap and the account permissions before retrying the read-only collection.'
+  return [escape(labels[f.kind]), escape(f.asset) + (f.evidence_class ? `<br><small>${escape(f.evidence_class)}</small>` : ''), citation, escape(f.reason), escape(proposal)]
+ })
+ const scheduleNote = localSchedule ? '<p>Check the scheduler on the collector computer for missed attempts. This installation only sees runs reported by the collector.</p>' : ''
+ return page('Collector failure diagnosis', `<p><a href="${path}">${escape(connection.label)}</a> · ${escape(connection.provider)} · ${escape(connection.account)} · ${escape(from)} to ${escape(to)} (UTC)</p><p><a href="${path}/report?${dates}">View collection period report</a></p>${slab(`<section><h2>Findings for owner review</h2>${scheduleNote}${rows.length ? '<p>Coverage for the cited gaps is unknown. A fresh successful read can establish current coverage.</p>' + table(['Diagnosis', 'Asset', 'Run or window', 'Retained reason', 'Proposed next step'], rows, 'Collector failure findings') : '<p>No failures or missing reads were recorded for this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
+}
+
+// Shared schedule form for every hosted collector.
 function schedulePanel(c: Connection) {
- return slab(`<section aria-labelledby="schedule-title"><h2 id="schedule-title">Collection schedule</h2><p>Runs without an open browser, every ${collectionMinutes(c)} minutes after the last attempt, on the next five-minute scheduler tick. Missed intervals stay missing; rate-limit backoff takes precedence.</p><form method="post" action="/app/connections/${c.id}/schedule"><label>Interval in minutes<input type="number" name="minutes" min="5" max="60" step="5" value="${collectionMinutes(c)}" required></label><button>Save collection schedule</button></form><h3>Collection period report</h3><form method="get" action="/app/connections/${c.id}/report"><div class="dates"><label>Report from<input type="date" name="from" required></label><label>Report to<input type="date" name="to" required></label></div><button class="button-secondary">View collection period</button></form></section>`)
+ return slab(`<section aria-labelledby="schedule-title"><h2 id="schedule-title">Collection schedule</h2><p>Runs without an open browser, every ${collectionMinutes(c)} minutes after the last attempt, on the next five-minute scheduler tick. Missed intervals stay missing; rate-limit backoff takes precedence.</p><form method="post" action="/app/connections/${c.id}/schedule"><label>Interval in minutes<input type="number" name="minutes" min="5" max="60" step="5" value="${collectionMinutes(c)}" required></label><button>Save collection schedule</button></form><h3>Collection period report</h3>${collectionPeriodActions(c.id)}</section>`)
 }
 export async function connectionPage(c: Connection, repos: Awaited<ReturnType<typeof repositories>>, history: Awaited<ReturnType<typeof runs>>, owner: string, tokens: ApiToken[] = [], events: Record<string,unknown>[] = []) {
  if (c.provider === 'private-git') return privateCollectorPage(c, history, owner)

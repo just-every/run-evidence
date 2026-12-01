@@ -3450,6 +3450,7 @@
           "tests/helpers/bitbucket-journey.mjs",
           "tests/helpers/browser-bridge.mjs",
           "tests/helpers/code-manifests-journey.mjs",
+          "tests/helpers/collection-diagnosis-journey.mjs",
           "tests/helpers/collection-journey.mjs",
           "tests/helpers/collection-schedule-browser.mjs",
           "tests/helpers/collection-schedule-journey.mjs",
