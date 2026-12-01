@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "c0affe60d554da1c2dea42f150c6719c9f163c1eb1a2825e63bfe6e588138fa3",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2947,6 +2947,8 @@
           "src/evidence/access/http.ts",
           "src/evidence/access/storage.ts",
           "src/evidence/agent/archive.ts",
+          "src/evidence/agent/git-fix-view.ts",
+          "src/evidence/agent/git-fix.ts",
           "src/evidence/agent/http.ts",
           "src/evidence/agent/input.ts",
           "src/evidence/agent/period-analysis.ts",
@@ -3221,6 +3223,7 @@
           "src/evidence/program/schedule.ts",
           "src/evidence/program/storage.ts",
           "src/evidence/program/view.ts",
+          "src/evidence/remedy/git-fix.ts",
           "src/evidence/remedy/http.ts",
           "src/evidence/remedy/storage.ts",
           "src/evidence/remedy/view.ts",
@@ -3700,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "c0affe60d554da1c2dea42f150c6719c9f163c1eb1a2825e63bfe6e588138fa3",
       "executable": false
     },
     "LICENSE": {
@@ -4576,7 +4579,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "ac5f8c286161fcca3412f4cfc2bd5a48e6eb63a4daaba6980d1c544d2a7f83ce",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4773,6 +4776,14 @@
     },
     "src/evidence/agent/archive.ts": {
       "sha256": "ea6e9c1fba57e1450d0238a220538f9dcefdb150b1eccc0cde38db098bb754a2",
+      "executable": false
+    },
+    "src/evidence/agent/git-fix-view.ts": {
+      "sha256": "166a9712bbae45bb95b14e63edec32abf944712bccfb885e7b4a6a2f2ea4e280",
+      "executable": false
+    },
+    "src/evidence/agent/git-fix.ts": {
+      "sha256": "2430c6ae82eb4f78e01af60058de07f2411189ce3f1369c4bfd587bbabbe1334",
       "executable": false
     },
     "src/evidence/agent/http.ts": {
@@ -5092,7 +5103,7 @@
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "8bf33bd2ac32a6b3d84316b938ad6763b1de3bc0e1227f7c051a1b3a71be029c",
+      "sha256": "0737772d2f8274d8a7eadae90fa286d4cc922f562d398610202c0f9ab4d81b72",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
@@ -6515,16 +6526,20 @@
       "sha256": "df36a5a14ad154c71554b72a4866ff7db0b21fa70f32396555fe5a75c9480434",
       "executable": false
     },
+    "src/evidence/remedy/git-fix.ts": {
+      "sha256": "f93c7e7fe50a3b763a18679e40e8f9916e85be2c72dce2b3ec4d525596a60c93",
+      "executable": false
+    },
     "src/evidence/remedy/http.ts": {
-      "sha256": "c3b59dc9950491ecfa9e0356146c1ca7df55919714fa498606686eb21c3b14ad",
+      "sha256": "35e60fe395aecbd9f595573dbbb70e2cd286cd9027a47af2ff71740dd954ea3f",
       "executable": false
     },
     "src/evidence/remedy/storage.ts": {
-      "sha256": "7e9b765a2e51bfff736706c0819decb7d3738aab56c2adde158838608aeb74bb",
+      "sha256": "bda6438586a3e6ef6c380b5cdc94fcebc383d56d015780dc1b7ad749de21040a",
       "executable": false
     },
     "src/evidence/remedy/view.ts": {
-      "sha256": "0f2a77e313d98241398f769d335a541c6074b99f54b9e15d254515da6255764d",
+      "sha256": "d4f49e7f93fb0155deb5145bd28d91292c59a4c9f9f48c88096e82730d0d4881",
       "executable": false
     },
     "src/evidence/renewals.ts": {
@@ -6704,7 +6719,7 @@
       "executable": false
     },
     "src/evidence/tests/engine.ts": {
-      "sha256": "db18d563ed65d11e450454d6f710ab07cf6c80ddeb50f33fc6afc64124828c9a",
+      "sha256": "aff8a05e47aa63a4227d0a39aca333ff29484a81c1959fe94fdaf6f4957fe601",
       "executable": false
     },
     "src/evidence/tests/http.ts": {
@@ -8556,7 +8571,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "4e2215a0b36420ec9e76c8c9762c9792d435e2754f538b90a184c4e037b81f45",
+      "sha256": "36602dbe2e425860b7ae8810315603c64afa320f921f1dfcfd236dcbdb603d6c",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {
