@@ -74,11 +74,12 @@ export async function main(args = process.argv.slice(2)) {
 
   let observation
   const revision = options.scanAiSdks ? 'private-git/v2' : 'private-git/v1'
+  const observedAt = new Date().toISOString()
   try {
     const { attributes, aiSdkScan } = await collectGit(options.repository, options.scanAiSdks)
-    observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}) }
+    observation = { revision, outcome: 'complete', observedAt, resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}) }
   } catch {
-    observation = { revision, outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }
+    observation = { revision, outcome: 'failed', observedAt, error: 'repository_unreadable' }
   }
 
   try {

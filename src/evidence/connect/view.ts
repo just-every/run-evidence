@@ -34,8 +34,8 @@ export async function connectionsPage(rows: Connection[], tokens: ApiToken[], is
 function schedulePanel(c: Connection) {
  return slab(`<section aria-labelledby="schedule-title"><h2 id="schedule-title">Collection schedule</h2><p>Runs without an open browser, every ${collectionMinutes(c)} minutes after the last attempt, on the next five-minute scheduler tick. Missed intervals stay missing; rate-limit backoff takes precedence.</p><form method="post" action="/app/connections/${c.id}/schedule"><label>Interval in minutes<input type="number" name="minutes" min="5" max="60" step="5" value="${collectionMinutes(c)}" required></label><button>Save collection schedule</button></form><h3>Collection period report</h3><form method="get" action="/app/connections/${c.id}/report"><div class="dates"><label>Report from<input type="date" name="from" required></label><label>Report to<input type="date" name="to" required></label></div><button class="button-secondary">View collection period</button></form></section>`)
 }
-export async function connectionPage(c: Connection, repos: Awaited<ReturnType<typeof repositories>>, history: Awaited<ReturnType<typeof runs>>, owner: string, tokens: ApiToken[] = [], events: Record<string,unknown>[] = []) {
- if (c.provider === 'private-git') return privateCollectorPage(c, history, owner)
+export async function connectionPage(c: Connection, repos: Awaited<ReturnType<typeof repositories>>, history: Awaited<ReturnType<typeof runs>>, owner: string, origin: string, tokens: ApiToken[] = [], events: Record<string,unknown>[] = []) {
+ if (c.provider === 'private-git') return privateCollectorPage(c, history, owner, origin)
  if (c.provider === 'aws') return awsPage(c, history, owner, tokens, events)
  if (isDirectory(c.provider)) return directoryPage(c, history, owner, tokens, events)
  if (isScopedCloud(c.provider)) return scopedPage(c, history, owner, tokens, events)

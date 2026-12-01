@@ -14,7 +14,8 @@ export async function scanManifest(git, head) {
     if (!match) throw new Error()
     const size = Number(await git(['cat-file', '-s', match[1]]))
     if (!Number.isSafeInteger(size) || size <= 0 || size > 1024 * 1024) throw new Error()
-    const manifest = JSON.parse(await git(['cat-file', 'blob', match[1]]))
+    const bytes = await git(['cat-file', 'blob', match[1]], 'buffer')
+    const manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
     if (!object(manifest)) throw new Error()
     const packages = new Set()
     for (const section of sections) {
