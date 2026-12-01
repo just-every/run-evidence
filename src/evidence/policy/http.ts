@@ -49,7 +49,7 @@ export function policyHandler(clock: () => Date) {
    const input = await readInput(c.request), due = typeof input.reassign_due === 'string' && input.reassign_due ? input.reassign_due : new Date(c.now.getTime() + 30 * 86400000).toISOString().slice(0, 10)
    if (!validDate(due)) throw new Refusal('The acknowledgment due date must be a real date.')
    await publish(c.env, c.actor, m[1], m[2], input, c.now)
-   const reassigned = input.material === 'no' ? 0 : await reassignOnPublish(c.env, c.actor, m[1], due, c.now)
+   const reassigned = await reassignOnPublish(c.env, c.actor, m[1], due, c.now, input.material !== 'no')
    await syncPolicies(c.env, c.now)
    return done(c, '/app/policies', { published: true, reassigned })
   } },

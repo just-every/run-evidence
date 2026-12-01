@@ -9,6 +9,7 @@ import { catalogueStatements } from '../tests/storage'
 import { runForType } from '../tests/engine'
 import { sendFollowup, sent } from '../followup/send'
 import { settings } from '../followup/settings'
+import { rosterStarts } from '../population/storage'
 import { course, courses, grade, type Course } from './courses'
 // TRAIN-001: shipped courses unlock with the programs and roles they serve,
 // campaigns assign them at onboarding and on a recurring schedule, and only a
@@ -60,7 +61,40 @@ export async function amendSchedule(env: Bindings, actor: Actor, id: string, inp
   auditStatement(env, actor, 'training.schedule-changed', 'training-campaign:' + id, now, 'succeeded', `${due} days, every ${interval} months: ${reason}`, { reason }),
  ])
 }
-const schedule = async (env: Bindings, c: { id: string; due_days: number; interval_months: number }) => (await env.DB.prepare('SELECT due_days,interval_months FROM training_schedule_changes WHERE campaign_id=? ORDER BY at DESC,rowid DESC LIMIT 1').bind(c.id).first<{ due_days: number; interval_months: number }>()) ?? c
+type Learner = { kind: string; role: string | null }
+type Campaign = { id: string; course_id: string; kind: string; audience: string; due_days: number; interval_months: number; created_at: string; revision: number }
+const matchesAudience = (audience: string, p: Learner) => audience === 'everyone' || (audience === 'employees' && p.kind === 'employee') || (audience === 'contractors' && p.kind === 'contractor') || (audience === 'engineering' && p.role === 'engineering')
+async function campaigns(env: Bindings) {
+ return (await env.DB.prepare(`
+  SELECT c.id,c.course_id,c.kind,c.audience,c.created_at,a.revision,
+   COALESCE(s.due_days,c.due_days) AS due_days, COALESCE(s.interval_months,c.interval_months) AS interval_months
+  FROM training_campaigns c
+  JOIN (SELECT course_id,MAX(revision) AS revision FROM training_adoptions GROUP BY course_id) a ON a.course_id=c.course_id
+  LEFT JOIN training_schedule_changes s ON s.rowid=(SELECT rowid FROM training_schedule_changes WHERE campaign_id=c.id ORDER BY at DESC,rowid DESC LIMIT 1)
+ `).all<Campaign>()).results
+}
+function campaignAssignment(env: Bindings, c: Campaign, person: string, cycle: string, at: string, due: string, checklist: string | null = null) {
+ return env.DB.prepare(`
+  INSERT INTO training_assignments(id,campaign_id,course_id,revision,person_id,cycle,assigned_at,due_date,state)
+  SELECT ?,?,?,?,?,?,?,?,'assigned' WHERE ? IS NULL OR EXISTS(SELECT 1 FROM onboarding_checklists WHERE id=?)
+  ON CONFLICT(campaign_id,person_id,cycle) DO NOTHING
+ `).bind(crypto.randomUUID(), c.id, c.course_id, c.revision, person, cycle, at, due, checklist, checklist)
+}
+export async function onboardingTraining(env: Bindings) {
+ const list = (await campaigns(env)).filter(c => c.kind === 'onboarding')
+ return (checklist: string, person: string, learner: Learner, date: string, now: Date) => {
+  const selected = list.filter(c => matchesAudience(c.audience, learner))
+  if (!selected.length) return []
+  return [
+   ...selected.map(c => campaignAssignment(env, c, person, 'onboarding', now.toISOString(), plusDays(date, c.due_days), checklist)),
+   env.DB.prepare(`
+    INSERT INTO onboarding_tasks(checklist_id,training_assignment_id)
+    SELECT ?,a.id FROM training_assignments a JOIN onboarding_checklists o ON o.id=? AND o.person_id=a.person_id
+    WHERE a.cycle='onboarding' AND a.campaign_id IN (SELECT value FROM json_each(?))
+   `).bind(checklist, checklist, JSON.stringify(selected.map(c => c.id))),
+  ]
+ }
+}
 function revisionNumber(value: unknown): number {
  if ((typeof value !== 'number' && (typeof value !== 'string' || !/^[1-9][0-9]*$/.test(value))) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) throw new Refusal('Choose a known course revision.')
  return Number(value)
@@ -129,16 +163,16 @@ export async function importKnowBe4(env: Bindings, rows: { enrollment_id: string
 export async function trainingWork(env: Bindings, now: Date) {
  if (!await capabilityAllowed(env,'schedules')) return 0
  const at = now.toISOString()
+ const rosterPeople = new Set((await rosterStarts(env)).map(r => r.person_id))
  const gone = new Set((await env.DB.prepare('SELECT person_id FROM people_departures').all<{ person_id: string }>()).results.map(r => r.person_id))
- const folks = (await env.DB.prepare('SELECT id,email,kind,role,created_at FROM people').all<{ id: string; email: string; kind: string; role: string | null; created_at: string }>()).results.filter(p => !gone.has(p.id) && ['employee', 'contractor'].includes(p.kind))
+ const folks = (await env.DB.prepare('SELECT id,email,kind,role,created_at FROM people').all<Learner & { id: string; email: string; created_at: string }>()).results.filter(p => !gone.has(p.id) && ['employee', 'contractor'].includes(p.kind))
  let count = 0
- for (const c of (await env.DB.prepare('SELECT * FROM training_campaigns').all<{ id: string; course_id: string; kind: string; audience: string; due_days: number; interval_months: number; created_at: string }>()).results) {
-  const rev = (await env.DB.prepare('SELECT MAX(revision) AS r FROM training_adoptions WHERE course_id=?').bind(c.course_id).first<{ r: number | null }>())?.r
-  if (!rev) continue
-  const s = await schedule(env, c), audience = folks.filter(p => c.audience === 'everyone' || (c.audience === 'employees' && p.kind === 'employee') || (c.audience === 'contractors' && p.kind === 'contractor') || (c.audience === 'engineering' && p.role === 'engineering'))
-  // Onboarding: people added after the campaign; recurring: everyone, once per interval from the campaign start.
-  const cycles = c.kind === 'onboarding' ? audience.filter(p => p.created_at > c.created_at).map(p => ({ person: p.id, cycle: 'onboarding', start: p.created_at })) : (() => { let k = 0; while (addMonths(new Date(c.created_at), (k + 1) * s.interval_months) <= now) k++; const start = addMonths(new Date(c.created_at), k * s.interval_months).toISOString(); return audience.map(p => ({ person: p.id, cycle: 'cycle-' + k, start })) })()
-  const inserts = cycles.map(x => env.DB.prepare("INSERT INTO training_assignments(id,campaign_id,course_id,revision,person_id,cycle,assigned_at,due_date,state) VALUES(?,?,?,?,?,?,?,?,'assigned') ON CONFLICT DO NOTHING").bind(crypto.randomUUID(), c.id, c.course_id, rev, x.person, x.cycle, x.start > at ? at : x.start, plusDays(x.start, s.due_days)))
+ for (const c of await campaigns(env)) {
+  const audience = folks.filter(p => matchesAudience(c.audience, p))
+  // Reviewed roster hires are assigned by the checklist scheduler. With no
+  // confirmed roster start, keep the People-created onboarding campaign.
+  const cycles = c.kind === 'onboarding' ? audience.filter(p => !rosterPeople.has(p.id) && p.created_at > c.created_at).map(p => ({ person: p.id, cycle: 'onboarding', start: p.created_at })) : (() => { let k = 0; while (addMonths(new Date(c.created_at), (k + 1) * c.interval_months) <= now) k++; const start = addMonths(new Date(c.created_at), k * c.interval_months).toISOString(); return audience.map(p => ({ person: p.id, cycle: 'cycle-' + k, start })) })()
+  const inserts = cycles.map(x => campaignAssignment(env, c, x.person, x.cycle, x.start > at ? at : x.start, plusDays(x.start, c.due_days)))
   if (inserts.length) count += (await env.DB.batch(inserts)).reduce((n, r) => n + r.meta.changes, 0)
  }
  await env.DB.prepare("UPDATE training_assignments SET state='departed' WHERE state='assigned' AND person_id IN (SELECT person_id FROM people_departures)").run()

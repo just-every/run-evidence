@@ -36,14 +36,60 @@ export async function assign(env: Bindings, actor: Actor, policy: string, input:
  await syncAttestations(env, now)
  return { assigned: results.slice(0, people.length).reduce((n, r) => n + r.results.length, 0) }
 }
+export async function setOnboardingAudience(env: Bindings, actor: Actor, policy: string, input: Input, now: Date) {
+ await published(env, policy)
+ const audience = oneOf(input, 'audience', ['off', 'everyone', 'employees', 'contractors'] as const)
+ await env.DB.batch([
+  env.DB.prepare('INSERT INTO policy_onboarding_audiences(policy_id,audience) VALUES(?,?) ON CONFLICT(policy_id) DO UPDATE SET audience=excluded.audience').bind(policy, audience),
+  auditStatement(env, actor, 'policy.onboarding-audience', 'policy:' + policy, now, 'succeeded', audience),
+  ...await catalogueStatements(env, 'attestations', actor, now),
+ ])
+}
+
+export function onboardingPolicies(env: Bindings, checklist: string, date: string, now: Date) {
+ const at = now.toISOString(), due = new Date(Date.parse(date) + 30 * DAY).toISOString().slice(0, 10)
+ const eligible = `
+  SELECT o.person_id,r.policy_id,r.id AS revision_id
+  FROM onboarding_checklists o JOIN people p ON p.id=o.person_id
+  JOIN policy_onboarding_audiences s ON s.audience='everyone'
+    OR (s.audience='employees' AND p.kind='employee')
+    OR (s.audience='contractors' AND p.kind='contractor')
+  JOIN policy_revisions r ON r.policy_id=s.policy_id AND r.status='published'
+  WHERE o.id=? AND r.effective_date<=?
+    AND NOT EXISTS(SELECT 1 FROM policy_exceptions e WHERE e.policy_id=r.policy_id
+      AND (e.person_id IS NULL OR e.person_id=o.person_id) AND e.expires_at>?)
+ `
+ return [
+  env.DB.prepare(`
+   INSERT INTO policy_assignments(id,policy_id,revision_id,person_id,assigned_by,assigned_at,due_date,state)
+   SELECT lower(hex(randomblob(4))||'-'||hex(randomblob(2))||'-4'||substr(hex(randomblob(2)),2)||'-8'||substr(hex(randomblob(2)),2)||'-'||hex(randomblob(6))),
+          policy_id,revision_id,person_id,'Day-one onboarding',?,?,'pending'
+   FROM (${eligible}) WHERE true ON CONFLICT(revision_id,person_id) DO NOTHING
+  `).bind(at, due, checklist, date, at),
+  env.DB.prepare(`
+   INSERT INTO onboarding_tasks(checklist_id,policy_assignment_id)
+   SELECT ?,a.id FROM (${eligible}) e JOIN policy_assignments a ON a.revision_id=e.revision_id AND a.person_id=e.person_id
+  `).bind(checklist, checklist, date, at),
+ ]
+}
+
 // A material revision replaces open and completed assignments of earlier
 // revisions with new ones for the same people; earlier acknowledgments stay.
-export async function reassignOnPublish(env: Bindings, actor: Actor, policy: string, due: string, now: Date) {
+export async function reassignOnPublish(env: Bindings, actor: Actor, policy: string, due: string, now: Date, material = true) {
  const revision = await published(env, policy), gone = await departed(env), at = now.toISOString()
- const earlier = (await env.DB.prepare("SELECT DISTINCT person_id FROM policy_assignments WHERE policy_id=? AND revision_id!=? AND state IN ('pending','acknowledged')").bind(policy, revision.id).all<{ person_id: string }>()).results.filter(r => !gone.has(r.person_id))
+ const earlier = (await env.DB.prepare(`
+  SELECT DISTINCT a.person_id FROM policy_assignments a
+  WHERE a.policy_id=? AND a.revision_id!=? AND a.state IN ('pending','acknowledged')
+    AND (? OR (a.state='pending' AND EXISTS(
+      SELECT 1 FROM onboarding_tasks t JOIN policy_assignments original ON original.id=t.policy_assignment_id
+      WHERE original.policy_id=a.policy_id AND original.person_id=a.person_id
+        AND NOT EXISTS(SELECT 1 FROM policy_acknowledgments k JOIN policy_assignments v ON v.id=k.assignment_id
+          WHERE v.policy_id=a.policy_id AND v.person_id=a.person_id AND v.assigned_at>=original.assigned_at)
+    )))
+ `).bind(policy, revision.id, Number(material)).all<{ person_id: string }>()).results.filter(r => !gone.has(r.person_id))
  if (!earlier.length) return 0
  await env.DB.batch([
-  env.DB.prepare("UPDATE policy_assignments SET state='superseded',closed_at=? WHERE policy_id=? AND revision_id!=? AND state IN ('pending','acknowledged')").bind(at, policy, revision.id),
+  env.DB.prepare("UPDATE policy_assignments SET state='superseded',closed_at=? WHERE policy_id=? AND revision_id!=? AND state IN ('pending','acknowledged') AND person_id IN (SELECT value FROM json_each(?))").bind(at, policy, revision.id, JSON.stringify(earlier.map(p => p.person_id))),
   ...earlier.map(r => env.DB.prepare("INSERT INTO policy_assignments(id,policy_id,revision_id,person_id,assigned_by,assigned_at,due_date,state) VALUES(?,?,?,?,?,?,?,'pending') ON CONFLICT(revision_id,person_id) DO NOTHING").bind(crypto.randomUUID(), policy, revision.id, r.person_id, actor.name, at, due)),
   auditStatement(env, actor, 'policy.reassigned', 'policy:' + policy, now, 'succeeded', `version ${revision.version} to ${earlier.length} people due ${due}`, { revision: revision.version }),
  ])

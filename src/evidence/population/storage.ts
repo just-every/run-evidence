@@ -133,3 +133,29 @@ export async function populationMemberships(env: Bindings, now: Date) {
  }
  return memberships
 }
+
+// Use the latest admitted upload per roster source, and the latest approved
+// match if more than one current source names the same person.
+export async function rosterStarts(env: Bindings, unopened = false) {
+ const { results } = await env.DB.prepare(`
+  WITH current_rosters AS (
+   SELECT id, source_system, row_number() OVER (PARTITION BY source_system ORDER BY uploaded_at DESC,rowid DESC) AS latest
+   FROM population_uploads WHERE kind='roster'
+  ), reviewed AS (
+   SELECT m.person_id,r.id AS row_id,m.decided_at,p.kind,p.role,
+          json_extract(r.attributes_json,'$.start_date') AS start_date,
+          json_extract(r.attributes_json,'$.termination_date') AS termination_date,
+          row_number() OVER (PARTITION BY m.person_id ORDER BY m.decided_at DESC,r.id) AS latest
+   FROM current_rosters u
+   JOIN population_rows r ON r.upload_id=u.id
+   JOIN population_matches m ON m.row_id=r.id AND m.state='approved'
+   JOIN people p ON p.id=m.person_id AND p.kind IN ('employee','contractor')
+   WHERE u.latest=1 AND m.decided_at IS NOT NULL
+     AND NOT EXISTS(SELECT 1 FROM people_departures d WHERE d.person_id=p.id)
+  )
+  SELECT person_id,row_id,decided_at,kind,role,start_date,termination_date FROM reviewed
+  WHERE latest=1 AND start_date IS NOT NULL
+    AND (?=0 OR NOT EXISTS(SELECT 1 FROM onboarding_checklists o WHERE o.person_id=reviewed.person_id OR o.population_row_id=reviewed.row_id))
+ `).bind(Number(unopened)).all<{ person_id: string; row_id: string; decided_at: string; kind: string; role: string | null; start_date: string; termination_date: string | null }>()
+ return results
+}

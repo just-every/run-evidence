@@ -14,7 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +482,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +904,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2678,6 +2672,30 @@
       }
     },
     {
+      "id": "runeditrun/base-history-fc087ac",
+      "role": "module",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      }
+    },
+    {
       "id": "runeditrun/base-history-4a78339",
       "role": "module",
       "source": {
@@ -2822,6 +2840,7 @@
           "migrations/core/0071_privacy_classifications.sql",
           "migrations/core/0072_submission_erasure_fence.sql",
           "migrations/core/0073_entity_exhibit_erasure.sql",
+          "migrations/core/0074_onboarding.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -3170,6 +3189,8 @@
           "src/evidence/policy/storage.ts",
           "src/evidence/policy/templates.ts",
           "src/evidence/population/http.ts",
+          "src/evidence/population/onboarding-view.ts",
+          "src/evidence/population/onboarding.ts",
           "src/evidence/population/storage.ts",
           "src/evidence/problem.ts",
           "src/evidence/program/board-view.ts",
@@ -3508,6 +3529,7 @@
           "tests/live/receipts/anthropic-tailoring.json",
           "tests/live/receipts/okta-sso.json",
           "tests/live/trust-sendgrid.mjs",
+          "tests/onboarding.mjs",
           "tests/open.mjs",
           "tests/ops-browser.mjs",
           "tests/ops.mjs",

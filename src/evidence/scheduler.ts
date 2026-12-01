@@ -24,6 +24,7 @@ import { documentReminders } from './program/documents/storage'
 import { accessReviewWork } from './access/storage'
 import { trainingWork } from './training/storage'
 import { ticketAutomation } from './work/granularity'
+import { openOnboarding } from './population/onboarding'
 import { handoverWork } from './handover/storage'
 // The Worker's Cron Trigger (every five minutes): collect due connector reads,
 // read linked tracker tickets, run due tests, run queued re-tests, then send deduplicated follow-ups. Each
@@ -43,6 +44,7 @@ async function scheduledWorkImpl(env: Bindings, now: Date) {
  await step('collections', scoped => collectDue(scoped, now))
  await step('tickets', async scoped => (await checkBasecampWebhooks(scoped, now)) + (await syncDue(scoped, now)))
  if (!await capabilityAllowed(env,'schedules')) return outcome
+ await step('day-one onboarding', scoped => openOnboarding(scoped, now))
  await step('policies', async scoped => (await syncPolicies(scoped, now)) + (await syncAttestations(scoped, now)))
  await step('tests', scoped => runDueTests(scoped, now))
  await step('access reviews', scoped => accessReviewWork(scoped, now))
