@@ -103,6 +103,7 @@ try {
   const discovered = await inventory()
   assert.deepEqual(discovered.map(r => [r.name, r.review_state, r.latest, r.attributes]), [['openai', 'pending-review', true, { manifest_path: 'package.json', commit: added }]])
   assert.deepEqual(lastPayload.aiSdkScan, { packages: ['openai'] })
+  const discoveredReport = lastPayload
   assert.ok(!/private-dependency-version|private-script|langchain|react/.test(JSON.stringify(lastPayload)))
   assert.equal((await app.fetch('/api/inventory', { headers: { cookie: '' } })).status, 401)
   const activePage = await (await app.fetch('/app/inventory')).text()
@@ -123,6 +124,9 @@ try {
   assert.deepEqual(record.source_history.map(v => [v.change, JSON.parse(v.attributes_json).commit]), [['created', added], ['removed', added]])
   const run = (await get('/api/connections/' + collector.id)).runs[0]
   assert.deepEqual(JSON.parse(run.coverage_json).ai_sdk_scan, { manifest_path: 'package.json', commit: removed, count: 0 })
+  const replay = await app.fetch(`/collectors/${collector.id}/observations`, { method: 'POST', headers: { authorization: 'Bearer ' + collector.token, 'content-type': 'application/json' }, body: JSON.stringify(discoveredReport) })
+  assert.equal(replay.status, 409)
+  assert.deepEqual((await inventory()).filter(r => r.latest), [])
   const retiredPage = await (await app.fetch('/app/inventory')).text()
   assert.doesNotMatch(retiredPage, /Pending review/)
   assert.match(retiredPage, /Removed AI SDKs/); assert.ok(retiredPage.includes(added))

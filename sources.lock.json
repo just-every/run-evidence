@@ -3594,7 +3594,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "5dd64ba65d08816d7a8bf6cd6cf458dd50a53cc879e34355ddcd0a9a2e327096",
       "executable": false
     },
     "DEMO.md": {
@@ -3670,7 +3670,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "55b27ecf1c55fd7d8b32568e8c2bc4ec77221721f974ec82ef334b6cd543ff2e",
+      "sha256": "44c7e310336c8a0e9ada2771d525a429b77edb71df83d9c3ef75c71bb4f59c4f",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -4614,7 +4614,7 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "eee2f0ccfb684108a24c51ead82bd5a8365ae8bbd9d10cb794c89d5a8f598a32",
+      "sha256": "5bf1c65280c78c99a1ed298c082a452c07426fcf4b8f60698eeeabab9f6d1eea",
       "executable": false
     },
     "scripts/private-collector/ai-sdks.json": {
@@ -8566,7 +8566,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "a2fef8a9c555ea45b8ca1ac42e329e4581ec4033d1fe792ec488ad8e2a653b65",
+      "sha256": "eb31ca70b855d027e015a4ec82946b9093ad57bd8a03a732756305c01b4115f4",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

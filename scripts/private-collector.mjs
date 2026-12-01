@@ -34,12 +34,16 @@ exit nonzero; a delivered source failure never reports success.
 `
 
 function parseOptions(args) {
-  const scanAiSdks = args.at(-1) === '--scan-ai-sdks'
-  if (scanAiSdks) args = args.slice(0, -1)
+  let scanAiSdks = false
   const options = {}
-  for (let i = 0; i < args.length; i += 2) {
+  for (let i = 0; i < args.length; i++) {
     const key = args[i]
-    const value = args[i + 1]
+    if (key === '--scan-ai-sdks') {
+      if (scanAiSdks) throw new Error('arguments')
+      scanAiSdks = true
+      continue
+    }
+    const value = args[++i]
     if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
     options[key] = value
   }
