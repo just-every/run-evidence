@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { digest, zip } from '../fixtures/drata/fixture.mjs'
+import { compAIPdfOnly, reportName } from '../fixtures/comp-ai/pdf-only.mjs'
 import { runtime } from './runtime.mjs'
 
 const upload = (app, path, bytes, headers = { origin: app.origin }) => {
@@ -50,13 +51,14 @@ export async function migrateCompAI() {
   assert.equal(summary.archive_sha256, await digest(fixture))
   assert.deepEqual(await source(alpha, review.id), fixture)
   const history = summary.classes.find(row => row.id === 'test_history')
-  assert.deepEqual([history.source, history.admitted, history.refused], [18, 15, 3])
+  assert.deepEqual([history.source, history.admitted, history.refused], [19, 16, 3])
   assert.ok(history.issues.some(issue => /Duplicate source id/.test(issue.reason)))
   assert.ok(history.issues.some(issue => /invalid id, date or count/.test(issue.reason)))
   assert.ok(history.issues.some(issue => /failed to export/.test(issue.reason)))
   const exhibits = summary.classes.find(row => row.id === 'exhibits')
-  assert.deepEqual([exhibits.source, exhibits.admitted, exhibits.refused], [6, 5, 1])
+  assert.deepEqual([exhibits.source, exhibits.admitted, exhibits.refused], [7, 6, 1])
   assert.match(exhibits.issues[0].reason, /marked this attachment as missing/)
+  assert.ok(summary.warnings.some(warning => /evaluationReason, logs, output, error and results/.test(warning)))
   assert.match(await (await alpha.fetch('/app/import/' + review.id)).text(), /Save reviewed counts/)
   assert.deepEqual(await records(alpha), [])
   assert.equal((await post(alpha, at(review.id) + '/commit', { approve: 'commit', fingerprint: 'unreviewed' })).status, 409)
@@ -72,12 +74,22 @@ export async function migrateCompAI() {
   assert.equal(committed.job.state, 'completed')
 
   const admitted = await records(alpha)
-  assert.equal(admitted.length, 20)
+  assert.equal(admitted.length, 22)
   assert.ok(admitted.every(row => row.incumbent === 'Comp AI' && row.origin === 'imported' && row.verified === false && row.exported_at === summary.exported_at))
   const run = admitted.find(row => row.fields.id === 'run_academy0003')
   assert.equal(run.source_id, 'tsk_3a81c2de/app_automation/check_2b14d6f1/run_academy0003')
   assert.match(run.source_path, /app-revue-acc-s-2b14d6f1\.json#\/runs\/2$/)
   assert.deepEqual([run.fields.title, run.fields.status, run.fields.failedCount, run.fields.startedAt], ['Revue, "accès"', 'failed', 1, '2026-09-03T08:15:00.125Z'])
+  const rawFile = admitted.find(row => row.type === 'automation raw JSON')
+  const raw = await alpha.fetch(at(review.id) + '/exhibit/' + rawFile.id)
+  assert.equal(raw.status, 200)
+  const rawBytes = Buffer.from(await raw.arrayBuffer())
+  assert.equal(await digest(rawBytes), rawFile.file.sha256)
+  const automation = admitted.find(row => row.type === 'automation')
+  const originalJson = JSON.parse(rawBytes)
+  for (const [field, value] of Object.entries(originalJson.automation)) assert.deepEqual(automation.fields[field], value)
+  assert.equal(originalJson.runs[2].id, run.fields.id)
+  assert.ok(Object.hasOwn(originalJson.runs[2], 'results'))
   assert.equal(admitted.find(row => row.fields.id === 'run_academy0009').fields.completedAt, null)
   assert.equal(admitted.find(row => row.source_id === 'tsk_f214ba97').fields.title, '保持')
   const attachment = admitted.find(row => row.type === 'task attachment' && row.file.name.startsWith('Revue'))
@@ -123,5 +135,32 @@ export async function migrateCompAI() {
  } finally {
   await beta?.close()
   await alpha.close()
+ }
+}
+
+export async function migrateCompAIPdfOnly() {
+ const app = await runtime()
+ try {
+  await app.signin()
+  const path = '/api/import/comp-ai'
+  assert.equal((await upload(app, path, compAIPdfOnly({ traversal: true }))).status, 400)
+  const response = await upload(app, path, compAIPdfOnly())
+  assert.equal(response.status, 201)
+  const { review, summary } = await response.json()
+  const files = summary.classes.find(row => row.id === 'exhibits')
+  assert.deepEqual([files.source, files.admitted, files.unsupported, files.refused], [5, 4, 1, 0])
+  assert.match(files.issues[0].id, /unexpected\.txt$/)
+  assert.ok(summary.classes.find(row => row.id === 'test_history').absent.some(field => /raw JSON/.test(field.what)))
+  const mapping = await post(app, at(review.id) + '/mapping', { mapping: { identity: [] } })
+  const committed = await post(app, at(review.id) + '/commit', { approve: 'commit', fingerprint: (await mapping.json()).review.fingerprint })
+  assert.equal((await committed.json()).job.state, 'completed')
+  const admitted = await records(app)
+  const attachment = admitted.find(row => row.file?.name === reportName)
+  assert.equal(attachment.file.path.split('/').at(-1), reportName)
+  assert.equal(await (await app.fetch(at(review.id) + '/exhibit/' + attachment.id)).text(), 'Signed review')
+  const empty = admitted.find(row => row.file?.name === 'empty.txt')
+  assert.equal((await app.fetch(at(review.id) + '/exhibit/' + empty.id)).status, 200)
+ } finally {
+  await app.close()
  }
 }

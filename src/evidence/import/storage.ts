@@ -28,7 +28,7 @@ export async function stage(env:Bindings,bytes:Uint8Array,session:Session,now:Da
  return reviewById(env,id,session.operatorId)
 }
 export const providerOf=(review:Review):Provider=>JSON.parse(review.summary_json).provider
-async function readBytes(env:Bindings,review:Review){
+export async function readBytes(env:Bindings,review:Review){
  const object=await env.EXHIBITS.get(review.object_key)
  if(!object)throw new Refusal('Retained source ZIP is unavailable. Import cannot continue.',410)
  const bytes=new Uint8Array(await object.arrayBuffer())

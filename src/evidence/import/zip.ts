@@ -7,12 +7,22 @@ export function safePath(path: string) {
  if (!path || path.length > 500 || path !== path.normalize('NFC') || /[\\:%?#\x00-\x1f\x7f]/.test(path) || path.startsWith('/') || path.split('/').some(p => !p || p === '.' || p === '..')) fail()
  return path
 }
+function entryPath(path: string, compAIAttachments: boolean) {
+ // Comp AI keeps Unicode and punctuation in attachment names. These leaf names
+ // are only ZIP lookup keys; they are never extracted to disk or used as URLs.
+ const parts = path.split('/')
+ if (!compAIAttachments || parts.length !== 4 || parts[2] !== '01-attachments') return safePath(path)
+ const name = parts[3]
+ safePath(parts.slice(0, 3).join('/'))
+ if (path.length > 500 || !name || name === '.' || name === '..' || /[\\\x00-\x1f\x7f]/.test(name)) fail()
+ return path
+}
 export function crc32(bytes: Uint8Array) {
  let value = 0xffffffff
  for (const byte of bytes) { value ^= byte; for (let b=0;b<8;b++) value=(value>>>1)^((value&1)?0xedb88320:0) }
  return (value^0xffffffff)>>>0
 }
-export function unzip(bytes: Uint8Array, limits: { maxEntries?: number } = {}): Map<string, Uint8Array> {
+export function unzip(bytes: Uint8Array, limits: { maxEntries?: number; compAIAttachments?: boolean } = {}): Map<string, Uint8Array> {
  if (bytes.length > MAX_ARCHIVE || bytes.length < 22) fail()
  const v = new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength), u16=(n:number)=>v.getUint16(n,true), u32=(n:number)=>v.getUint32(n,true)
  let end = bytes.length-22
@@ -29,8 +39,9 @@ export function unzip(bytes: Uint8Array, limits: { maxEntries?: number } = {}): 
   const rawName=bytes.subarray(pos+46,pos+46+nameLen)
   let name:string;try{name=new TextDecoder('utf-8',{fatal:true}).decode(rawName)}catch{fail()}
   if (!(flags&0x0800) && rawName.some(n=>n>127)) fail()
-  const directory=name!.endsWith('/'),path=safePath(directory?name!.slice(0,-1):name!)
-  if(seen.has(path.toLocaleLowerCase('en-US'))) fail();seen.add(path.toLocaleLowerCase('en-US'))
+  const directory=name!.endsWith('/'),path=entryPath(directory?name!.slice(0,-1):name!,!!limits.compAIAttachments)
+  const key=path.toLocaleLowerCase('en-US')
+  if(seen.has(key)) fail();seen.add(key)
   if(start+30>central || u32(start)!==0x04034b50 || u16(start+6)!==flags || u16(start+8)!==method || u16(start+26)!==nameLen) fail()
   const localName=bytes.subarray(start+30,start+30+nameLen)
   if(localName.length!==rawName.length || localName.some((n,j)=>n!==rawName[j])) fail()

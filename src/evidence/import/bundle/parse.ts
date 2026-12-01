@@ -47,7 +47,7 @@ export function identityGroups(rows: SourceRow[]): IdentityGroup[] {
  return [...by.values()].filter(g => g.members.length > 1)
 }
 export function parseBundle(archive: Uint8Array, expected?: Provider): ParsedBundle {
- const files = unzip(archive, { maxEntries: MAX_ENTRIES })
+ const files = unzip(archive, { maxEntries: MAX_ENTRIES, compAIAttachments: expected === 'Comp AI' })
  if (expected === 'Comp AI') {
   const { rows, exportedAt } = parseCompAI(files)
   if (!rows.rows.length) throw new Refusal('No tasks were found in the Comp AI evidence manifest.')

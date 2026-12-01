@@ -3418,6 +3418,7 @@
           "tests/extended-programs-browser.mjs",
           "tests/failure-notices.mjs",
           "tests/fixtures/comp-ai/atelier-nord-export.zip",
+          "tests/fixtures/comp-ai/pdf-only.mjs",
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",

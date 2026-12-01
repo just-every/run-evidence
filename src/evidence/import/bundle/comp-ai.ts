@@ -27,7 +27,7 @@ type Manifest = {
  organization: string; organizationId: string; exportedAt: string; tasksCount: number
  totalAttachments: number; hasFailures: boolean; failedTasks: unknown[]; tasks: unknown[]
 }
-type Automation = { id: string; name: string; type: string; totalRuns: number; successfulRuns: number; failedRuns: number; latestRunAt: string | null }
+type Automation = { id: string; name: string; type: string; totalRuns: number; successfulRuns: number; failedRuns: number; latestRunAt: string | null; integrationName?: string }
 type FileEntry = { path: string; relative: string }
 
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_.-]{1,200}$/.test(id)
@@ -64,7 +64,7 @@ function readManifest(rows: Rows) {
 
 function addExhibit(rows: Rows, task: Task, path: string, name: string, type: string) {
  const file = rows.bytes(path, name)
- if (!file?.size) {
+ if (!file || (!file.size && type !== 'task attachment')) {
   rows.refuse(exhibits, type, path, path, 'Expected file is missing or empty in the Comp AI ZIP.')
   return
  }
@@ -86,13 +86,20 @@ function addRuns(rows: Rows, task: Task, path: string, relative: string) {
  const automation = body.automation as Automation
  const prefix = automation.type === 'app_automation' ? 'app' : 'custom'
  if (!validId(automation.id) || relative !== prefix + '-' + slug(automation.name) + '-' + automation.id.slice(-8) + '.json' ||
+     (automation.integrationName !== undefined && (typeof automation.integrationName !== 'string' || automation.integrationName.length > 20_000)) ||
      ![automation.totalRuns, automation.successfulRuns, automation.failedRuns].every(count) || !nullableTime(automation.latestRunAt)) {
   rows.refuse(history, 'automation file', path, path, 'Automation metadata does not match its Comp AI file name, counts or dates.')
   return
  }
- if (body.runs.length > MAX_RECORDS - rows.rows.length) throw new Refusal('At most 20,000 records per Comp AI ZIP.')
+ if (body.runs.length + 2 > MAX_RECORDS - rows.rows.length) throw new Refusal('At most 20,000 records per Comp AI ZIP.')
+ const sourceId = task.id + '/' + automation.type + '/' + automation.id
+ rows.add(history, 'automation', sourceId, path + '#/automation', {
+  ...pick(body.automation as Record<string, unknown>, [...Object.keys(automationSpec), 'integrationName']) as Record<string, Json>,
+  title: automation.name, task_id: task.id, task_title: task.title, json_exported_at: body.exportedAt as string,
+ })
+ addExhibit(rows, task, path, relative, 'automation raw JSON')
  if (automation.totalRuns !== body.runs.length) {
-  rows.warnings.push('A Comp AI automation reports a different run count than its JSON contains. Only listed runs are eligible.')
+  rows.warnings.push('Comp AI automation ' + automation.id + ' lists ' + body.runs.length + ' runs in its JSON and reports ' + automation.totalRuns + '. Only listed runs are eligible.')
  }
  for (const [index, entry] of body.runs.entries()) {
   const pointer = path + '#/runs/' + index
@@ -107,12 +114,16 @@ function addRuns(rows: Rows, task: Task, path: string, relative: string) {
    rows.refuse(history, 'automation run', pointer, pointer, 'Run ' + (index + 1) + ' has an invalid id, date or count.')
    continue
   }
-  rows.add(history, 'automation run', task.id + '/' + automation.type + '/' + automation.id + '/' + run.id, pointer, {
+  rows.add(history, 'automation run', sourceId + '/' + run.id, pointer, {
    ...pick(run, Object.keys(runSpec)) as Record<string, Json>,
    task_id: task.id, task_title: task.title, automation_id: automation.id, automation_type: automation.type,
    title: automation.name, json_exported_at: body.exportedAt as string,
   })
  }
+}
+
+function retainUnsupportedFile(rows: Rows, path: string, name: string, reason: string) {
+ rows.add(exhibits, 'unrecognized file', path, path, {}, 'unsupported', reason, rows.bytes(path, name))
 }
 
 function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[]) {
@@ -123,17 +134,21 @@ function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[]
   if (relative === '00-summary.pdf') continue
   if (relative.startsWith('01-attachments/')) {
    const name = relative.slice('01-attachments/'.length)
-   if (name.includes('/')) continue
-   attachments++
-   const bytes = rows.files.get(path)!
-   if (name.startsWith('_MISSING_') && name.endsWith('.txt') && missingMarker.every((byte, i) => bytes[i] === byte)) {
-    rows.refuse(exhibits, 'task attachment', path, path, 'Comp AI marked this attachment as missing. Inspect the retained ZIP.')
-   } else {
-    addExhibit(rows, task, path, name, 'task attachment')
+   if (name && !name.includes('/')) {
+    attachments++
+    const bytes = rows.files.get(path)!
+    if (name.startsWith('_MISSING_') && name.endsWith('.txt') && missingMarker.every((byte, i) => bytes[i] === byte)) {
+     rows.refuse(exhibits, 'task attachment', path, path, 'Comp AI marked this attachment as missing. Inspect the retained ZIP.')
+    } else {
+     addExhibit(rows, task, path, name, 'task attachment')
+    }
+    continue
    }
+  }
+  if (!automationFile.test(relative)) {
+   retainUnsupportedFile(rows, path, relative, 'This file is outside the supported Comp AI task layout and remains in the original ZIP.')
    continue
   }
-  if (!automationFile.test(relative)) continue
   if (relative.endsWith('.pdf')) {
    pdfs++
    addExhibit(rows, task, path, relative, 'automation report PDF')
@@ -143,7 +158,7 @@ function addTaskFiles(rows: Rows, task: Task, folder: string, files: FileEntry[]
   }
  }
  if (attachments !== task.attachments || pdfs !== task.automations || (jsonFiles > 0 && jsonFiles !== task.automations)) {
-  rows.warnings.push('Files for task ' + task.id + ' do not match its Comp AI manifest counts.')
+  rows.warnings.push('Task ' + task.id + ': found ' + attachments + ' attachment entries, ' + pdfs + ' automation reports and ' + jsonFiles + ' raw JSON files. The manifest lists ' + task.attachments + ' attachments and ' + task.automations + ' automations.')
  }
  return jsonFiles
 }
@@ -186,11 +201,16 @@ export function parseCompAI(files: Map<string, Uint8Array>) {
  for (const [index, entry] of manifest.failedTasks.entries()) {
   const pointer = path + '#/failedTasks/' + index
   const invalid = problem(entry, failedTaskSpec)
-  rows.refuse(history, 'evidence task', pointer, pointer, invalid ? 'Invalid failed task entry in the Comp AI manifest.' : 'Comp AI reported that this task failed to export. See the original manifest for details.')
+  const failed = entry as { taskId: string }
+  rows.refuse(history, 'evidence task', pointer, pointer, invalid || !validId(failed.taskId) ? 'Invalid failed task entry in the Comp AI manifest.' : 'Comp AI reported that task ' + failed.taskId + ' failed to export. See manifest.json in the original ZIP for its reason.')
  }
  if (expectedAttachments !== manifest.totalAttachments) rows.warnings.push('The Comp AI manifest attachment total differs from the sum of its valid tasks.')
  if (manifest.hasFailures) rows.warnings.push('Comp AI reported an incomplete export. Review the refused tasks before approval.')
- if ([...folders.keys()].some(folder => !admittedFolders.has(folder))) rows.warnings.push('Files outside recognized Comp AI task folders remain in the original ZIP.')
+ for (const [folder, entries] of folders) {
+  if (admittedFolders.has(folder)) continue
+  for (const { path } of entries) retainUnsupportedFile(rows, path, path.split('/').at(-1)!, 'This file has no task in the Comp AI manifest and remains in the original ZIP.')
+ }
+ if (jsonFiles) rows.warnings.push('The original ZIP keeps full automation JSON. Admitted JSON is also downloadable under Original exhibits. Structured run records omit evaluationReason, logs, output, error and results.')
  if (rows.rows.length > MAX_RECORDS) throw new Refusal('At most 20,000 records per Comp AI ZIP.')
  for (const cls of classes) {
   if (cls.id === history && jsonFiles === 0) {

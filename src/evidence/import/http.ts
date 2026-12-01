@@ -3,7 +3,7 @@ import { headers } from '../view'
 import { boundedBody, Refusal } from '../upload'
 import { MAX_ARCHIVE } from './zip'
 import { MAPPING_VERSION, validateMapping } from './plan'
-import { commit, jobAction, providerOf, readBundle, readSource, reviewById, reviews, saveMapping, stage } from './storage'
+import { commit, jobAction, providerOf, readBundle, readBytes, readSource, reviewById, reviews, saveMapping, stage } from './storage'
 import { reviewPage, shapePage } from './view'
 import { moveInPage, bundleReviewPage } from './bundle/view'
 import { BUNDLE_MAPPING_VERSION, identityReview, validateBundleMapping, type BundleMapping } from './bundle/plan'
@@ -77,8 +77,8 @@ export function importHandler(clock:()=>Date=()=>new Date()){
    const review=await reviewById(env,match[1],session.operatorId),action=match[2]
    if(['GET','HEAD'].includes(request.method)){
     const provider=providerOf(review),summary=JSON.parse(review.summary_json) as BundleSummary
-    if(action==='source'&&provider!=='Drata')return download((await readBundle(env,review)).archive,provider.toLowerCase().replace(' ','-')+'-source.zip')
-    if(action==='source'||(action==='manifest'&&provider==='Drata')){const parsed=await readSource(env,review);return download(action==='source'?parsed.archive:parsed.manifestBytes,action==='source'?'drata-source.zip':'evidence_manifest.html')}
+    if(action==='source')return download(await readBytes(env,review),provider.toLowerCase().replace(' ','-')+'-source.zip')
+    if(action==='manifest'&&provider==='Drata')return download((await readSource(env,review)).manifestBytes,'evidence_manifest.html')
     const cls=url.searchParams.get('class')??undefined;if(cls&&!classes.some(c=>c.id===cls))throw new Refusal('Unknown record class.')
     if(action==='records')return json({records:await importedRecords(env,{review:review.id,class:cls})})
     if(action==='export'||action==='export.csv'){
@@ -95,7 +95,7 @@ export function importHandler(clock:()=>Date=()=>new Date()){
     }
     if(action)return json({error:'Method not allowed.'},405)
     const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state))})
-    const groups=provider==='Drata'?[]:await identityReview(env,await readBundle(env,review))
+    const groups=provider==='Drata'||provider==='Comp AI'?[]:await identityReview(env,await readBundle(env,review))
     if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job})
     if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName)
     const {results}=await env.DB.prepare('SELECT r.id,r.name,c.name AS control_name FROM requirements r JOIN controls c ON c.id=r.control_id ORDER BY c.name,r.name').all<{id:string;name:string;control_name:string}>()
