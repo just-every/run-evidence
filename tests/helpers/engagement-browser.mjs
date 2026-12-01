@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve,extname,join} from 'node:path'
 import {chromium} from 'playwright'
-export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,trustForms=false,customerSubmission=false,issueGrant}){
+export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,samplingSetup,trustForms=false,customerSubmission=false,issueGrant}){
  const output=resolve(process.env.EVIDENCE_BROWSER_OUTPUT??'.cache/browser/engagements');let browser,server,origin
  try{
   server=createServer(async(req,res)=>{try{
@@ -34,6 +34,44 @@ export async function engagementBrowser(app,{cookie,program,leaver,stage='open',
      await form.getByRole('button',{name:'Record decision',exact:true}).click()
      await page.getByText(comment,{exact:false}).first().waitFor()
      assert.equal(new URL(page.url()).pathname.startsWith('/auditor/'),true,'decision returns to the auditor screen')
+    }
+    if(samplingSetup){
+     const {engagement,defaults}=samplingSetup
+     await page.getByRole('link',{name:'Audit engagements',exact:true}).click()
+     await page.getByRole('link',{name:engagement.name,exact:true}).click()
+     await page.getByRole('link',{name:'Access-review sampling settings',exact:true}).click()
+     await page.getByLabel('Access-review control').selectOption(defaults.control_id)
+     await page.getByLabel('Request owner').selectOption(defaults.owner_person_id)
+     await page.getByLabel('Request due date').fill(defaults.due_date)
+     await page.getByLabel('Reason').fill(defaults.reason)
+     await page.getByRole('button',{name:/Enable access-review sampling|Save request defaults/}).click()
+     await page.getByRole('button',{name:'Save request defaults',exact:true}).waitFor()
+     await page.getByRole('link',{name:'View engagement evidence',exact:true}).click()
+     await page.getByRole('heading',{name:'Access-review sampling',exact:true}).waitFor()
+    }
+    if(samplingForms&&name==='sample'){
+     const seed='Browser sampling '+width
+     await page.getByRole('button',{name:'Generate access-review population',exact:true}).click()
+     const form=page.locator('form').filter({has:page.getByRole('button',{name:'Open evidence requests for sample',exact:true})})
+     await form.getByLabel('Sample seed').fill(seed)
+     await form.getByLabel('Sample size').fill('1')
+     await form.getByRole('button',{name:'Open evidence requests for sample',exact:true}).click()
+     const sampled=page.getByRole('article').filter({hasText:seed})
+     await sampled.getByText(seed,{exact:true}).waitFor()
+     const href=await sampled.getByRole('link',{name:'Evidence request 1',exact:true}).getAttribute('href')
+     const request=await page.request.get(origin+href)
+     assert.equal(request.status(),200)
+     assert.equal((await request.json()).state,'open')
+     const [download]=await Promise.all([
+      page.waitForEvent('download'),
+      sampled.getByRole('link',{name:'Download population CSV',exact:true}).click(),
+     ])
+     assert.match(download.suggestedFilename(),/^access-review-population-[a-f0-9-]{36}\.csv$/)
+     const csv=await readFile(await download.path(),'utf8')
+     assert.ok(csv.includes(seed),'download retains the recorded seed')
+     assert.ok(csv.includes(href),'download links to the sampled evidence request')
+     assert.equal(new URL(page.url()).pathname,path)
+     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sample results fit viewport')
     }
     if(customerSubmission){
      await page.getByRole('textbox',{name:'Comment on Customer assurance detail',exact:true}).fill('Browser customer comment at '+width)
