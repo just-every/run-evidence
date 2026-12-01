@@ -22,11 +22,17 @@ if (files.includes(adapted)) {
  groups.set(baseRevision, entries)
 }
 // The demo deployment workflow is now tracked by base-copies.json.
+const foundationRevision = '11f94fec479228d71ba6d7dd6ea7796c0d42c544'
 mapped.add('scripts/delivery/base/setup-manifest.mjs')
-const deliveryEntries = groups.get('11f94fec479228d71ba6d7dd6ea7796c0d42c544') || []
+const deliveryEntries = groups.get(foundationRevision) || []
 deliveryEntries.push({path: 'scripts/delivery/base/setup-manifest.mjs', originPath: 'modules/delivery-producer/setup-manifest.mjs'})
-groups.set('11f94fec479228d71ba6d7dd6ea7796c0d42c544', deliveryEntries)
-const components=[...groups].map(([revision,mappings],index)=>({id:index?'runeditrun/base-history-'+revision.slice(0,7):'runeditrun/base',role:index?'module':'foundation',source:{kind:'local',paths:mappings.map(x=>x.path).sort(),origin:{repository:'https://github.com/runeditrun/base.git',revision,path:'.',paths:[...new Set(mappings.map(x=>x.originPath))].sort()},mappings:mappings.sort((a,b)=>a.path.localeCompare(b.path))}}))
+groups.set(foundationRevision, deliveryEntries)
+// The foundation identity follows the shared runtime, independent of copy order.
+const revisions = [foundationRevision, ...[...groups.keys()].filter(revision => revision !== foundationRevision)]
+const components=revisions.map((revision,index)=>{
+ const mappings = groups.get(revision)
+ return {id:index?'runeditrun/base-history-'+revision.slice(0,7):'runeditrun/base',role:index?'module':'foundation',source:{kind:'local',paths:mappings.map(x=>x.path).sort(),origin:{repository:'https://github.com/runeditrun/base.git',revision,path:'.',paths:[...new Set(mappings.map(x=>x.originPath))].sort()},mappings:mappings.sort((a,b)=>a.path.localeCompare(b.path))}}
+})
 components.push({id:'just-every/evidence',role:'edition',source:{kind:'local',paths:files.filter(p=>!reserved(p)&&!mapped.has(p)).sort()}})
 writeFileSync('edition.json',JSON.stringify({schemaVersion:1,id:'just-every/evidence',identityKind:'project',toolchain:{id:'runeditrun/edition-authoring',version:'1.1.0'},parent:null,components},null,2)+'\n')
 console.log('Updated Evidence source recipe.')

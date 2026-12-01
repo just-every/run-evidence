@@ -13,10 +13,16 @@ colour in that file. The installed Lobby, sign-in, setup and app chrome use
 the configured name and primary action colour. Keep the project,
 package, Worker, database and run-site identities as declared.
 
+Restart dev to apply edits in an already configured checkout. If you rerun
+`rer setup` in that checkout, saved installer answers take precedence over
+source defaults. To use the new branding in that setup, put the matching
+`APP_NAME` and `PRIMARY_COLOR` in a private JSON answers file with mode
+`0600` and run `rer setup --answers PATH --non-interactive`.
+
 Set `purpose` and `deskIntro` in `src/evidence-profile.json`. For a named
-business, the claimed Lobby substitutes its name for `{deployment}` in `purpose`. The
-Proof desk displays `deskIntro` underneath the page heading. Restart the app
-after changing the profile. These files are application source and contain
+business, the claimed Lobby substitutes its name for `{deployment}` in
+`purpose`. The Proof desk displays `deskIntro` underneath the page heading.
+Restart the app after changing the profile. These files contain
 public presentation settings. Keep staff details and private credentials in
 the installation.
 

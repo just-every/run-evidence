@@ -14,30 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml"
-        ],
-        "origin": {
-          "repository": "https://github.com/runeditrun/base.git",
-          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
-          "path": ".",
-          "paths": [
-            "export/run-demo.yml"
-          ]
-        },
-        "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          }
-        ]
-      }
-    },
-    {
-      "id": "runeditrun/base-history-11f94fe",
-      "role": "module",
-      "source": {
-        "kind": "local",
-        "paths": [
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -2691,6 +2667,30 @@
           {
             "path": "src/router.tsx",
             "originPath": "default-seed/src/router.tsx"
+          }
+        ]
+      }
+    },
+    {
+      "id": "runeditrun/base-history-fc087ac",
+      "role": "module",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
           }
         ]
       }
