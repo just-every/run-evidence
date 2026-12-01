@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 (1 Dec 2026)
+
+Use the setup name on signed-in pages and in staff notification links.
+Builds and installs on `@runeditrun/rer` 0.2.158.
+
 ## 0.1.0
 
 - First public release of Evidence, with the audit-evidence workspace for collecting, reviewing and sharing proof.

@@ -1,3 +1,4 @@
+import { branding } from '../../business-profile'
 import { commentSources, type TrackerCommentSource } from '../work/comment-source'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
@@ -144,10 +145,10 @@ export async function escalate(env: Bindings, now: Date) {
   if (o.state === 'verified' || o.state === 'risk accepted' || !['approaching', 'SLA missed'].includes(o.sla.status)) continue
   const missed = o.sla.status === 'SLA missed', kind = missed ? 'sla-missed' : 'sla-approaching', link = `${env.AUTH_ORIGIN}/app/remediation/${o.id}`
   const late = now.getTime() - Date.parse(o.sla.due), repeat = missed && rules.repeat_days ? Math.floor(late / (rules.repeat_days * DAY)) : 0
-  const result = await sendFollowup(env, { kind, subject: o.id, cycle: String(o.cycles) + (repeat ? ':r' + repeat : ''), recipient: o.owner_email ?? env.OWNER_EMAIL, title: `${missed ? 'SLA missed' : 'SLA approaching'}: ${o.test_name} on ${o.resource_name}`, text: `${o.test_name} fails on ${o.resource_name}. Remediate by ${o.sla.due.slice(0, 10)} (${o.sla.status}).\n\nOpen the obligation in Evidence: ${link}\n\nA sent reminder is not proof that anyone acted; only a passing re-test closes this.`, link }, now)
+  const result = await sendFollowup(env, { kind, subject: o.id, cycle: String(o.cycles) + (repeat ? ':r' + repeat : ''), recipient: o.owner_email ?? env.OWNER_EMAIL, title: `${missed ? 'SLA missed' : 'SLA approaching'}: ${o.test_name} on ${o.resource_name}`, text: `${o.test_name} fails on ${o.resource_name}. Remediate by ${o.sla.due.slice(0, 10)} (${o.sla.status}).\n\nOpen the obligation in ${branding.name}: ${link}\n\nA sent reminder is not proof that anyone acted; only a passing re-test closes this.`, link }, now)
   if (delivered(result)) { sent++; await event(env, o.id, 'escalated', system, at, `${kind} ${repeat ? `reminder ${repeat + 1} ` : ''}to ${o.owner_email ? 'the assigned owner' : 'the installation owner'}: ${result}`).run() }
   if (missed && rules.escalate_after_days && late >= rules.escalate_after_days * DAY) {
-   const up = await sendFollowup(env, { kind: 'sla-escalated', subject: o.id, cycle: String(o.cycles), recipient: escalationTo, title: `Escalation: ${o.test_name} on ${o.resource_name} is ${Math.floor(late / DAY)} days past its SLA`, text: `${o.test_name} still fails on ${o.resource_name}, owned by ${o.owner_name ?? 'nobody'}. It was due ${o.sla.due.slice(0, 10)}.\n\nOpen the obligation in Evidence: ${link}`, link }, now)
+   const up = await sendFollowup(env, { kind: 'sla-escalated', subject: o.id, cycle: String(o.cycles), recipient: escalationTo, title: `Escalation: ${o.test_name} on ${o.resource_name} is ${Math.floor(late / DAY)} days past its SLA`, text: `${o.test_name} still fails on ${o.resource_name}, owned by ${o.owner_name ?? 'nobody'}. It was due ${o.sla.due.slice(0, 10)}.\n\nOpen the obligation in ${branding.name}: ${link}`, link }, now)
    if (delivered(up)) { sent++; await event(env, o.id, 'escalated', system, at, `escalated to ${rules.escalation_person_id ? 'the escalation contact' : 'the installation owner'}: ${up}`).run() }
   }
  }

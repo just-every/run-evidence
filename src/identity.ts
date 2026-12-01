@@ -1,5 +1,5 @@
 import type { EditionIdentity } from './base/identity'
-import { applicationName, branding } from './business-profile'
+import { branding, business } from './business-profile'
 export const identity: EditionIdentity = {
  product: 'Evidence', deployment: 'Evidence',
  purpose: '{deployment}’s controls, proof and review folders, in one private workspace.',
@@ -8,5 +8,5 @@ export const identity: EditionIdentity = {
  theme: '/rer-theme.css', mark: '/brand/mark.svg', fonts: '/fonts/fonts.css', accentColor: '#16181d',
 }
 export const installedIdentity: EditionIdentity = {
- ...identity, product: applicationName, deployment: branding.name, accentColor: branding.primaryColor,
+ ...identity, product: business?.name ?? identity.product, deployment: branding.name, accentColor: branding.primaryColor,
 }

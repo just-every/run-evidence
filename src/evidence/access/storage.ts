@@ -1,3 +1,4 @@
+import { branding } from '../../business-profile'
 import { capabilityAllowed } from '../archive/capabilities'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
@@ -116,7 +117,7 @@ export async function accessReviewWork(env: Bindings, now: Date) {
   for (const [person, n] of pending) {
    const email = (await env.DB.prepare('SELECT email FROM people WHERE id=?').bind(person).first<{ email: string }>())?.email
    const overdue = today > review.due_date, soon = new Date(Date.parse(review.due_date + 'T00:00:00Z') - 3 * 86400000).toISOString().slice(0, 10) <= today
-   if (email && (overdue || soon) && sent(await sendFollowup(env, { kind: overdue ? 'access-review-overdue' : 'access-review-due', subject: `${review.id}:${person}`, cycle: review.due_date, recipient: email, title: `${overdue ? 'Overdue' : 'Due soon'}: ${n} access decisions in ${review.name}`, text: `${n} accounts in ${review.name} wait for your decision (due ${review.due_date}).\n\nSign in to Evidence: ${env.AUTH_ORIGIN}/me`, link: `${env.AUTH_ORIGIN}/me` }, now))) count++
+   if (email && (overdue || soon) && sent(await sendFollowup(env, { kind: overdue ? 'access-review-overdue' : 'access-review-due', subject: `${review.id}:${person}`, cycle: review.due_date, recipient: email, title: `${overdue ? 'Overdue' : 'Due soon'}: ${n} access decisions in ${review.name}`, text: `${n} accounts in ${review.name} wait for your decision (due ${review.due_date}).\n\nSign in to ${branding.name}: ${env.AUTH_ORIGIN}/me`, link: `${env.AUTH_ORIGIN}/me` }, now))) count++
   }
  }
  // CADENCE-001: a recurring (or owner-configured every-N-months) campaign starts its next period once the current one ends.

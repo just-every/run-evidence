@@ -35,7 +35,7 @@ export function memberHandler(clock: () => Date) {
   const member = { member: true, proofDesk, owner: person?.name ?? session.operator.displayName }
   if (!person || person.departed_at) return isApi ? json({ error: 'No compliance tasks for this account.' }, 403) : proofDesk
    ? page('My compliance tasks', '<p>No compliance tasks for this account.</p>', 200, member)
-   : page('No tasks', '<p>Your sign-in is not linked to a person in Evidence, or your access has ended.</p>', 403, { member: true })
+   : page('No tasks', '<p>Your sign-in is not linked to a person in this installation, or your access has ended.</p>', 403, { member: true })
   const now = clock()
   try {
    const training = /^\/(?:api\/)?me\/training\/([a-z-]{3,40})(\/attempts)?$/.exec(url.pathname)

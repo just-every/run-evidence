@@ -1,3 +1,4 @@
+import { branding } from '../../business-profile'
 import type { Bindings } from '../../auth.server'
 import { event, obligations } from '../remedy/storage'
 import { catalogueEntry } from '../tests/catalogue'
@@ -66,7 +67,7 @@ export async function openingNotices(env: Bindings, now: Date) {
    `Severity: ${first.severity}. Control: ${ctx.controls.map(c => c.name).join(', ') || 'none mapped'}. Requirements: ${ctx.requirements.slice(0, 8).join(', ') || 'none mapped'}.`,
    recipient.basis === 'owner' ? `Owner: ${recipient.name}.` : `${rows.length === 1 ? 'This item has' : 'These items have'} no assigned owner, so this notice goes to the ${recipient.basis}${recipient.basis === 'installation owner' ? '' : ' ' + recipient.name}.`,
    '', ...items, '', step,
-   '', `Acknowledge or reassign in Evidence (sign-in required): ${link}`, 'A sent notice is not proof that anyone acted; only a passing re-test closes this.'].join('\n')
+   '', `Acknowledge or reassign in ${branding.name} (sign-in required): ${link}`, 'A sent notice is not proof that anyone acted; only a passing re-test closes this.'].join('\n')
   const cycle = await hash(rows.map(o => `${o.id}:${o.cycles}`).sort().join(','))
   const result = await sendFollowup(env, { kind: 'obligation-opened', subject: `opened:${first.test_id}:${recipient.email}`, cycle, recipient: recipient.email, title: rows.length === 1 ? `Failing: ${first.test_name} on ${first.resource_name}` : `Failing: ${first.test_name} on ${rows.length} items`, text, link }, now)
   if (!sent(result)) continue

@@ -15,8 +15,8 @@ export const branding = {
  name: business?.name ?? savedBranding.name,
  primaryColor: business?.primaryColor ?? savedBranding.primaryColor,
 }
-export const applicationName = business?.name ?? 'Evidence'
-export const applicationTheme = { href: '/rer-theme.css', productName: applicationName, accentColor: business?.primaryColor ?? '#16181d' }
+export const applicationName = branding.name
+export const applicationTheme = { href: '/rer-theme.css', productName: applicationName, accentColor: branding.primaryColor }
 export const groupLabel = (key: string) => business?.groupLabels?.[key as (typeof groups)[number]] ?? key
 
 export function validateBusinessProfile(input: unknown): BusinessProfile {

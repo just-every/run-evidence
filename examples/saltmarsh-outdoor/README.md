@@ -13,7 +13,7 @@ Finish setup with the private local owner link. The installed Lobby, sign-in and
 
 Open the requirement as the owner. The upload form defaults to **Sensitive** because stock exception logs can include shipping labels or staff details. Select **Standard** for proof designed to be shared, such as a redacted checklist. Classification on an existing receipt is a separate decision.
 
-Create a second control, `Review storefront refund overrides`, in **Access**. In **Access**, invite warehouse lead Rowan Ellis at `rowan@example.test` and grant **Contributor** for **One control**, selecting the damaged-stock control. From the private dev browser, open `/signin` and switch to Rowan. Open the Proof desk to upload a synthetic receiving log. Rowan sees the assigned control and receipt history for ordinary proof. The refund control, retained-file downloads and the archive stay outside this grant. Revoke the grant on Access and try the previous requirement address again.
+Create a second control, `Review storefront refund overrides`, with the **Access** group. Open the **Access** page, invite warehouse lead Rowan Ellis at `rowan@example.test`, and grant **Contributor** for **One control**, selecting the damaged-stock control. From the private dev browser, open `/signin` and switch to Rowan. Open the Proof desk to upload a synthetic receiving log. Rowan sees the assigned control and receipt history for ordinary proof. The refund control, retained-file downloads and the archive stay outside this grant. Revoke the grant on Access and try the previous requirement address again.
 
 Use a disposable copy for [upgrade and recovery](../../docs/ADAPTING-EVIDENCE.md). Keep real logs, invitation material and recovery files outside Git.
 

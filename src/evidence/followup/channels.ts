@@ -1,3 +1,4 @@
+import { branding } from '../../business-profile'
 import { scopedFetch } from '../ops/execution'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
@@ -38,14 +39,14 @@ export async function deliver(env: Bindings, channel: ChannelRow, email: string 
     target = String((user.user as { id?: string })?.id ?? '')
    }
    if (!target) return { state: 'failed', detail: 'No Slack channel is set for messages without a person.' }
-   const posted = await slackCall(secret, 'chat.postMessage', { channel: target, text: `*${message.title}*\n${message.text}\n<${message.link}|Open in Evidence>`, unfurl_links: 'false' })
+   const posted = await slackCall(secret, 'chat.postMessage', { channel: target, text: `*${message.title}*\n${message.text}\n<${message.link}|Open follow-up>`, unfurl_links: 'false' })
    if (posted.ok) return { state: 'accepted', detail: 'Slack accepted the message.' }
    if (posted.ambiguous) return { state: 'uncertain', detail: `Slack answered ${String(posted.error).replace('http_', '')}; the message may or may not have arrived.` }
    return { state: 'failed', detail: `Slack refused the message (${posted.error}).`, revoked: revokedSlack(posted.error) }
   }
   const url = new URL(secret)
   if (!teamsHost(url)) return { state: 'failed', detail: 'The Teams workflow URL is not a Microsoft host.' }
-  const card = { type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body: [{ type: 'TextBlock', text: message.title, weight: 'Bolder', wrap: true }, ...(email ? [{ type: 'TextBlock', text: `For ${email}`, isSubtle: true, wrap: true }] : []), { type: 'TextBlock', text: message.text, wrap: true }], actions: [{ type: 'Action.OpenUrl', title: 'Open in Evidence', url: message.link }] } }] }
+  const card = { type: 'message', attachments: [{ contentType: 'application/vnd.microsoft.card.adaptive', content: { type: 'AdaptiveCard', $schema: 'http://adaptivecards.io/schemas/adaptive-card.json', version: '1.4', body: [{ type: 'TextBlock', text: message.title, weight: 'Bolder', wrap: true }, ...(email ? [{ type: 'TextBlock', text: `For ${email}`, isSubtle: true, wrap: true }] : []), { type: 'TextBlock', text: message.text, wrap: true }], actions: [{ type: 'Action.OpenUrl', title: 'Open follow-up', url: message.link }] } }] }
   const response = await scopedFetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(card), redirect: 'manual', signal: timeout() })
   if (response.status >= 200 && response.status < 300) return { state: 'accepted', detail: `Teams accepted the message (${response.status}).` }
   if (response.status === 401 || response.status === 403 || response.status === 404) return { state: 'failed', detail: `Teams refused the workflow URL (${response.status}); reconnect it.`, revoked: true }
@@ -71,7 +72,7 @@ export async function connectChannel(env: Bindings, actor: Actor, input: Input, 
  const account = await check(kind, secret, target), id = crypto.randomUUID(), sealed = await seal(env, secret, id)
  const row: ChannelRow = { id, kind, label: text(input, 'label', 120, true) || (kind === 'slack' ? 'Slack ' + account : 'Teams channel'), account, target, secret_ciphertext: sealed.ciphertext, secret_iv: sealed.iv, status: 'active', created_by: actor.id, created_name: actor.name, created_at: now.toISOString(), rotated_at: null, revoked_at: null, last_success_at: null, last_error: '' }
  if (kind === 'teams') {
-  const first = await deliver(env, row, null, { title: 'Evidence is connected', text: 'Evidence will post compliance follow-ups to this channel.', link: env.AUTH_ORIGIN + '/app/followups' })
+  const first = await deliver(env, row, null, { title: `${branding.name} is connected`, text: `${branding.name} will post compliance follow-ups to this channel.`, link: env.AUTH_ORIGIN + '/app/followups' })
   if (first.state !== 'accepted') throw new Refusal('Teams did not accept a test message: ' + first.detail)
   row.last_success_at = now.toISOString()
  }
