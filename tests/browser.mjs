@@ -3,9 +3,9 @@
 process.env.RER_SERVER_JOURNEY = '1'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve, basename } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createServer } from 'node:net'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
@@ -17,6 +17,7 @@ import { populationJourney } from './helpers/population-browser.mjs'
 import { riskJourney } from './helpers/risk-browser.mjs'
 import { openSetupScreens } from './helpers/open-browser.mjs'
 import { moveInAndPrepare } from './helpers/move-in-browser.mjs'
+import { prepareBrowserCheckout } from './helpers/review-browser-runtime.mjs'
 import { readDevKey, signInAs } from '../src/modules/operator-auth/dev/sign-in-as.mjs'
 const root = process.cwd(), scratch = await mkdtemp(join(tmpdir(),'evidence-browser-'))
 const output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT || '.cache/browser')
@@ -49,7 +50,7 @@ async function capture(page,name) {
  await page.screenshot({path:join(output,name+'.png'),fullPage:true,mask:[page.locator('[data-secret], input[readonly]')]})
 }
 try {
- await cp(root,scratch,{recursive:true,filter:path=>!['node_modules','.git','.wrangler','.rer','.seed','.cache','dist','.tanstack','.dev.vars'].includes(basename(path)) && !basename(path).startsWith('.env')})
+ await prepareBrowserCheckout(root,scratch,env)
  const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve))
  const origin=`http://127.0.0.1:${port}`
  console.log('OPS-001: documented rer setup/dev lifecycle in disposable checkout')

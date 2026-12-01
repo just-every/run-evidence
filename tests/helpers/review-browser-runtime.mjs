@@ -1,14 +1,24 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { cp, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { createServer } from 'node:net'
+import { promisify } from 'node:util'
 
 // Output is private until reduced to phase/status. Never publish a sign-in or
 // reviewer URL, or Playwright's navigation diagnostics.
 export const sanitize = value => String(value).replace(/https?:\/\/[^\s"'<>]+/g,'[private URL]').replace(/[A-Za-z0-9_-]{40,}/g,'[private value]').replace(/^.*(?:RER_OPEN|RER_DEV_KEY|SESSION_SECRET|SETUP_TOKEN).*$/gm,'[private output withheld]').slice(-1500)
 export const wait = ms => new Promise(done=>setTimeout(done,ms))
+
+export async function prepareBrowserCheckout(root, dir, env) {
+ await cp(root,dir,{recursive:true,filter:path=>!['node_modules','.git','.wrangler','.rer','.seed','.cache','dist','.tanstack','.dev.vars'].includes(basename(path))&&!basename(path).startsWith('.env')})
+ try {
+  await promisify(execFile)('pnpm',['install','--frozen-lockfile'],{cwd:dir,env:{...env,CI:'true'}})
+ } catch(error) {
+  throw Error(`pnpm install --frozen-lockfile failed (${error.code}): ${sanitize(error.stderr || error.stdout || error.message)}`)
+ }
+}
 
 export async function installation(root) {
  const dir=await mkdtemp(join(tmpdir(),'evidence-review-browser-'))
@@ -39,7 +49,7 @@ export async function installation(root) {
  }
 
  try {
-  await cp(root,dir,{recursive:true,filter:path=>!['node_modules','.git','.wrangler','.rer','.seed','.cache','dist','.tanstack','.dev.vars'].includes(basename(path))&&!basename(path).startsWith('.env')})
+  await prepareBrowserCheckout(root,dir,env)
   const socket=createServer();await new Promise(done=>socket.listen(0,'127.0.0.1',done));const port=socket.address().port;await new Promise(done=>socket.close(done))
   const origin=`http://127.0.0.1:${port}`
   return {dir,origin,run,stop,async start(){

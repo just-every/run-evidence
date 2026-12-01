@@ -8349,7 +8349,7 @@
       "executable": false
     },
     "tests/browser.mjs": {
-      "sha256": "47731735a7d7c5f6b9ab669efea91a837ac016c677c448eb1abef6e2bd57ad5a",
+      "sha256": "20e94ec99948663643ce640797963fe78745d67bc6b0f21dd2bcd4db2e0fa83e",
       "executable": false
     },
     "tests/cadence.mjs": {
@@ -8725,7 +8725,7 @@
       "executable": false
     },
     "tests/helpers/review-browser-runtime.mjs": {
-      "sha256": "9753de5dd724c60431ec0556437c1bc203ab322e6c2dd6ddd597ad8c0e383833",
+      "sha256": "669a7ba8107cb05146c64f286f8efd085d64251c4d142e7c61fea29c5d61c833",
       "executable": false
     },
     "tests/helpers/risk-browser.mjs": {
