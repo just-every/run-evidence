@@ -47,7 +47,7 @@ export function collectorHandler(clock: () => Date) {
    const result = await started.finish('complete', { resources_expected: 1, resources_read: 1, source_read_at: report.observedAt, received_at: now.toISOString(), unsupported }, '', env.DB.prepare("UPDATE connections SET last_attempt_at=?,last_success_at=?,last_error='' WHERE id=?").bind(now.toISOString(), report.observedAt, row.id))
    const resource = written.results[0]?.id
    await runForType(env, resourceType, now, resource && result.outcome === 'complete'
-    ? { resource, at: report.observedAt, collection: result.run, attributes: report.attributes } : undefined)
+    ? { resource, at: report.observedAt, receivedAt: now.toISOString(), collection: result.run, attributes: report.attributes } : undefined)
    return json(result, 201)
   } catch (e) { return json({ error: e instanceof Refusal ? e.message : 'Collector storage unavailable; no completed read is claimed.' }, e instanceof Refusal ? e.status : 503) }
  }

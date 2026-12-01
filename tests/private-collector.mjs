@@ -8,6 +8,7 @@ import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runtime } from './helpers/runtime.mjs'
+import { gitFixReadOrder } from './helpers/git-fix-read-order.mjs'
 const app = await runtime(), dir = await mkdtemp(join(tmpdir(), 'evidence-private-source-')), repo = join(dir, 'service')
 let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload
 let gitObligation, gitFailure, gitProof
@@ -142,6 +143,7 @@ try {
   assert.equal(verified.obligation.opened_observation_id, gitFailure)
   const proof = verified.git_fix.history.filter(e => e.kind === 'git fix re-test')
   assert.deepEqual(proof.map(e => e.body.result), ['fail', 'pass'])
+  assert.equal(proof[1].body.work, verified.git_fix.history.filter(e => e.kind === 'git fix reported').at(-1).id)
   gitProof = proof[1].observation_id
   assert.equal(verified.obligation.verified_observation_id, gitProof)
   assert.ok(verified.events.some(e => e.kind === 'verified' && e.observation_id === gitProof))
@@ -150,6 +152,7 @@ try {
   assert.match(await html(), /Re-test result/)
   assert.ok((await html()).includes(gitFailure))
   assert.doesNotMatch(await html(), /git branch --/)
+  await gitFixReadOrder({ post, get, assignee, git, collect: async () => { await clockNow(app); assert.equal((await cli(issued.token)).code, 0) } })
  })
  await scenario('PORTABLE-001 / credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
   const second = await post('/api/collectors', { label: 'Second private service', reviewed: 'yes' })
@@ -172,7 +175,7 @@ try {
    const fix = await (await target.fetch('/api/remediation/' + gitObligation)).json()
    assert.equal(fix.obligation.opened_observation_id, gitFailure)
    assert.equal(fix.obligation.verified_observation_id, gitProof)
-   assert.deepEqual(fix.git_fix.history.map(e => e.kind), ['git fix prepared', 'git fix rejected', 'git fix prepared', 'git fix approved', 'git fix re-test', 'git fix re-test'])
+   assert.deepEqual(fix.git_fix.history.map(e => e.kind), ['git fix prepared', 'git fix rejected', 'git fix prepared', 'git fix approved', 'git fix reported', 'git fix re-test', 'git fix reported', 'git fix re-test'])
    receiver = target
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()

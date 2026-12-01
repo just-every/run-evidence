@@ -1,5 +1,5 @@
 import { Refusal } from '../upload'
-import { branchFailure, decideGitFix, prepareGitFix } from '../agent/git-fix'
+import { branchFailure, decideGitFix, prepareGitFix, reportGitFix } from '../agent/git-fix'
 import { gitFixPanel } from '../agent/git-fix-view'
 import { currentGitFix, gitFixHistory, gitFixKinds } from './git-fix'
 import { validDate } from '../model'
@@ -48,7 +48,7 @@ export function remedyHandler(clock: () => Date) {
    const paused = await c.env.DB.prepare('SELECT reason,paused_by,paused_at FROM followup_pauses WHERE subject_id=? AND resumed_at IS NULL').bind(row.id).first<{ reason: string; paused_by: string; paused_at: string }>()
    const deliveries = (await c.env.DB.prepare('SELECT kind,recipient,channel,state,detail,created_at FROM followups WHERE subject_id=? ORDER BY created_at DESC,rowid DESC LIMIT 50').bind(row.id).all<{ kind: string; recipient: string; channel: string; state: string; detail: string; created_at: string }>()).results
    const directory = await people(c.env)
-   return obligationPage(row, controls, events, observations, row.catalogue_id ? catalogueEntry(row.catalogue_id) : undefined, directory, git ? gitFixPanel(row, git.failure, git.history, git.current, directory) : '', ticketPanel(row.id, tickets, ticketHistory, await destinations(c.env), stale) + followupPanel(row.id, paused, deliveries), c.actor.name)
+   return obligationPage(row, controls, events, observations, row.catalogue_id ? catalogueEntry(row.catalogue_id) : undefined, directory, git ? gitFixPanel(row, git.failure, git.history, git.current, directory) : '', ticketPanel(row.id, tickets, ticketHistory, await destinations(c.env), stale) + followupPanel(row.id, paused, deliveries), c.actor.name, git?.current?.kind === gitFixKinds.approved)
   } },
   { method: 'POST', pattern: both(`/remediation/${id}/git-fix`), run: async (c, m) => {
    if (c.delegate) throw new Refusal('Owner access required.', 403)
@@ -69,7 +69,12 @@ export function remedyHandler(clock: () => Date) {
    await reassign(c.env, c.actor, m[1], owner, text(input, 'reason', 500), c.now); return done(c, '/app/remediation/' + m[1], { reassigned: owner.id }) } },
   { method: 'POST', pattern: both(`/remediation/${id}/comments`), run: async (c, m) => { const body = text(await readInput(c.request), 'body', 2000); await note(c.env, c.actor, m[1], 'comment', body, c.now); await mirrorComment(c.env, m[1], c.actor, body, c.now); return done(c, '/app/remediation/' + m[1], { commented: true }, 201) } },
   { method: 'POST', pattern: both(`/remediation/${id}/changes`), run: async (c, m) => { await note(c.env, c.actor, m[1], 'change attached', text(await readInput(c.request), 'body', 1000), c.now); return done(c, '/app/remediation/' + m[1], { attached: true }, 201) } },
-  { method: 'POST', pattern: both(`/remediation/${id}/done`), run: async (c, m) => { await markDone(c.env, c.actor, m[1], text(await readInput(c.request), 'body', 1000, true), c.now); return done(c, '/app/remediation/' + m[1], { state: 'awaiting verification' }) } },
+  { method: 'POST', pattern: both(`/remediation/${id}/done`), run: async (c, m) => {
+   const input = await readInput(c.request), body = text(input, 'body', 1000, true)
+   const gitReported = await reportGitFix(c, m[1], text(input, 'git_request', 36, true), body)
+   if (!gitReported) await markDone(c.env, c.actor, m[1], body, c.now)
+   return done(c, '/app/remediation/' + m[1] + (gitReported ? '#git-fix' : ''), { state: 'awaiting verification' })
+  } },
   { method: 'POST', pattern: both(`/remediation/${id}/retest`), run: async (c, m) => { await requireObligation(c.env, m[1]); await queueRetest(c.env, c.actor, m[1], 'Requested by ' + c.actor.name, c.now); return done(c, '/app/remediation/' + m[1], { queued: true }, 202) } },
   { method: 'POST', pattern: both(`/remediation/${id}/accept`), run: async (c, m) => { const input = await readInput(c.request); const until = text(input, 'until', 40); await acceptRisk(c.env, c.actor, m[1], text(input, 'rationale', 1000), until.endsWith('Z') ? until : until + 'Z', c.now); return done(c, '/app/remediation/' + m[1], { state: 'risk accepted' }) } },
  ]

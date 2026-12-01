@@ -8,6 +8,7 @@ export const gitFixKinds = {
  approved: 'git fix approved',
  rejected: 'git fix rejected',
  withdrawn: 'git fix withdrawn',
+ reported: 'git fix reported',
  retest: 'git fix re-test',
 } as const
 
@@ -26,13 +27,18 @@ export interface GitFixProposal {
 }
 
 export interface GitFixDecision { cycle: number; proposal: string; reason: string }
-export interface GitFixRetest { proposal: string; collection: string; result: 'pass' | 'fail' }
+export interface GitFixWork extends GitFixDecision { last_read_at: string }
+export interface GitFixRetest { proposal: string; collection: string; result: 'pass' | 'fail'; work?: string }
 export interface GitFixRow { id: string; kind: typeof gitFixKinds[keyof typeof gitFixKinds]; body: string; observation_id: string; actor_name: string; at: string }
-export interface PrivateGitRead { resource: string; at: string; collection: string; attributes: Record<string, unknown> }
+export interface PrivateGitRead { resource: string; at: string; receivedAt: string; collection: string; attributes: Record<string, unknown> }
 
 export const gitFixState = `SELECT id FROM obligation_events
  WHERE obligation_id=obligations.id AND kind IN ('git fix prepared','git fix approved','git fix rejected','git fix withdrawn')
  AND json_extract(body,'$.cycle')=obligations.cycles ORDER BY json_extract(body,'$.sequence') DESC LIMIT 1`
+
+export const gitFixWork = `SELECT id FROM obligation_events WHERE obligation_id=obligations.id
+ AND kind='${gitFixKinds.reported}' AND json_extract(body,'$.proposal')=?
+ ORDER BY json_extract(body,'$.sequence') DESC LIMIT 1`
 
 export const gitFixHistory = async (env: Bindings, id: string) => (await env.DB.prepare(
  "SELECT id,kind,body,observation_id,actor_name,at FROM obligation_events WHERE obligation_id=? AND kind LIKE 'git fix %' ORDER BY json_extract(body,'$.sequence')"
@@ -57,11 +63,13 @@ export async function gitFixRetest(env: Bindings, ob: Obligation, observation: O
  const draft = await env.DB.prepare('SELECT body FROM obligation_events WHERE id=? AND obligation_id=? AND kind=?')
   .bind(proposal, ob.id, gitFixKinds.prepared).first<{ body: string }>()
  const snapshot = draft && JSON.parse(draft.body) as GitFixProposal
+ const work = read && await env.DB.prepare(`SELECT id,body,at FROM obligation_events WHERE id=(SELECT (${gitFixWork}) FROM obligations WHERE id=?)`)
+  .bind(proposal, ob.id).first<{ id: string; body: string; at: string }>()
  const result = observation.result
- // Evaluations of cached attributes, other collectors, and changed criteria
- // cannot verify an approved request. The source clock must also be newer.
- const proof = snapshot && read && read.resource === ob.resource_id && read.at > approval.at && at > approval.at &&
+ // Require a new read from the same source after the recorded assignee work.
+ const proof = snapshot && work && read && read.resource === ob.resource_id && read.receivedAt >= work.at && at >= work.at &&
+  read.at > work.at && read.at > (JSON.parse(work.body) as GitFixWork).last_read_at &&
   observation.source_ref === snapshot.source && observation.revision === snapshot.revision &&
-  (result === 'pass' || result === 'fail') ? { proposal, collection: read.collection, result } satisfies GitFixRetest : null
+  (result === 'pass' || result === 'fail') ? { proposal, collection: read.collection, result, work: work.id } satisfies GitFixRetest : null
  return { approval: approval.id, proof }
 }

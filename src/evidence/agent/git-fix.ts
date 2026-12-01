@@ -1,11 +1,12 @@
 import { resourceType } from '../collector/profile'
+import { capabilityAllowed } from '../archive/capabilities'
 import type { OwnerContext } from '../door'
 import { requirePerson } from '../program/people'
 import { parseCriteria } from '../tests/criteria'
 import { CADENCE_MS, type Observation } from '../tests/storage'
 import { Refusal } from '../upload'
 import { requireObligation, type Obligation } from '../remedy/storage'
-import { currentGitFix, gitFixEvent, gitFixKinds, gitFixState, type GitFixDecision, type GitFixProposal } from '../remedy/git-fix'
+import { currentGitFix, gitFixEvent, gitFixKinds, gitFixState, type GitFixDecision, type GitFixProposal, type GitFixWork } from '../remedy/git-fix'
 
 export async function branchFailure(c: OwnerContext, obligation: Obligation) {
  if (obligation.state !== 'open') return null
@@ -96,10 +97,42 @@ export async function decideGitFix(c: OwnerContext, obligationId: string, reques
  } else {
   const open = action === 'withdrawn' ? " AND state<>'verified'" : ''
   statements.push(write(`EXISTS (SELECT 1 FROM obligations WHERE id=? AND (${gitFixState})=?${open})`, obligationId, current.id))
-  if (action === 'withdrawn') statements.push(c.env.DB.prepare(`UPDATE obligations SET next_action='' WHERE id=? AND next_action=? AND EXISTS (SELECT 1 FROM obligation_events WHERE id=?)`)
-   .bind(obligationId, `Create local branch ${proposal.branch} at ${proposal.head}, then run the private Git collector.`, id))
+  if (action === 'withdrawn') statements.push(c.env.DB.prepare(`UPDATE obligations SET
+   next_action=CASE WHEN next_action=? THEN '' ELSE next_action END,
+   state=CASE WHEN state='awaiting verification' THEN 'open' ELSE state END
+   WHERE id=? AND EXISTS (SELECT 1 FROM obligation_events WHERE id=?)`)
+   .bind(`Create local branch ${proposal.branch} at ${proposal.head}, then run the private Git collector.`, obligationId, id))
  }
  const [saved] = await c.env.DB.batch([...statements, fixAudit(c, id, obligationId, action, proposalId, reason)])
  if (!saved.meta.changes) throw stale()
  return { id: proposalId, state: action }
+}
+
+export async function reportGitFix(c: OwnerContext, obligation: string, request: string, note: string) {
+ const approval = await currentGitFix(c.env, obligation)
+ if (approval?.kind !== gitFixKinds.approved) {
+  if (request) throw stale()
+  return false
+ }
+ if (c.delegate) throw new Refusal('Owner access required.', 403)
+ const { cycle, proposal } = JSON.parse(approval.body) as GitFixDecision
+ if (request && request !== proposal) throw stale()
+ if (!note) throw new Refusal('Record the outcome from the assignee before re-testing.')
+ const source = await c.env.DB.prepare(`SELECT s.id,s.last_success_at FROM obligations o JOIN resources r ON r.id=o.resource_id
+  JOIN connections s ON r.source_ref='private-git:'||s.id WHERE o.id=? AND s.status='active'`).bind(obligation)
+  .first<{ id: string; last_success_at: string | null }>()
+ if (!source?.last_success_at || !await capabilityAllowed(c.env, 'collections', source.id)) throw new Refusal('Reconnect the private Git collector before re-testing.', 409)
+ const id = crypto.randomUUID(), at = c.now.toISOString()
+ const work: GitFixWork = { cycle, proposal, reason: note, last_read_at: source.last_success_at }
+ const [saved] = await c.env.DB.batch([
+  gitFixEvent(c.env, id, obligation, gitFixKinds.reported, c.actor, at, work, approval.observation_id,
+   `EXISTS (SELECT 1 FROM obligations WHERE id=? AND state='open' AND (${gitFixState})=?)
+    AND EXISTS (SELECT 1 FROM connections WHERE id=? AND status='active' AND last_success_at=?)`,
+   obligation, approval.id, source.id, source.last_success_at),
+  c.env.DB.prepare(`UPDATE obligations SET state='awaiting verification' WHERE id=?
+   AND EXISTS (SELECT 1 FROM obligation_events WHERE id=?)`).bind(obligation, id),
+  fixAudit(c, id, obligation, 'reported', proposal, note),
+ ])
+ if (!saved.meta.changes) throw stale()
+ return true
 }

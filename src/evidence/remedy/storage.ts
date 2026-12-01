@@ -5,7 +5,7 @@ import { auditStatement, type Actor } from '../door'
 import { sendFollowup, sent as delivered } from '../followup/send'
 import { settings } from '../followup/settings'
 import type { Observation, TestRow } from '../tests/storage'
-import { gitFixEvent, gitFixKinds, gitFixRetest, gitFixState, type PrivateGitRead } from './git-fix'
+import { gitFixEvent, gitFixKinds, gitFixRetest, gitFixState, gitFixWork, type PrivateGitRead } from './git-fix'
 // REMEDY-001/002. Each failing item gets one durable obligation with its own SLA
 // clock from its first failing observation. Only a later passing observation
 // from the item's source closes it; a ticket or a person marking it done does not.
@@ -37,10 +37,11 @@ export async function remediationStatements(env: Bindings, test: TestRow, observ
    if (approval) {
     if (proof && gitRead) {
      const status = proof.result === 'pass' ? "state='verified',closed_at=?,verified_observation_id=?" : "state=CASE WHEN state='awaiting verification' THEN 'open' ELSE state END"
-     statements.push(env.DB.prepare(`UPDATE obligations SET ${status} WHERE id=? AND state<>'verified' AND (${gitFixState})=?
+     statements.push(env.DB.prepare(`UPDATE obligations SET ${status} WHERE id=? AND state<>'verified' AND (${gitFixState})=? AND (${gitFixWork})=?
       AND EXISTS (SELECT 1 FROM tests t JOIN resources r ON r.id=obligations.resource_id JOIN connections s ON r.source_ref='private-git:'||s.id
-       WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND s.status='active')`)
-      .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, o.revision, gitRead.at),
+       WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND s.status='active'
+        AND (s.rotated_at IS NULL OR s.rotated_at<=r.observed_at))`)
+      .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, proof.proposal, proof.work, o.revision, gitRead.at),
      gitFixEvent(env, crypto.randomUUID(), ob.id, gitFixKinds.retest, system, at, proof, o.id, 'changes()=1'),
      proof.result === 'pass'
       ? observedTransition(env, ob.id, 'verified', at, 'Passed on a fresh private Git collector read.', o.id)

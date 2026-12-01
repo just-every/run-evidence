@@ -26,17 +26,22 @@ export function gitFixPanel(obligation: Obligation, failure: Failure, history: G
  const drafts = history.filter(row => row.kind === gitFixKinds.prepared)
  const requests = drafts.map(row => {
   const proposal = JSON.parse(row.body) as GitFixProposal
-  const decisions = history.filter(item => item.kind !== gitFixKinds.prepared && item.kind !== gitFixKinds.retest &&
+  const decisions = history.filter(item => item.kind !== gitFixKinds.prepared && item.kind !== gitFixKinds.retest && item.kind !== gitFixKinds.reported &&
    (JSON.parse(item.body) as GitFixDecision).proposal === row.id)
   const latest = decisions.at(-1)
   const decision = (latest?.kind ?? 'pending').replace('git fix ', '')
   const pending = current?.id === row.id
   const issued = !!latest && current?.id === latest.id && latest.kind === gitFixKinds.approved && obligation.state !== 'verified'
   const outcome = history.filter(item => item.kind === gitFixKinds.retest && (JSON.parse(item.body) as GitFixRetest).proposal === row.id)
+  const work = history.filter(item => item.kind === gitFixKinds.reported && (JSON.parse(item.body) as GitFixDecision).proposal === row.id)
   const form = (actions: [string, string][]) => `<form method="post" action="${path}/${row.id}/decision"><label>Reason<input name="reason" maxlength="500" required></label>${actions.map(([action, label]) => `<button class="${action === 'approved' ? '' : 'button-secondary'}" name="action" value="${action}">${label}</button>`).join('')}</form>`
   const journal = decisions.length ? table(['Decision', 'By', 'When', 'Reason'], decisions.map(item => [
    escape(item.kind.replace('git fix ', '')), escape(item.actor_name), escape(usDateTime(item.at)), escape((JSON.parse(item.body) as GitFixDecision).reason),
   ])) : ''
+  const reported = work.length ? table(['Assignee outcome', 'Recorded by', 'When'], work.map(item => [
+   escape((JSON.parse(item.body) as GitFixDecision).reason), escape(item.actor_name), escape(usDateTime(item.at)),
+  ])) : ''
+  const record = obligation.state === 'open' ? `<form method="post" action="/app/remediation/${obligation.id}/done"><input type="hidden" name="git_request" value="${row.id}"><label>Assignee outcome<input name="body" maxlength="1000" required></label><button>Record work for re-test</button></form>` : ''
   const proof = outcome.length ? table(['Re-test result', 'Evaluated', 'Observation', 'Collection run'], outcome.map(item => {
    const recheck = JSON.parse(item.body) as GitFixRetest
    return [stateChip(recheck.result), escape(usDateTime(item.at)), `<code>${escape(item.observation_id)}</code>`, `<code>${escape(recheck.collection)}</code>`]
@@ -47,8 +52,8 @@ export function gitFixPanel(obligation: Obligation, failure: Failure, history: G
    ['Rationale', 'Adding one local branch at the observed commit meets the recorded minimum.'],
    ['Risk', 'The extra ref may affect tooling that watches local branches. Keep the branch local.'],
    ['Rollback', 'Confirm the new branch still points to the approved commit before removing it locally. Re-run the collector to record the result.'],
-  ])}${journal}${issued ? `<p>Give this request to ${escape(proposal.assignee.name)}. From the registered repository, the assignee can create the local branch, then run the <a href="/app/connections/${encodeURIComponent(proposal.source.slice('private-git:'.length))}">private Git collector</a> again. A fresh passing read under test revision ${proposal.revision} verifies the branch count.</p><pre>git branch -- ${escape(proposal.branch)} ${escape(proposal.head)}</pre>${form([['withdrawn', 'Withdraw request']])}` : ''}
-  ${pending ? form([['approved', 'Approve exact branch request'], ['rejected', 'Reject request']]) : ''}${proof}</article>`
+  ])}${journal}${issued ? `<p>Give this command to ${escape(proposal.assignee.name)} to run in the registered repository. Record their outcome, then run the <a href="/app/connections/${encodeURIComponent(proposal.source.slice('private-git:'.length))}">private Git collector</a> again. A fresh passing read under test revision ${proposal.revision} verifies the branch count.</p><pre>git branch -- ${escape(proposal.branch)} ${escape(proposal.head)}</pre>${record}${form([['withdrawn', 'Withdraw request']])}` : ''}
+  ${pending ? form([['approved', 'Approve exact branch request'], ['rejected', 'Reject request']]) : ''}${reported}${proof}</article>`
  })
  const prepare = failure && current?.kind !== gitFixKinds.prepared && current?.kind !== gitFixKinds.approved
   ? `${requestFacts(failure)}<form method="post" action="${path}"><label>Assignee<select name="assignee" required>${personOptions(people)}</select></label><button class="button-secondary">Investigate Git drift</button></form>` : ''
