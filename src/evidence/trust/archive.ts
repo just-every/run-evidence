@@ -18,6 +18,9 @@ export const trustColumns = {
  trust_delivery_events:['id','delivery_id','provider','event_id','fingerprint','conflict','state','detail','occurred_at','received_at'],
 } as const
 export const trustTables=Object.keys(trustColumns)
+export const ndaColumns = {
+ trust_nda_versions:['version','body','drafted_by','drafted_name','drafted_at','approved_by','approved_name','approved_at','approval_reason'],
+} as const
 export const trustLocal = {
  trust_credentials:['id','kind','subject_id','token_hash','created_at','expires_at','used_at'],
  trust_mail_webhooks:['provider','secret_ciphertext','secret_iv','updated_by','updated_at'],

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "02d20af26d8e704559445a01fde1aba7e9249622cfb28b93fa00a8fd823e3f44",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2830,6 +2830,7 @@
           "migrations/core/0071_privacy_classifications.sql",
           "migrations/core/0072_submission_erasure_fence.sql",
           "migrations/core/0073_entity_exhibit_erasure.sql",
+          "migrations/core/0074_trust_nda_versions.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -3290,6 +3291,8 @@
           "src/evidence/trust/mail-verifier.d.mts",
           "src/evidence/trust/mail-verifier.mjs",
           "src/evidence/trust/model.ts",
+          "src/evidence/trust/nda-view.ts",
+          "src/evidence/trust/nda.ts",
           "src/evidence/trust/owner-view.ts",
           "src/evidence/trust/public-http.ts",
           "src/evidence/trust/public-view.ts",
@@ -3700,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "02d20af26d8e704559445a01fde1aba7e9249622cfb28b93fa00a8fd823e3f44",
       "executable": false
     },
     "LICENSE": {
@@ -4005,6 +4008,10 @@
     },
     "migrations/core/0073_entity_exhibit_erasure.sql": {
       "sha256": "7341758213742408a77fc58da0037f960980717fe155e68494ec9c6164cef81b",
+      "executable": false
+    },
+    "migrations/core/0074_trust_nda_versions.sql": {
+      "sha256": "f61fbdc5d70047fb037c79dff416dda1a6ce6322621321950380511fd81fa595",
       "executable": false
     },
     "ONBOARDING.md": {
@@ -4576,7 +4583,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "86ba082eb1718596020ed8542a5a3364cca30325fa190b02467f5bdd862729ba",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4944,7 +4951,7 @@
       "executable": false
     },
     "src/evidence/archive/portable-restore.ts": {
-      "sha256": "37426d354690f4c9981bb726c0f20b0952dec16ffa76ec53d9375e5981456a17",
+      "sha256": "489f78389750d954d286f8d3f17bcbe0815176c27e289dfbdfd20a29a17c4d3b",
       "executable": false
     },
     "src/evidence/archive/program.ts": {
@@ -4952,7 +4959,7 @@
       "executable": false
     },
     "src/evidence/archive/registry.ts": {
-      "sha256": "51b81a5f01c81b24507763fa77b4d81266959039e27813debdb091a01fd720a0",
+      "sha256": "e3d8cc20b3d6c20d9fa00c3335ef4fcac13e0c2a48e18ae32d4ba114b4702745",
       "executable": false
     },
     "src/evidence/archive/relationships.ts": {
@@ -4964,7 +4971,7 @@
       "executable": false
     },
     "src/evidence/archive/schema.json": {
-      "sha256": "4b14b184112f65c0661c4659c65ba59892bdf243c8c11e75ad69527ae21c5e0a",
+      "sha256": "80e1ebb588757822b84547809c4560287ec4f2c6cd8de61a7e7f60f10d975e2a",
       "executable": false
     },
     "src/evidence/archive/service.ts": {
@@ -6752,7 +6759,7 @@
       "executable": false
     },
     "src/evidence/trust/archive.ts": {
-      "sha256": "005aaf26674420567a5a64fa277a88e92796931b9f51b5a6358e6c3e7a3d18c9",
+      "sha256": "4274a4d9915049a1ff1f4c6e01f23da30af67842815a88c81b16a164c15b07e5",
       "executable": false
     },
     "src/evidence/trust/availability-view.ts": {
@@ -6776,7 +6783,7 @@
       "executable": false
     },
     "src/evidence/trust/http.ts": {
-      "sha256": "41c76b9c716dddf68ce7d990d282d51656f145053f12d3d634a6c7fc6d2c7e7e",
+      "sha256": "c508e8a5193a4b5489cd7050a50240affb9fc1c7122a4ee501f583e88d4ae67e",
       "executable": false
     },
     "src/evidence/trust/mail-verifier.d.mts": {
@@ -6791,8 +6798,16 @@
       "sha256": "629a3c79fd9f52bce125ab7e366d4d5abb074bd2204e53f1e294b5db445fb538",
       "executable": false
     },
+    "src/evidence/trust/nda-view.ts": {
+      "sha256": "47b40499d02d4a9e88487e7fde8d6c92044ab5b18234d05b0fe956805f595a60",
+      "executable": false
+    },
+    "src/evidence/trust/nda.ts": {
+      "sha256": "513f01e5a21971e122368ff7f7c1127e45bc468b1aabd5dc34e6e3b5508830ab",
+      "executable": false
+    },
     "src/evidence/trust/owner-view.ts": {
-      "sha256": "c9b26aae7d66a289fdc46e4b022a715f30ee9f32dfa3ebb0bc5f4e9520d58ccf",
+      "sha256": "876471f5aee79da426ef2237d83d5d386aa5489e2160162fcf54cb29a61c3de7",
       "executable": false
     },
     "src/evidence/trust/public-http.ts": {

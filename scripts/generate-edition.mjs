@@ -6,7 +6,8 @@ const copies=JSON.parse(readFileSync('base-copies.json','utf8')).copies
 const reserved=p=>['edition.json','sources.lock.json'].includes(p)||p.startsWith('.edition/')
 const mapped=new Set(),groups=new Map()
 for(const copy of copies){
- if(copy.path.startsWith('migrations/'))continue
+ // Retain the workflow's edition comparison origin recorded below.
+ if(copy.path.startsWith('migrations/')||copy.path==='.github/workflows/run-demo.yml')continue
  const entries=groups.get(copy.revision)||[]
  for(const p of Object.keys(copy.files)){mapped.add(p);entries.push({path:p,originPath:copy.originPath+p.slice(copy.path.length)})}
  groups.set(copy.revision,entries)

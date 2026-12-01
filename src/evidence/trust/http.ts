@@ -1,3 +1,5 @@
+import { approveNda, draftNda, ndaVersions } from './nda'
+import { ownerNdaPage } from './nda-view'
 import { linkDependency,assertDependencies,replacement } from '../agent/promises'
 import { done,json,ownerRoutes,readInput,uuid,type Route } from '../door'
 import { reviewFrame,escape } from '../review/frame'
@@ -12,6 +14,9 @@ import { ownerTrustPage,ownerUpdatePage } from './owner-view'
 const both=(p:string)=>new RegExp(`^/(?:app|api)/trust${p}$`),id=`(${uuid})`
 export function trustHandler(clock:()=>Date=()=>new Date()) {
  const routes:Route[]=[
+  {method:'GET',pattern:both('/nda'),run:async c=>{const versions=await ndaVersions(c.env);return c.isApi?json({versions}):ownerNdaPage(versions,c.actor.name)}},
+  {method:'POST',pattern:both('/nda'),errorReturn:'/app/trust/nda',run:async c=>done(c,'/app/trust/nda',await draftNda(c.env,c.actor,await readInput(c.request),c.now),201)},
+  {method:'POST',pattern:both('/nda/([1-9]\\d{0,8})/approve'),errorReturn:'/app/trust/nda',run:async(c,m)=>done(c,'/app/trust/nda',await approveNda(c.env,c.actor,Number(m[1]),await readInput(c.request),c.now))},
   {method:'GET',pattern:both(''),run:async c=>{const data=await trustOverview(c.env,c.now);return c.isApi?json(data):ownerTrustPage(data,c.actor.name,new URL(c.env.AUTH_ORIGIN).protocol==='https:')}},
   {method:'POST',pattern:both('/settings'),run:async c=>done(c,'/app/trust',await saveSettings(c.env,c.actor,await readInput(c.request),c.now))},
   {method:'POST',pattern:both('/categories'),run:async c=>done(c,'/app/trust',await addCategory(c.env,c.actor,await readInput(c.request),c.now),201)},
