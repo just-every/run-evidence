@@ -141,10 +141,11 @@ try {
 
  const archive = await app.fetch('/api/archive/export')
  assert.equal(archive.status, 200)
+ const archiveBytes = await archive.arrayBuffer()
  const destination = await runtime()
  try {
   await destination.signin()
-  const restored = await destination.fetch('/api/archive/restore', { method: 'POST', headers: { origin: destination.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: await archive.arrayBuffer() })
+  const restored = await destination.fetch('/api/archive/restore', { method: 'POST', headers: { origin: destination.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: archiveBytes })
   assert.equal(restored.status, 200, await restored.clone().text())
   const people = await destination.fetch('/api/people')
   assert.equal(people.status, 200)

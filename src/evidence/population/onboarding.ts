@@ -24,7 +24,7 @@ export async function openOnboarding(env: Bindings, now: Date) {
       AND u.id=(SELECT id FROM population_uploads WHERE kind='roster' AND source_system=u.source_system ORDER BY uploaded_at DESC,rowid DESC LIMIT 1)
     ON CONFLICT DO NOTHING
    `).bind(id, hire.start_date, at, hire.row_id, hire.person_id, hire.decided_at),
-   ...onboardingPolicies(env, id, today, now),
+   ...onboardingPolicies(env, id, hire.start_date, today, now),
    ...training(id, hire.person_id, hire, hire.start_date, now),
    env.DB.prepare(`
     INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at)
@@ -50,7 +50,7 @@ export async function onboardingChecklists(env: Bindings, person: string | null 
   env.DB.prepare(`
    WITH selected AS (SELECT id FROM onboarding_checklists WHERE ? IS NULL OR person_id=?)
    SELECT t.checklist_id,'policy' AS kind,a.id AS assignment_id,p.title,v.version,a.due_date,
-    CASE WHEN k.acknowledged_at IS NOT NULL THEN 'completed' ELSE a.state END AS state,
+    CASE WHEN k.acknowledged_at IS NOT NULL THEN 'completed' WHEN a.state='acknowledged' THEN 'evidence unavailable' ELSE a.state END AS state,
     k.acknowledged_at AS completed_at,NULL AS score,NULL AS course_id,NULL AS provenance
    FROM selected o JOIN onboarding_tasks t ON t.checklist_id=o.id
    JOIN policy_assignments original ON original.id=t.policy_assignment_id
@@ -65,7 +65,9 @@ export async function onboardingChecklists(env: Bindings, person: string | null 
    JOIN policies p ON p.id=a.policy_id JOIN policy_revisions v ON v.id=a.revision_id
    LEFT JOIN policy_acknowledgments k ON k.assignment_id=a.id
    UNION ALL
-   SELECT t.checklist_id,'training',a.id,c.name,a.revision,a.due_date,a.state,cpl.completed_at,cpl.score,a.course_id,cpl.provenance
+   SELECT t.checklist_id,'training',a.id,c.name,a.revision,a.due_date,
+    CASE WHEN a.state='completed' AND cpl.id IS NULL THEN 'evidence unavailable' ELSE a.state END,
+    cpl.completed_at,cpl.score,a.course_id,cpl.provenance
    FROM selected o JOIN onboarding_tasks t ON t.checklist_id=o.id JOIN training_assignments a ON a.id=t.training_assignment_id
    JOIN training_campaigns c ON c.id=a.campaign_id
    LEFT JOIN training_completions cpl ON cpl.id=a.completion_id AND cpl.person_id=a.person_id AND cpl.course_id=a.course_id

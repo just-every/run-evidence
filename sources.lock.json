@@ -3618,7 +3618,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "b00061c4b9854975b9b87ba6b509b4f5928cd61f8420726a7e18cfc309285ba1",
       "executable": false
     },
     "DEMO.md": {
@@ -5022,7 +5022,7 @@
       "executable": false
     },
     "src/evidence/attest/storage.ts": {
-      "sha256": "406544127f7aacfc06f80aa8d60d0f2aa1d511d030dcdf574d6ea97c964aa4fb",
+      "sha256": "b9aaffd21197bf0b3c3f44476711862d37a668d2461356a3c8d5d84eafb129f9",
       "executable": false
     },
     "src/evidence/audit/auth.ts": {
@@ -6378,7 +6378,7 @@
       "executable": false
     },
     "src/evidence/population/onboarding.ts": {
-      "sha256": "b757bcc7eb5a92e0b97db55fced0d91672f7c03cdc41736f0df9144a74450329",
+      "sha256": "b690d13c6b7c367e594aa705884895765ed22eaefe8f3ab969f2564dc3cc8a31",
       "executable": false
     },
     "src/evidence/population/storage.ts": {
@@ -6550,7 +6550,7 @@
       "executable": false
     },
     "src/evidence/program/view.ts": {
-      "sha256": "09d25df1f8afbb7c96aecb690a692f3a4a62194328ae883f2cf6d1cfd98ebefd",
+      "sha256": "93b43fc5e55cf9d56354cc2993915bcf3cdd4f43b00cd69520eeda26aa5df065",
       "executable": false
     },
     "src/evidence/remedy/http.ts": {
@@ -6786,7 +6786,7 @@
       "executable": false
     },
     "src/evidence/training/storage.ts": {
-      "sha256": "b586f0dae41605c9812fc9cc87d9a8baac2924841e07b00783804e331df8226d",
+      "sha256": "0f7562a060bee26885a41b775e73a4da100ceca07491d7b0adad59f7736b3c8d",
       "executable": false
     },
     "src/evidence/trust/archive.ts": {
@@ -8570,7 +8570,7 @@
       "executable": false
     },
     "tests/onboarding.mjs": {
-      "sha256": "f9429816830c27f3c82e5731813fe4443d844c0ec30fcf5147813d8c987c022d",
+      "sha256": "5c674feec792b321cbee7dd041ac0878b9c60242b67371d1f82472e1533545aa",
       "executable": false
     },
     "tests/open.mjs": {
@@ -8582,7 +8582,7 @@
       "executable": false
     },
     "tests/ops.mjs": {
-      "sha256": "bef6e9a13da3dceba15ff3134c3d91080923d9da38bc2928e8c65338bae3d271",
+      "sha256": "7fddda5f53d0a2610ed0ef76e91fd60e415a466c4c96cdf33dca638177594ae4",
       "executable": false
     },
     "tests/period-agent-browser.mjs": {

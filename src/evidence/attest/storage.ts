@@ -46,8 +46,8 @@ export async function setOnboardingAudience(env: Bindings, actor: Actor, policy:
  ])
 }
 
-export function onboardingPolicies(env: Bindings, checklist: string, date: string, now: Date) {
- const at = now.toISOString(), due = new Date(Date.parse(date) + 30 * DAY).toISOString().slice(0, 10)
+export function onboardingPolicies(env: Bindings, checklist: string, startDate: string, today: string, now: Date) {
+ const at = now.toISOString(), due = new Date(Date.parse(startDate) + 30 * DAY).toISOString().slice(0, 10)
  const eligible = `
   SELECT o.person_id,r.policy_id,r.id AS revision_id
   FROM onboarding_checklists o JOIN people p ON p.id=o.person_id
@@ -65,11 +65,11 @@ export function onboardingPolicies(env: Bindings, checklist: string, date: strin
    SELECT lower(hex(randomblob(4))||'-'||hex(randomblob(2))||'-4'||substr(hex(randomblob(2)),2)||'-8'||substr(hex(randomblob(2)),2)||'-'||hex(randomblob(6))),
           policy_id,revision_id,person_id,'Day-one onboarding',?,?,'pending'
    FROM (${eligible}) WHERE true ON CONFLICT(revision_id,person_id) DO NOTHING
-  `).bind(at, due, checklist, date, at),
+  `).bind(at, due, checklist, today, at),
   env.DB.prepare(`
    INSERT INTO onboarding_tasks(checklist_id,policy_assignment_id)
    SELECT ?,a.id FROM (${eligible}) e JOIN policy_assignments a ON a.revision_id=e.revision_id AND a.person_id=e.person_id
-  `).bind(checklist, checklist, date, at),
+  `).bind(checklist, checklist, today, at),
  ]
 }
 

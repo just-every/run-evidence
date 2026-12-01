@@ -57,7 +57,13 @@ export async function amendSchedule(env: Bindings, actor: Actor, id: string, inp
  if (!Number.isInteger(due) || due < 1 || due > 365 || !Number.isInteger(interval) || interval < 1 || interval > 36) throw new Refusal('Due days are 1 to 365 and the interval 1 to 36 months.')
  await env.DB.batch([
   env.DB.prepare('INSERT INTO training_schedule_changes(id,campaign_id,due_days,interval_months,reason,actor_name,at) VALUES(?,?,?,?,?,?,?)').bind(crypto.randomUUID(), id, due, interval, reason, actor.name, now.toISOString()),
-  env.DB.prepare("UPDATE training_assignments SET due_date=date(assigned_at, '+' || ? || ' days') WHERE campaign_id=? AND state='assigned'").bind(due, id),
+  env.DB.prepare(`
+   UPDATE training_assignments SET due_date=date(COALESCE((
+    SELECT o.start_date FROM onboarding_checklists o JOIN onboarding_tasks t ON t.checklist_id=o.id
+    WHERE o.person_id=training_assignments.person_id AND t.training_assignment_id=training_assignments.id
+   ),assigned_at), '+' || ? || ' days')
+   WHERE campaign_id=? AND state='assigned'
+  `).bind(due, id),
   auditStatement(env, actor, 'training.schedule-changed', 'training-campaign:' + id, now, 'succeeded', `${due} days, every ${interval} months: ${reason}`, { reason }),
  ])
 }
