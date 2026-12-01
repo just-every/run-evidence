@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve,extname,join} from 'node:path'
 import {chromium} from 'playwright'
-export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,samplingSetup,trustForms=false,customerSubmission=false,issueGrant}){
+export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,samplingSetup,trustForms=false,customerSubmission=false,trustQuestion,issueGrant}){
  const output=resolve(process.env.EVIDENCE_BROWSER_OUTPUT??'.cache/browser/engagements');let browser,server,origin
  try{
   server=createServer(async(req,res)=>{try{
@@ -79,6 +79,17 @@ export async function engagementBrowser(app,{cookie,program,leaver,stage='open',
      await page.getByText('Browser customer comment at '+width,{exact:false}).first().waitFor()
     }
     await page.screenshot({path:join(output,width+'-'+stage+'-'+name+'.png'),fullPage:true})
+   }
+   if(trustQuestion){
+    const {question,source,excerpt}=trustQuestion
+    await page.getByRole('textbox',{name:'Your question'}).fill(question)
+    await page.getByRole('button',{name:'Ask question'}).click()
+    await page.getByRole('heading',{name:'From published statements'}).waitFor()
+    assert.equal(await page.locator('blockquote').innerText(),excerpt)
+    const citation=page.getByRole('link',{name:source.title})
+    await citation.click()
+    assert.equal(new URL(page.url()).hash,'#statement-'+source.id)
+    await page.locator('#statement-'+source.id).getByText(excerpt,{exact:true}).waitFor()
    }
    if(issueGrant){
     await page.goto(origin+'/app/trust')

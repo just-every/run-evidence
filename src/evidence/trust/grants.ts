@@ -32,6 +32,9 @@ export async function revokeCustomer(env:Bindings,actor:Actor,id:string,now:Date
  return {revoked:true}
 }
 export const grantActor=(grant:CustomerGrant)=>({id:grant.id,name:'Approved customer',kind:'token' as const})
+export async function currentCustomerGrant(env:Bindings,id:string) {
+ return env.DB.prepare('SELECT revoked_at,expires_at FROM trust_customer_grants WHERE id=?').bind(id).first<Pick<CustomerGrant,'revoked_at'|'expires_at'>>()
+}
 export async function customerAccess(env:Bindings,token:string,now:Date) {
  if(!/^[a-f0-9]{64}$/.test(token))return null
  // Lookup also identifies expired uses for the audit; only the digest is queried.

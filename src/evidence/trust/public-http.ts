@@ -1,19 +1,20 @@
 import { runtimeBindings,type Bindings } from '../../auth.server'
-import { auditStatement, readInput, uuid } from '../door'
+import { auditStatement, readInput, text, uuid } from '../door'
 import { safeHeaders } from '../review/frame'
 import { capabilityAllowed } from '../archive/capabilities'
 import { Refusal } from '../upload'
 import { categories,credential,settings } from './model'
 import { confirm,subscribe,unsubscribe } from './subscribers'
-import { customerAccess,grantActor,grantRecords,submitToRecord } from './grants'
+import { currentCustomerGrant,customerAccess,grantActor,grantRecords,submitToRecord } from './grants'
 import { publicFeed } from './data'
 import { subprocessorList } from './updates'
 import { deliveryWebhook } from './events'
-import { confirmationPage,trustMessage,trustPublicPage } from './public-view'
 import { publicReport,publicReports,reportAccess,reportSecret,requestReport } from './reports'
 import { reportDownloadPage,reportRequestedPage,reportRequestPage } from './report-view'
 const requestPath=new RegExp(`^/trust/reports/(${uuid})/request$`)
 const downloadPath=new RegExp(`^/trust/reports/(${uuid})/download/(${reportSecret})$`)
+import { answerQuestion, questionLimit } from './questions'
+import { confirmationPage,trustMessage,trustPublicPage,trustQuestionPage } from './public-view'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:safeHeaders})
 export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
  return async(request:Request,original:Bindings):Promise<Response|null>=>{
@@ -56,12 +57,36 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     const result=await reportAccess(env,id,token,clock,submit?await readInput(request,4096):undefined)
     return result instanceof Response?result:withoutHeadBody(request,await reportDownloadPage(result.title,path))
    }
-   const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
-   if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!customer)throw new Refusal('Not found.',404)
+   const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/questions|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
+   const isQuestion=path==='/trust/questions'||!!customer&&path.endsWith('/questions')
+   if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!isQuestion&&!customer)throw new Refusal('Not found.',404)
+   if(isQuestion) {
+    if(request.method!=='POST')throw new Refusal('Method not allowed.',405)
+    const origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site')
+    // The no-referrer policy makes same-origin browser form submissions opaque.
+    const sameOrigin=origin===env.AUTH_ORIGIN||origin==='null'&&site==='same-origin'
+    if(!sameOrigin||site==='cross-site')throw new Refusal('Same-origin request required.',403)
+   }
    const grant=customer?await customerAccess(env,customer[1],now):null
    if(customer&&!grant)throw new Refusal('Not found.',404)
    const rules=await settings(env)
    if(!rules.public_enabled||!await capabilityAllowed(env,'shares'))throw new Refusal('Trust center is unavailable.',404)
+   if(isQuestion) {
+    const question=text(await readInput(request,8192),'question',questionLimit)
+    const page=customer?'/trust/customer/'+customer[1]:'/trust'
+    const sources=await publicFeed(env,grant?.id??null,null,clock())
+    const answer=answerQuestion(question,sources,page)
+    const response=wantsJson?json(answer):await trustQuestionPage(page,answer)
+    if(grant) {
+     const cited=answer.citations.filter(c=>c.href.startsWith(page+'#')).map(c=>c.id)
+     if(cited.length)await auditStatement(env,grantActor(grant),'trust.customer-read',grant.id,clock(),'succeeded','Q&A statement citations: '+cited.join(', ')).run()
+     // A grant can expire or be revoked while reading the body or rendering.
+     // Check the current grant after all other awaited work, before disclosure.
+     const live=await currentCustomerGrant(env,grant.id)
+     if(!live||live.revoked_at||live.expires_at<=clock().toISOString())throw new Refusal('Not found.',404)
+    }
+    return response
+   }
    if(path==='/trust/subscribe') {
     if(request.method!=='POST')throw new Refusal('Method not allowed.',405)
     // Bearer-free sign-up is same-origin. Public pages use no-referrer, which

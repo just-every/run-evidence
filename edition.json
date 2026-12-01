@@ -3307,6 +3307,7 @@
           "src/evidence/trust/owner-view.ts",
           "src/evidence/trust/public-http.ts",
           "src/evidence/trust/public-view.ts",
+          "src/evidence/trust/questions.ts",
           "src/evidence/trust/report-view.ts",
           "src/evidence/trust/reports.ts",
           "src/evidence/trust/subscribers.ts",
