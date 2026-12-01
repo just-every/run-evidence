@@ -1,4 +1,4 @@
-import { trainingBrowser } from './helpers/training-browser.mjs'
+import { localTrainingBrowser, trainingBrowser } from './helpers/training-browser.mjs'
 // Shipped training, campaigns, assessments and completion sources through
 // public doors: owner JSON doors, Base invitations and member sign-in for
 // learners, the employee door, the Connections door for KnowBe4 and the Cron
@@ -150,6 +150,9 @@ try {
   assert.equal(exported.completions.filter(c => c.email === 'omar@northstar.test').length, 0)
   await app.clock('2026-10-29T15:00:00Z')
   await trainingBrowser(app, ownerCookie, course('security-awareness').quiz.map(q => q.answer))
+ })
+ await scenario('A local invitation opens only the learner’s assigned tasks in a fresh browser, records training, and refuses replay and expiry', async () => {
+  await localTrainingBrowser(app, ownerCookie, course('security-awareness').quiz.map(q => q.answer))
  })
  await scenario('COLLECTION-001: KnowBe4 malformed completion facts, repeated or exhausted pages and throttling never admit a partial completion set; recovery deduplicates originals', async () => {
   const connection = (await get('/api/connections')).connections.find(c => c.provider === 'knowbe4'), path = '/api/connections/' + connection.id

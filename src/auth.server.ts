@@ -8,6 +8,10 @@ import branding from './branding.json'
 import { auditedAuthentication } from './evidence/audit/auth'
 import { loadSubjects, mfaFetch, ssoHooks, ssoProviders, type Subjects } from './evidence/authz/sso'
 import { authFailurePage } from './evidence/member-frame'
+import { acceptLocalInvitation, localLearnerEnabled, signOutLocalLearner } from './evidence/attest/local-learner'
+import { auditStatement, readInput } from './evidence/door'
+import { Refusal } from './evidence/upload'
+import { headers, page } from './evidence/view'
 
 // The edition's declared theme (public/rer-theme.css), as Base frames link it.
 const theme = { href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor }
@@ -67,6 +71,7 @@ export function operatorAuth(env: Bindings, subjects: Subjects = {}) {
 export async function authResponse(request: Request, original: Bindings, clock: () => Date = () => new Date()): Promise<Response | null> {
  const env = runtimeBindings(original), url = new URL(request.url)
  if (url.pathname.startsWith('/__dev/')) return devNotFound()
+ if (['/auth/local-learner', '/auth/local-learner/accept', '/auth/local-learner/signout'].includes(url.pathname)) return localLearnerResponse(request, env, url, clock)
  if (['GET', 'HEAD'].includes(request.method) && ['/app', '/setup'].includes(url.pathname)) {
   const session = await operatorAuth(env).getSession(request)
   if (session?.operator.role === 'member' && !(await grantsFor(env, session.operator.email)).length) return new Response(null, { status: 303, headers: { location: '/me', 'cache-control': 'no-store' } })
@@ -103,4 +108,29 @@ async function authAnswer(request: Request, env: Bindings, url: URL): Promise<Re
   if (setup) return setup
  }
  return null
+}
+
+async function localLearnerResponse(request: Request, env: Bindings, url: URL, clock: () => Date) {
+ if (!localLearnerEnabled(env) || url.origin !== env.AUTH_ORIGIN || request.headers.get('host')?.toLowerCase() !== url.host.toLowerCase()) return devNotFound()
+ const previewPath = url.pathname === '/auth/local-learner'
+ if (previewPath && ['GET', 'HEAD'].includes(request.method)) {
+  const preview = await page('Open your compliance tasks', '<p>Continue to sign in with the local invitation from your owner.</p><p id="local-learner-hint">Open the full invitation link to continue.</p><form method="post" action="/auth/local-learner/accept"><input id="local-learner-invite" type="hidden" name="invitation"><button id="local-learner-accept" disabled>Open my tasks</button></form>', 200, { member: true, scripts: ['/local-learner.js'] })
+  return request.method === 'HEAD' ? new Response(null, { headers: preview.headers }) : preview
+ }
+ const refusal = (error: string, status: number) => authFailurePage(request, Response.json({ error }, { status, headers }))
+ if (previewPath || request.method !== 'POST') return refusal('method_not_allowed', 405)
+ if (request.headers.get('origin') !== env.AUTH_ORIGIN || request.headers.get('sec-fetch-site') === 'cross-site') return refusal('invalid_origin', 403)
+ const now = clock()
+ let cookie: string | null
+ if (url.pathname.endsWith('/signout')) cookie = await signOutLocalLearner(env, request, now)
+ else {
+  if (await operatorAuth(env).getSession(request)) return page('Use a fresh browser', '<p>Open the invitation in a private window or a fresh browser on this computer.</p>', 409, { member: true })
+  try { cookie = await acceptLocalInvitation(env, request, (await readInput(request, 1024)).invitation, now) }
+  catch (error) { if (!(error instanceof Refusal)) throw error; cookie = null }
+  if (!cookie) {
+   await auditStatement(env, { id: 'unauthenticated', name: 'Unauthenticated request', kind: 'system' }, 'auth.local-learner-refused', 'POST ' + url.pathname, now, 'refused', 'Invalid, expired, or already used invitation.').run()
+   return page('Invitation unavailable', '<p role="alert">This invitation has expired, has already been used, or is no longer available. Ask your owner for a new link.</p>', 400, { member: true })
+  }
+ }
+ return new Response(null, { status: 303, headers: { ...headers, location: '/me', 'set-cookie': cookie } })
 }

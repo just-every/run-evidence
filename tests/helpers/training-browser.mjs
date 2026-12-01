@@ -60,3 +60,71 @@ export async function trainingBrowser(app, ownerCookie, right) {
   }
  } finally { app.setCookie(ownerCookie); await bridge.close() }
 }
+
+export async function localTrainingBrowser(app, ownerCookie, right) {
+ const bridge = await browserBridge(app, 'local-training'), { origin, capture } = bridge
+ const email = 'local-learner@cedar-ridge.test'
+ app.setCookie(ownerCookie)
+ try {
+  const added = await app.fetch('/api/people', { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Ari Shah', email, kind: 'employee' }) })
+  assert.equal(added.status, 201)
+  const person = await added.json()
+  await app.tick()
+  await app.setSettings({ MAIL_PROVIDER: 'none' })
+  const owner = await bridge.context(1440, ownerCookie), ownerPage = await owner.newPage()
+  const learner = await bridge.context(390), page = await learner.newPage()
+  const fresh = await bridge.context(390), replay = await fresh.newPage()
+  assert.equal((await page.goto(origin + '/me')).status(), 401)
+  const issued = async () => {
+   await ownerPage.goto(origin + '/app/people')
+   const row = ownerPage.getByRole('row').filter({ hasText: email })
+   await row.getByRole('button', { name: 'Create local invitation' }).click()
+   await ownerPage.getByRole('heading', { name: 'Local invitation created' }).waitFor()
+   const link = new URL(await ownerPage.getByRole('textbox', { name: 'Local invitation link' }).inputValue())
+   assert.equal(link.origin, app.origin)
+   return origin + link.pathname + link.hash
+  }
+  const mailCount = app.messages.length, link = await issued()
+  assert.equal(app.messages.length, mailCount)
+  const open = async (screen, url) => {
+   await screen.goto(url)
+   await screen.getByRole('button', { name: 'Open my tasks' }).click()
+  }
+  // Previewing the link does not claim it or set either kind of session.
+  await replay.goto(link)
+  assert.equal((await fresh.request.get(origin + '/api/me')).status(), 401)
+  await open(page, link)
+  await page.waitForURL('**/me')
+  const identity = await (await learner.request.get(origin + '/api/me')).json()
+  assert.deepEqual(identity.person, { name: 'Ari Shah', email })
+  assert.equal((await learner.request.get(origin + '/api/people')).status(), 401)
+  assert.equal((await page.goto(origin + '/app/programs')).status(), 401)
+  assert.equal((await learner.request.post(origin + `/api/people/${person.id}/local-invite`, { headers: { origin } })).status(), 401)
+  await replay.getByRole('button', { name: 'Open my tasks' }).click()
+  await replay.getByRole('heading', { name: 'Invitation unavailable' }).waitFor()
+  assert.equal((await fresh.request.get(origin + '/api/me')).status(), 401)
+  assert.equal((await page.goto(origin + '/me/training/secure-coding')).status(), 404)
+  await page.goto(origin + '/me')
+  await capture(page, 'local-learner-tasks')
+  await page.getByRole('link', { name: 'Security awareness', exact: true }).first().click()
+  for (const [i, answer] of right.entries()) await page.locator(`input[name="answers[${i}]"][value="${answer}"]`).check()
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByRole('heading', { name: 'Passed', exact: true }).waitFor()
+  await page.getByRole('link', { name: 'Back to my tasks' }).click()
+  assert.equal(await page.getByRole('link', { name: 'Security awareness', exact: true }).count(), 0)
+  const record = await (await app.fetch('/api/training/export')).json()
+  assert.deepEqual(record.attempts.filter(a => a.email === email).map(a => [a.score, a.passed]), [[100, 1]])
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('heading', { name: 'Sign in', exact: true }).waitFor()
+  assert.equal((await learner.request.get(origin + '/api/me')).status(), 401)
+  const expiring = await issued()
+  await app.clock('2026-10-29T15:15:00Z')
+  await open(replay, expiring)
+  await replay.getByRole('heading', { name: 'Invitation unavailable' }).waitFor()
+  assert.equal((await fresh.request.get(origin + '/api/me')).status(), 401)
+ } finally {
+  await bridge.close()
+  await app.setSettings({ MAIL_PROVIDER: 'resend' })
+  await app.clock('2026-10-29T15:00:00Z')
+ }
+}

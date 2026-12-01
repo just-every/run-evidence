@@ -28,7 +28,9 @@ To start it again later, run `cd run-evidence && rer dev`.
 
 On **Finish setup**, review the owner name and email. Select **I confirm this owner account is ready to use.**, then **Finish setup**. The **Proof desk** is the main workspace.
 
-No external email is sent during local development. Use the private development browser’s account chooser to review invited people’s tasks. A local invitation does not admit a fresh browser through the private development gate. No provider account is needed to run locally. To use your own mailbox as the local owner, run `rer install just-every/run-evidence`, then this from the checkout before the first launch:
+To open an employee’s or contractor’s training and policy tasks without email, find the person in **People** and select **Create local invitation**. Copy the link into a private window or a fresh browser on this computer and select **Open my tasks**. The link works once and expires after 15 minutes. The learner session opens their own tasks for up to eight hours. Creating another link ends their previous local session.
+
+No provider account is needed to run locally. To use your own mailbox as the local owner, run `rer install just-every/run-evidence`, then this from the checkout before the first launch:
 
 ```sh
 rer setup --owner-email you@example.com

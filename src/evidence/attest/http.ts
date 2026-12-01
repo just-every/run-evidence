@@ -5,6 +5,8 @@ import { done, json, ownerRoutes, readInput, text, uuid, type Route } from '../d
 import { options, personOptions, table } from '../program/view'
 import { people } from '../program/people'
 import { addException, assign, depart, invite } from './storage'
+import { invitationMinutes, issueLocalInvitation } from './local-learner'
+import { Refusal } from '../upload'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 // Owners track who has acknowledged which exact version, who is overdue and why.
@@ -25,6 +27,12 @@ export function attestHandler(clock: () => Date) {
   } },
   { method: 'POST', pattern: both('/attestations/assign'), run: async c => { const input = await readInput(c.request); return done(c, '/app/attestations', await assign(c.env, c.actor, text(input, 'policy_id', 36), input, c.now), 201) } },
   { method: 'POST', pattern: both('/attestations/exceptions'), run: async c => { const input = await readInput(c.request); await addException(c.env, c.actor, text(input, 'policy_id', 36), input, c.now); return done(c, '/app/attestations#exception-title', { approved: true }, 201) } },
+  { method: 'POST', pattern: both(`/people/${id}/local-invite`), errorReturn: '/app/people', run: async (c, m) => {
+   if (c.delegate) throw new Refusal('Only the owner can issue local invitations.', 403)
+   const invitation = await issueLocalInvitation(c.env, c.actor, m[1], c.now)
+   if (c.isApi) return json(invitation, 201)
+   return page('Local invitation created', slab(`<p>Copy this link and open it in a private window or a fresh browser on this computer. It works once and expires in ${invitationMinutes} minutes.</p><label>Local invitation link<input type="url" readonly value="${escape(invitation.link)}" spellcheck="false"></label><p><a href="/app/people">Back to People</a></p>`), 201, { owner: c.actor.name, active: 'people' })
+  } },
   { method: 'POST', pattern: both(`/people/${id}/invite`), run: async (c, m) => {
    const person = await invite(c.env, c.request, c.actor, m[1], c.now)
    if (c.isApi) return json({ invited: true }, 202)
