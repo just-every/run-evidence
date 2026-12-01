@@ -39,6 +39,7 @@ export function accessSamplingPanel(populations: Awaited<ReturnType<typeof acces
   }).join('')
   return `<article><h3>Population retrieved ${escape(p.retrieved_at)}</h3>
    <p>${p.record_count} completed reviews · ${escape(p.completeness)} · ${escape(p.source)}</p>
+   <p><a href="${base}/access-review-populations/${escape(p.id)}/export.csv">Download population CSV</a></p>
    ${p.gaps.map(gap => `<p>${escape(gap)}</p>`).join('')}
    ${records ? `<ul>${records}</ul>` : ''}
    ${p.selection ? `<p>Recorded seed <strong>${escape(p.selection.seed)}</strong> · ${p.selection.sample_size} evidence requests</p>` : form}</article>`

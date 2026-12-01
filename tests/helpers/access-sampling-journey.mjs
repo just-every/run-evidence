@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 
+function csvRows(text) {
+ const fields = line => [...line.matchAll(/"((?:[^"]|"")*)"(?:,|$)/g)].map(match => match[1].replaceAll('""', '"'))
+ const [header, ...lines] = text.trimEnd().split('\r\n').map(fields)
+ return lines.map(row => {
+  assert.equal(row.length, header.length)
+  return Object.fromEntries(header.map((key, index) => [key, row[index]]))
+ })
+}
+
 export async function accessSamplingJourney(app, call, { input, other, auditorCookie, ownerCookie, owner, browserProof }) {
  const upload = async extra => {
   const form = new FormData()
@@ -27,7 +36,8 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  }
  const before=await review('Completed before period','2026-10-09T23:59:59.999Z')
  const start=await review('Completed at period start','2026-10-10T00:00:00.000Z')
- const middle=await review('Completed during period','2026-10-10T12:00:00.000Z')
+ const formulaName='="Completed during period, accounting"'
+ const middle=await review(formulaName,'2026-10-10T12:00:00.000Z')
  const end=await review('Completed on the final day','2026-10-11T23:55:00.000Z')
  const open=await review('Access review still open')
  assert.equal((await call('/api/access-reviews/'+open)).review.completed_at,null)
@@ -50,6 +60,7 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  const crossOrigin=await app.fetch(generate,{method:'POST',headers:{origin:'https://elsewhere.test',cookie:auditorCookie}})
  assert.equal(crossOrigin.status,403)
  const population=await call(generate,{},201,auditorCookie)
+ const exportPath=base=>base+'/access-review-populations/'+population.id+'/export.csv'
  assert.equal(population.record_count,3)
  assert.deepEqual(population.records.map(r=>r.id),[start,middle,end])
  assert.deepEqual(population.period,{from:'2026-10-10T00:00:00.000Z',to_exclusive:'2026-10-12T00:00:00.000Z'})
@@ -76,6 +87,33 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  assert.deepEqual(pack,await call(ownerBase+'/pack'))
  assert.deepEqual(pack.access_review_populations,[{...population,selection:sample}])
  assert.equal(pack.requests.length,2)
+ const csv=await app.fetch(exportPath(auditorBase),{headers:{cookie:auditorCookie}})
+ assert.equal(csv.status,200)
+ assert.equal(csv.headers.get('content-type'),'text/csv; charset=utf-8')
+ assert.equal(csv.headers.get('content-disposition'),`attachment; filename="access-review-population-${population.id}.csv"`)
+ assert.equal(csv.headers.get('cache-control'),'no-store')
+ const rows=csvRows(await csv.text())
+ assert.deepEqual(rows.map(row=>row.review_id),[start,middle,end])
+ assert.equal(rows.find(row=>row.review_id===middle).review_name,"'"+formulaName)
+ for(const [index,row] of rows.entries()){
+  const record=population.records[index],link=sample.requests.find(item=>item.review_id===record.id)
+  assert.deepEqual([row.engagement_id,row.population_id,row.source,row.source_query,row.retrieved_at,row.completeness,row.record_count],
+   [engagement.id,population.id,population.source,population.query,population.retrieved_at,'complete','3'])
+  assert.deepEqual([row.period_from_utc,row.period_to_exclusive_utc,row.completed_at],[population.period.from,population.period.to_exclusive,record.completed_at])
+  assert.deepEqual(JSON.parse(row.review_sources),record.sources)
+  assert.equal(row.sample_seed,payload.seed)
+  assert.equal(row.sample_algorithm,sample.algorithm)
+  assert.equal(row.sample_decision,link?'selected':'not selected')
+  assert.equal(row.sample_position,link?String(link.position):'')
+  assert.equal(row.request_id,link?.request_id??'')
+  assert.equal(row.request_path,link?auditorBase+'/requests/'+link.request_id:'')
+ }
+ const ownerCsv=await app.fetch(exportPath(ownerBase))
+ assert.equal(ownerCsv.status,200)
+ const ownerCsvBody=await ownerCsv.text()
+ assert.deepEqual(csvRows(ownerCsvBody),rows.map(row=>({...row,request_path:row.request_path.replace(auditorBase,ownerBase)})))
+ assert.equal((await app.fetch(exportPath(auditorBase),{headers:{cookie:''}})).status,401)
+ assert.equal((await app.fetch(exportPath(ownerBase),{headers:{cookie:auditorCookie}})).status,403)
  for(const sampleRequest of sample.requests){
   const request=await call(auditorBase+'/requests/'+sampleRequest.request_id,undefined,200,auditorCookie)
   assert.equal(request.state,'open')
@@ -88,6 +126,7 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  const repeat=await call(generate+'/'+regenerated.id+'/sample',payload,201,auditorCookie)
  assert.deepEqual(repeat.requests.map(r=>r.review_id),expected,'same records and seed reproduce the sample')
  const otherBase='/api/auditor/'+other.id
+ assert.equal((await app.fetch(exportPath(otherBase),{headers:{cookie:auditorCookie}})).status,404)
  assert.deepEqual((await call(otherBase+'/pack',undefined,200,auditorCookie)).access_review_populations,[])
  await call(otherBase+'/access-review-populations/'+population.id+'/sample',payload,404,auditorCookie)
  await call(otherBase+'/requests/'+sample.requests[0].request_id,undefined,404,auditorCookie)
@@ -95,6 +134,12 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  const incomplete=await call(emptyGenerate,{},201,auditorCookie)
  assert.equal(incomplete.record_count,0)
  assert.equal(incomplete.completeness,'incomplete')
+ const emptyCsv=await app.fetch(emptyGenerate+'/'+incomplete.id+'/export.csv',{headers:{cookie:auditorCookie}})
+ assert.equal(emptyCsv.status,200)
+ const [emptyRow,...extraRows]=csvRows(await emptyCsv.text())
+ assert.equal(extraRows.length,0)
+ assert.deepEqual([emptyRow.record_count,emptyRow.completeness,emptyRow.review_id,emptyRow.sample_decision,emptyRow.request_path],['0','incomplete','','',''])
+ assert.deepEqual(JSON.parse(emptyRow.coverage_gaps),incomplete.gaps)
  assert.match(incomplete.gaps.join(' '),/does not establish complete coverage/)
  const refusal=await call(emptyGenerate+'/'+incomplete.id+'/non-occurrence',{},409,auditorCookie)
  assert.match(refusal.error,/Incomplete coverage cannot establish a non-occurrence/)
@@ -106,5 +151,5 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
   await browserProof(app,{cookie:auditorCookie,followLink:false,samplingForms:true,stage:'access-sampling',screens:[['sample','/auditor/'+engagement.id,'Recorded seed'],['incomplete','/auditor/'+empty.id,'does not establish complete coverage']]})
   await browserProof(app,{cookie:ownerCookie,followLink:false,stage:'access-sampling',screens:[['settings','/app/audit-engagements/'+engagement.id+'/access-review-sampling','Save request defaults'],['preview','/app/audit-engagements/'+engagement.id+'/preview','Recorded seed']]})
  }
- return {path:ownerBase+'/pack',pack:await call(ownerBase+'/pack')}
+ return {path:ownerBase+'/pack',pack:await call(ownerBase+'/pack'),csvPath:exportPath(ownerBase),csv:ownerCsvBody}
 }

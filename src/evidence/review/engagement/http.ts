@@ -1,5 +1,6 @@
 import {evidencePage} from './view'
 import {accessSamplingPanel,accessSamplingSettings} from './access-sampling-view'
+import {accessPopulationCsv} from './access-sampling-csv'
 import {accessPopulations,configureAccessSampling,generateAccessPopulation,refuseAccessNonOccurrence,samplingDefaults,selectAccessSample} from './access-sampling'
 import {evidenceDecision,evidenceReply} from './decisions'
 import { shareEvidence,unshareEvidence,sharedEvidence,previewEvidence } from './sharing'
@@ -20,6 +21,10 @@ export function engagementHandler(clock:()=>Date){
  {method:'POST',pattern:new RegExp('^/(?:app|api)/audit-engagements/'+id+'/access-review-sampling$'),run:async(c,m)=>{
   const e=await engagement(c.env,m[1]),result=await configureAccessSampling(c.env,e,await readInput(c.request),c.actor,c.now)
   return done(c,'/app/audit-engagements/'+e.id+'/access-review-sampling',result)
+ }},
+ {method:'GET',pattern:owner('/'+id+'/access-review-populations/'+id+'/export\\.csv'),run:async(c,m)=>{
+  const e=await engagement(c.env,m[1])
+  return accessPopulationCsv(c.env,e,m[2],'/api/audit-engagements/'+e.id,c.actor,c.now)
  }},
  {method:'GET',pattern:owner('/'+id+'/requests/'+id),run:async(c,m)=>{
   const result=await projectRequest(c.env,await engagement(c.env,m[1]),await requestOf(c.env,m[1],m[2]))
@@ -64,6 +69,7 @@ export function engagementHandler(clock:()=>Date){
   else if(parts.length===5&&parts[1]==='evidence'&&parts[3]==='observations'&&['GET','HEAD'].includes(request.method)){const data=await sharedEvidence(env,e,clock(),parts[2]),observation=data.shares[0].observations.find(o=>o.id===parts[4]);if(!observation)throw new Refusal('Shared observation not found.',404);response=json(observation)}
   else if(parts.length===4&&parts[1]==='evidence'&&parts[3]==='decisions'&&request.method==='POST')response=json(await evidenceDecision(env,e,parts[2],await readInput(request),actor,email,session.id,clock()),201)
   else if(parts.length===2&&parts[1]==='access-review-populations'&&request.method==='POST')response=json(await generateAccessPopulation(env,e,auditor,clock()),201)
+  else if(parts.length===4&&parts[1]==='access-review-populations'&&parts[3]==='export.csv'&&reads&&/^[a-f0-9-]{36}$/.test(parts[2]))response=await accessPopulationCsv(env,e,parts[2],base,{...actor,kind:'system'},clock())
   else if(parts.length===4&&parts[1]==='access-review-populations'&&parts[3]==='sample'&&request.method==='POST')response=json(await selectAccessSample(env,e,parts[2],await readInput(request),auditor,clock()),201)
   else if(parts.length===4&&parts[1]==='access-review-populations'&&parts[3]==='non-occurrence'&&request.method==='POST')response=await refuseAccessNonOccurrence(env,e,parts[2],auditor,clock())
   else if(parts.length===3&&parts[1]==='requests'&&reads)response=json(await projectRequest(env,e,await requestOf(env,eid,parts[2])))

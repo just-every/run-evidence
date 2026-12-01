@@ -100,6 +100,7 @@ export async function engagementJourney(browserProof){
  await target.clock('2026-10-12T00:00:00Z');await target.signin();const restore=await target.fetch('/api/archive/restore',{method:'POST',headers:{origin:target.origin,'content-type':'application' + '/' + 'octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(restore.status,200,await restore.clone().text())
  const restored=await target.fetch(base+'/pack');assert.equal(restored.status,200);assert.deepEqual(await restored.json(),finalPack)
  const restoredSample=await target.fetch(sampled.path);assert.equal(restoredSample.status,200);assert.deepEqual(await restoredSample.json(),sampled.pack)
+ const restoredCsv=await target.fetch(sampled.csvPath);assert.equal(restoredCsv.status,200);assert.equal(await restoredCsv.text(),sampled.csv)
  await app.clock('2026-10-11T12:00:00Z')
  await app.db.prepare(`CREATE TRIGGER audit_test_revoke_during_view AFTER INSERT ON product_audit WHEN NEW.action='audit.auditor.viewed' AND NEW.subject='${other.id}' BEGIN UPDATE audit_grants SET revoked_at=NEW.at WHERE engagement_id=NEW.subject; END`).run()
  try{await call('/api/auditor/'+other.id,undefined,404,auditorCookie)}finally{await app.db.prepare('DROP TRIGGER audit_test_revoke_during_view').run()}

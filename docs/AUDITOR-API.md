@@ -97,4 +97,7 @@ The auditor opens the engagement and selects **Generate access-review population
 | POST | `/api/auditor/{engagement}/access-review-populations` | Generates a new immutable completion snapshot. |
 | POST | `/api/auditor/{engagement}/access-review-populations/{population}/sample` | Accepts `seed` and `sample_size`. Reproduction orders records by the SHA-256 digest of the UTF-8 JSON pair `[seed, review_id]`, then by review ID to break ties. |
 | POST | `/api/auditor/{engagement}/access-review-populations/{population}/non-occurrence` | Refuses incomplete snapshots and snapshots with completions. |
+| GET | `/api/auditor/{engagement}/access-review-populations/{population}/export.csv` | Downloads the snapshot, including retrieval metadata, coverage gaps, source provenance, sample decisions and relative request links. The owner uses the equivalent route under `/api/audit-engagements`. |
 | GET | `/api/auditor/{engagement}/requests/{request}` | Opens one request within the authorized engagement. The owner can use the equivalent `/api/audit-engagements/{engagement}/requests/{request}` door. |
+
+Use **Download population CSV** on any snapshot in the auditor workspace or owner preview. The CSV includes one row per review. An empty snapshot exports one row with its source and coverage and blank review and request fields.

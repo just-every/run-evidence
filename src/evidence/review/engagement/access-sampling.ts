@@ -95,14 +95,14 @@ async function selectionOf(env: Bindings, populationId: string) {
  return { ...selection, requests: await rows<SampleRequest>(env, 'SELECT review_id,request_id,position FROM audit_access_sample_requests WHERE population_id=? ORDER BY position', populationId) }
 }
 
-export async function accessPopulations(env: Bindings, e: Engagement) {
+export async function accessPopulations(env: Bindings, e: Engagement, populationId?: string) {
  // One statement reads each selection and its links at the same snapshot.
  const found = await rows<PopulationRow & { selection_json: string | null }>(env, `SELECT p.*,
   (SELECT json_object('id',s.id,'seed',s.seed,'algorithm',s.algorithm,'sample_size',s.sample_size,'selected_at',s.selected_at,'auditor_id',s.auditor_id,
     'requests',(SELECT json_group_array(json_object('review_id',review_id,'request_id',request_id,'position',position))
       FROM (SELECT review_id,request_id,position FROM audit_access_sample_requests WHERE population_id=p.id ORDER BY position)))
    FROM audit_access_selections s WHERE s.population_id=p.id) AS selection_json
-  FROM audit_access_populations p WHERE p.engagement_id=? ORDER BY p.retrieved_at,p.rowid`, e.id)
+  FROM audit_access_populations p WHERE p.engagement_id=?${populationId ? ' AND p.id=?' : ''} ORDER BY p.retrieved_at,p.rowid`, e.id, ...(populationId ? [populationId] : []))
  return found.map(row => populationProjection(e, row, row.selection_json ? JSON.parse(row.selection_json) : null))
 }
 
