@@ -20,6 +20,7 @@ export interface SourceRecord extends Metadata {
  source_key: string; canonical_key: string; kind: string; source_type: string
  source_ref: string; source_label: string; source_id: string; name: string
  provenance: string; last_observation: string | null; collection_state: string
+ last_check_at?: string | null
  collection_problem: string | null; latest: boolean; person_id: string | null
  attributes: Record<string, unknown>; source_rows: Record<string, unknown>[]
  source_history: Record<string, unknown>[]

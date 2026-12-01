@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "e557cc905038653a7cc0fef66abd53ab00085e80126de0b53797a682b95062bf",
+  "manifest": "f11b52ebe80018e9c0dc871ec912967b2c1e8860ee544aa3b2394c3e8afa6088",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3426,6 +3426,8 @@
           "tests/helpers/basecamp-webhook-journey.mjs",
           "tests/helpers/bitbucket-fixture.mjs",
           "tests/helpers/bitbucket-journey.mjs",
+          "tests/helpers/bitlocker-journey.mjs",
+          "tests/helpers/bitlocker-powershell.mjs",
           "tests/helpers/browser-bridge.mjs",
           "tests/helpers/code-manifests-journey.mjs",
           "tests/helpers/collection-journey.mjs",
@@ -3669,7 +3671,7 @@
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
-      "sha256": "db3b66764c8cbf33386ba0f5e92f4a8289f039632654f6005b9197662a84ae7b",
+      "sha256": "1e10e4967827d46402d091d654694186a661bfac84c2b69efc082d80b36c825c",
       "executable": false
     },
     "docs/PROGRAMS.md": {
@@ -3701,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "e557cc905038653a7cc0fef66abd53ab00085e80126de0b53797a682b95062bf",
+      "sha256": "f11b52ebe80018e9c0dc871ec912967b2c1e8860ee544aa3b2394c3e8afa6088",
       "executable": false
     },
     "LICENSE": {
@@ -4613,11 +4615,11 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "3305083ece7500ea57f49989f37d23a7f0c59cc29ef854e5391097c13289f859",
+      "sha256": "42ae1ecd64b7610679753a31ef90bd45ac1ee32986e88097707b726614d95383",
       "executable": false
     },
     "scripts/private-collector/bitlocker.mjs": {
-      "sha256": "f0590109c49bd58e1337d93d5d5d0a8069c038a359751b7b0c7f3f8a8f421bd3",
+      "sha256": "9cdf5867aa82b5ea51e08cd5f8e4799068ad40bca2184cc9509e0cd8cea6fa0e",
       "executable": false
     },
     "scripts/private-collector/git.mjs": {
@@ -5097,7 +5099,7 @@
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "5d942b02439e83ba8bf2dd117033ebf52d85a6158fc169b38968888b459f54fc",
+      "sha256": "2f2572ec9b5090a73b680284b912b978f404642078e4a8551d01535420ef47cb",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
@@ -5105,7 +5107,7 @@
       "executable": false
     },
     "src/evidence/collector/storage.ts": {
-      "sha256": "dd57de64037f2c00f33bab175c2a84b1743d332579c6baac020e29763fd66a3b",
+      "sha256": "d688f360ff6b972469087a6c568d1695641fcbfa7d96481c2d69532571fadd24",
       "executable": false
     },
     "src/evidence/collector/view.ts": {
@@ -5237,7 +5239,7 @@
       "executable": false
     },
     "src/evidence/connect/runs.ts": {
-      "sha256": "b434d7795325392ff0762987e0b325f6b2ad65854ab6620238489e74a506cd12",
+      "sha256": "b0d6f846430372df5fac42ad594d05c621540007f6dc86242bfaddcc9586083e",
       "executable": false
     },
     "src/evidence/connect/schedule.ts": {
@@ -6157,11 +6159,11 @@
       "executable": false
     },
     "src/evidence/inventory/compatibility.ts": {
-      "sha256": "ab33ea15769500cf693d592f404dd705b5ec97a06ed787e5c0a88e44b11afe06",
+      "sha256": "6051b366b47532ca9410c3ae48f0c34994f018ea1350c1162244140d9c92ac98",
       "executable": false
     },
     "src/evidence/inventory/export.ts": {
-      "sha256": "01ec3b49940e9e732e4548846810109448a9d1ec67fca4b4ded91987e61ddc81",
+      "sha256": "358693061994d204dd27c12bcd1f7aed9f037d02b90212e9a0093b51eda54cd0",
       "executable": false
     },
     "src/evidence/inventory/http.ts": {
@@ -6169,11 +6171,11 @@
       "executable": false
     },
     "src/evidence/inventory/model.ts": {
-      "sha256": "0b668ed4ace269a08ffd800f2b1fba7b35616c5527796f48dac6d2863c955df7",
+      "sha256": "5decdd3b4cbd41d6f62333f17611a113bc2e46d4de2e3be61152541a4c5072e8",
       "executable": false
     },
     "src/evidence/inventory/sources.ts": {
-      "sha256": "d67c4ee83a466ac37f3fad40cd5a18443c8f6cd853f57460dee1b3e1cddc790a",
+      "sha256": "c4073a03e731b3c39012ffc76775ccb657daae1b778b18e3aef91f571bd932fc",
       "executable": false
     },
     "src/evidence/inventory/storage.ts": {
@@ -6185,7 +6187,7 @@
       "executable": false
     },
     "src/evidence/inventory/view.ts": {
-      "sha256": "6162e882dcaf07a20ad7251cf4104575e3303d0dde8562ce470c3f3a9687a75c",
+      "sha256": "1f5d7ac9406f4e5b82c5f40d26fa556c005143c5abca3f404a0c6727f41f16cd",
       "executable": false
     },
     "src/evidence/library/controls.ts": {
@@ -6537,7 +6539,7 @@
       "executable": false
     },
     "src/evidence/resources.ts": {
-      "sha256": "620aa773ad15a4df0ab8508446ddf398157337a1993d6ef00acee184c9434f70",
+      "sha256": "252e64c4c37f5fb8c15711369797767b9a729b0b5afe8bff6e8a160882398ca7",
       "executable": false
     },
     "src/evidence/review/engagement/archive.ts": {
@@ -6713,7 +6715,7 @@
       "executable": false
     },
     "src/evidence/tests/http.ts": {
-      "sha256": "b35e1d4b419b9bafb7c02bfbce5333788d936aff393bc8d17cd5ca90b6cc9f07",
+      "sha256": "fb53deb4c25b016169195a272505456f11cc3242045ae8b8cedb1c04c27689ad",
       "executable": false
     },
     "src/evidence/tests/storage.ts": {
@@ -8172,6 +8174,14 @@
       "sha256": "b075e997ea8e591c2869d1cd80e833b2821261e9ff97b3c01ceadb351c231f6b",
       "executable": false
     },
+    "tests/helpers/bitlocker-journey.mjs": {
+      "sha256": "ce94fb9594b0884de5413b089a0e8cf90335d8888e92d7318d8be11238c8aa86",
+      "executable": false
+    },
+    "tests/helpers/bitlocker-powershell.mjs": {
+      "sha256": "7b6f6f9f1946b4842342b85f9fcd539e249ab4c8a86544f06943b61e56a7787c",
+      "executable": false
+    },
     "tests/helpers/browser-bridge.mjs": {
       "sha256": "1ed8429deb72705846858a2b69d7a36d098e9127acbc3d4190fbc26bf1659f4a",
       "executable": false
@@ -8561,7 +8571,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "3ae2625eb0c552c1ba6c7998ca3ab1b101a0cb49412d91a566256761caebfb1c",
+      "sha256": "0d19eb11fae45a2757b57a5f459339706a49b75ab88d6ecda7909867ca186e02",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

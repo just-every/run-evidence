@@ -64,6 +64,10 @@ that PC, set its one-time token in the collector's private environment, and run
 the command shown on its connection page. Run it hourly with Windows Task
 Scheduler under an account that can read the system drive's protection status.
 The PC needs Node.js 22+ and Windows PowerShell with the BitLocker module.
+In Task Scheduler, use the full path to `node.exe` as the action and pass the
+collector script's full path followed by the arguments from the connection page.
+Supply the token through the environment of the account that runs the task.
+Keep it out of the scheduled action's arguments.
 
 The collector reads only the system drive's BitLocker protection status.
 Protection off (including suspended protection) fails the test. Protection on
@@ -72,7 +76,8 @@ reports unknown and exits nonzero. Only the protection result or a fixed
 failure code, the time and the protocol fields are sent. The enrolled
 connection supplies the device label and identity.
 
-Inventory shows the current result with a link to the device's dated checks.
+Inventory lists the PC from enrollment, shows when it last checked in and links
+to its dated checks. An unreadable check keeps its date and shows unknown.
 Tests and Remediation retain the original failure and the passing re-test.
 An hourly result becomes unknown after 2½ hours without a usable read. Collect
 manual evidence for other device checks.

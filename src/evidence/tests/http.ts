@@ -13,7 +13,7 @@ const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 export async function testSummaries(env: Bindings, now: Date) {
  const rows = (await env.DB.prepare('SELECT t.*,(SELECT MAX(started_at) FROM test_runs r WHERE r.test_id=t.id) AS last_run FROM tests t ORDER BY t.created_at,t.id').all<TestRow & { last_run: string | null }>()).results
- const latest = (await env.DB.prepare('SELECT o.test_id,o.result FROM observations o JOIN test_runs r ON r.id=o.run_id WHERE r.started_at=(SELECT MAX(started_at) FROM test_runs x WHERE x.test_id=o.test_id)').all<{ test_id: string; result: string }>()).results
+ const latest = (await env.DB.prepare('SELECT o.test_id,o.result FROM observations o JOIN test_runs r ON r.id=o.run_id WHERE r.rowid=(SELECT x.rowid FROM test_runs x WHERE x.test_id=o.test_id ORDER BY x.started_at DESC,x.rowid DESC LIMIT 1)').all<{ test_id: string; result: string }>()).results
  return rows.map(t => { const results = latest.filter(o => o.test_id === t.id).map(o => o.result); return { ...t, failing: results.filter(r => r === 'fail').length, status: !t.last_run ? 'never run' : results.includes('fail') ? 'failing' : results.includes('unknown') ? 'unknown' : results.length ? 'passing' : 'no resources', stale: !!t.last_run && now.getTime() - Date.parse(t.last_run) > (t.cadence === 'hourly' ? 3600000 : 86400000) * 1.5 } })
 }
 export async function testDetail(env: Bindings, testId: string, now: Date): Promise<TestDetail> {

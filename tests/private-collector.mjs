@@ -6,8 +6,9 @@ import { createServer } from 'node:http'
 import { spawn, execFileSync } from 'node:child_process'
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { delimiter, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { runtime } from './helpers/runtime.mjs'
+import { bitLockerJourney } from './helpers/bitlocker-journey.mjs'
 const app = await runtime(), dir = await mkdtemp(join(tmpdir(), 'evidence-private-source-')), repo = join(dir, 'service')
 let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload
 const server = createServer(async (req, res) => {
@@ -29,13 +30,26 @@ const post = async (path, body, expected = 201, target = app) => {
 const get = async path => { const r = await app.fetch(path); assert.equal(r.status, 200); return r.json() }
 const v1 = (token, path, init = {}) => app.fetch(path, { ...init, headers: { cookie: '', authorization: 'Bearer ' + token, 'content-type': 'application/json' } })
 const resource = async () => (await (await v1(reader.token, '/v1/resources')).json()).data.filter(r => r.type === 'private.git.repository')
-const collect = (token, connection, args, localEnv = {}) => new Promise((done, fail) => {
- const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, ...args], { env: { ...process.env, ...localEnv, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
+const collect = (token, connection, args, localEnv = {}, nodeArgs = []) => new Promise((done, fail) => {
+ const p = spawn(process.execPath, [...nodeArgs, resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, ...args], { env: { ...process.env, ...localEnv, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
  let output = ''; p.stdout.on('data', b => output += b); p.stderr.on('data', b => output += b); p.once('error', fail); p.once('close', code => done({ code, output }))
 })
 const cli = (token, repository = repo, connection = issued.id, label = 'Production service') =>
  collect(token, connection, ['--label', label, '--repository', repository])
 const clockNow = target => target.clock(new Date().toISOString())
+const withRestoredArchive = async (work, credential) => {
+ const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
+ const retained = new TextDecoder().decode(raw)
+ assert.ok(!retained.includes(credential) && !retained.includes('collector_token_hash'))
+ const target = await runtime({ origin: 'http://127.0.0.1:8788', ownerEmail: 'recovery-owner@example.test' })
+ try {
+  await target.signin(); await clockNow(target)
+  const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: raw })
+  assert.equal(restored.status, 200, await restored.clone().text())
+  receiver = target
+  await work(target)
+ } finally { receiver = app; await target.close() }
+}
 const scenario = async (name, fn) => { await fn(); console.log('PASS CONNECT-001: ' + name); passed++ }
 try {
  await app.signin(); await clockNow(app)
@@ -92,15 +106,7 @@ try {
   assert.equal((await cli(issued.token)).code, 1)
   issued = await post(`/api/collectors/${issued.id}/rotate`, {}, 200)
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
-  const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
-  const retained = new TextDecoder().decode(raw)
-  assert.ok(!retained.includes(issued.token) && !retained.includes('collector_token_hash'))
-  const target = await runtime()
-  try {
-   await target.signin(); await clockNow(target)
-   const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history':'unverified acknowledged' }, body: raw })
-   assert.equal(restored.status, 200, await restored.clone().text())
-   receiver = target
+  await withRestoredArchive(async target => {
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()
    assert.equal(state.connection.status, 'inactive after restore')
@@ -108,7 +114,7 @@ try {
    await clockNow(target); assert.equal((await cli(fresh.token)).code, 1, 'PORTABLE-001 fresh credentials still require explicit collection reauthorization')
    await post('/api/archive/reauthorize', { capability: 'collections', subject: issued.id }, 200, target)
    assert.equal((await cli(fresh.token)).code, 0)
-  } finally { receiver = app; await target.close() }
+  }, issued.token)
   const before = (await get('/api/connections/' + issued.id)).runs.length
   await app.clock(new Date(Date.now() + 3 * 3600000).toISOString()); await app.tick()
   assert.equal((await get('/api/tests/' + supported)).latest[0].result, 'unknown')
@@ -117,77 +123,5 @@ try {
  })
  console.log(`${passed} CONNECT-001 installed collector public-door scenarios passed.`)
 
- // Simulate the PowerShell executable at the local process boundary. The CLI,
- // collector credential door, observation store and owner pages are real.
- await writeFile(join(dir, 'powershell.exe'), `#!/usr/bin/env node
-const [logo, profile, interactive, command, probe] = process.argv.slice(2)
-if (logo !== '-NoLogo' || profile !== '-NoProfile' || interactive !== '-NonInteractive' ||
-    command !== '-Command' || !probe.includes('Get-BitLockerVolume -MountPoint $env:SystemDrive') ||
-    !probe.includes('.ProtectionStatus') || process.env.EVIDENCE_COLLECTOR_TOKEN) process.exit(2)
-if (process.env.BITLOCKER_FIXTURE === 'unreadable') {
-  console.error('PowerShell diagnostic with private local details')
-  process.exit(1)
-}
-console.log(process.env.BITLOCKER_FIXTURE)
-`, { mode: 0o700 })
- await clockNow(app)
- assert.match(await (await app.fetch('/app/connections')).text(), /Install a private Git or Windows BitLocker collector/)
- assert.match(await (await app.fetch('/app/collectors')).text(), /Enroll Windows PC/)
- await post('/api/collectors', { provider: 'private-windows', label: 'Operations laptop' }, 400)
- const device = await post('/api/collectors', { provider: 'private-windows', label: 'Operations laptop', reviewed: 'yes' })
- const connection = '/api/connections/' + device.id
- const devicePage = '/app/connections/' + device.id
- const reportPath = '/collectors/' + device.id + '/observations'
- const test = (await get('/api/tests')).tests.find(t => t.catalogue_id === 'private-windows.bitlocker')
- assert.equal(test.category, 'device')
- const testPath = '/api/tests/' + test.id
- const windows = (fixture, token = device.token) => collect(token, device.id, ['--windows-bitlocker'], { PATH: dir + delimiter + process.env.PATH, BITLOCKER_FIXTURE: fixture })
- const upload = (payload, auth) => app.fetch(reportPath, { method: 'POST', headers: { cookie: '', authorization: 'Bearer ' + auth, 'content-type': 'application/json' }, body: JSON.stringify(payload) })
- await post(connection + '/schedule', { minutes: 15 }, 409)
- await post(connection + '/collect', {}, 409)
- assert.match(await (await app.fetch(devicePage)).text(), /--windows-bitlocker/)
- assert.equal((await windows('On', issued.token)).code, 1, 'other collector credentials cannot report this device')
- assert.equal((await windows('Unknown')).code, 1, 'an unreadable first check enters the population')
- assert.equal((await get(testPath)).latest[0].result, 'unknown')
-
- assert.equal((await windows('Off')).code, 0)
- const off = lastPayload
- assert.deepEqual(off, { revision: 'private-windows/v1', outcome: 'complete', observedAt: off.observedAt, resource: { attributes: { protection_enabled: false } } })
- assert.equal((await upload(off, device.token)).status, 409, 'duplicate read refused')
- assert.equal((await upload({ ...off, resource: { attributes: { protection_enabled: true, drive: 'D:' } } }, device.token)).status, 400)
- const failed = (await get(testPath)).latest[0]
- assert.equal(failed.result, 'fail')
- assert.equal(failed.display_name, 'Operations laptop')
- assert.equal(failed.source_kind, 'source-observed')
- assert.ok(failed.obligation)
- assert.match(await (await app.fetch('/app/inventory')).text(), /BitLocker <span[^>]*state-overdue/)
-
- assert.equal((await windows('On')).code, 0)
- const on = lastPayload
- const recovered = await get(testPath)
- assert.equal(recovered.latest[0].result, 'pass')
- assert.equal(recovered.latest[0].resource_id, failed.resource_id)
- assert.equal((await get('/api/remediation/' + failed.obligation)).obligation.state, 'verified')
- assert.ok(recovered.runs.some(run => run.failed === 1) && recovered.runs.some(run => run.passed === 1))
- assert.match(await (await app.fetch('/app/inventory')).text(), /BitLocker <span[^>]*state-covered/)
- await clockNow(app)
- const unreadable = await windows('unreadable')
- assert.equal(unreadable.code, 1)
- assert.ok(!unreadable.output.includes('private local details'))
- assert.deepEqual(lastPayload, { revision: 'private-windows/v1', outcome: 'failed', observedAt: lastPayload.observedAt, error: 'bitlocker_unreadable' })
- const result = await get(testPath)
- assert.equal(result.latest[0].result, 'unknown')
- assert.match(await (await app.fetch('/app/inventory')).text(), /BitLocker <span[^>]*state-due/)
- const runs = (await get(connection)).runs.slice(0, 3)
- assert.deepEqual(runs.map(run => [run.started_at, run.outcome, JSON.parse(run.coverage_json).protection_enabled]), [
-  [lastPayload.observedAt, 'failed', undefined], [on.observedAt, 'complete', true], [off.observedAt, 'complete', false],
- ])
- const page = await (await app.fetch(devicePage)).text()
- assert.match(page, /System-drive encryption/)
- for (const state of ['unknown', 'pass', 'fail']) assert.match(page, new RegExp('aria-hidden="true"></span>' + state + '</span>'))
- await clockNow(app); assert.equal((await windows('On')).code, 0)
- await app.clock(new Date(Date.now() + 3 * 3600000).toISOString()); await app.tick()
- assert.equal((await get(testPath)).latest[0].result, 'unknown')
- assert.match(await (await app.fetch(devicePage)).text(), /The last check is stale/)
- console.log('PASS DEVICE-002: enrolled Windows BitLocker checks retain dated failure, recovery and unknown results.')
+ await bitLockerJourney({ app, post, get, collect, clockNow, gitCredential: issued.token, payload: () => lastPayload, withRestoredArchive })
 } finally { await new Promise(done => server.close(done)); await app.close(); await rm(dir, { recursive: true, force: true }) }

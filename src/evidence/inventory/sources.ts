@@ -8,7 +8,7 @@ import { sourceAuthorityGap } from '../connect/source-authority'
 import { sourceReadStale } from '../tests/storage'
 
 interface ResourceRow extends Resource { person_id: string | null; match_state: string | null }
-interface Connection { id: string; status: string; last_error: string; last_success_at: string | null; rotated_at: string | null }
+interface Connection { id: string; status: string; last_error: string; last_success_at: string | null; rotated_at: string | null; last_check_at: string | null }
 interface Vendor { id: string; name: string; owner_person_id: string | null; criticality: SourceRecord['criticality']; created_at: string; updated_at: string; data_access: string; review_due: string | null }
 const resourceKind = (type: string) => type === 'identity.account' ? 'account' : /(^|\.)device($|\.)/.test(type) ? 'device' : type
 
@@ -17,7 +17,9 @@ export async function collectSources(env: Bindings, now: Date): Promise<SourceRe
   env.DB.prepare('SELECT * FROM people ORDER BY name,id').all<Person & {role:string|null;created_by:string}>().then(r => r.results),
   env.DB.prepare('SELECT r.*,m.person_id,m.state AS match_state FROM resources r LEFT JOIN identity_matches m ON m.resource_id=r.id ORDER BY r.type,r.source_ref,r.unique_id,r.id').all<ResourceRow>(),
   env.DB.prepare('SELECT * FROM vendors ORDER BY name,id').all<Vendor>(),
-  env.DB.prepare('SELECT id,status,last_error,last_success_at,rotated_at FROM connections').all<Connection>(),
+  env.DB.prepare(`SELECT id,status,last_error,last_success_at,rotated_at,
+   CASE WHEN provider=? THEN (SELECT started_at FROM collection_runs WHERE connection_id=connections.id AND finished_at IS NOT NULL ORDER BY started_at DESC LIMIT 1) END AS last_check_at
+   FROM connections`).bind(windowsProvider).all<Connection>(),
   env.DB.prepare('SELECT id,resource_id,change,attributes_json,source_ref,at FROM resource_versions ORDER BY resource_id,at,id').all<Record<string, unknown>>(),
   populationSources(env, now),
   env.DB.prepare('SELECT person_id,departed_at,recorded_by,reason,access_outcome FROM people_departures').all<{person_id:string;departed_at:string;recorded_by:string;reason:string;access_outcome:string}>(),
@@ -48,7 +50,7 @@ export async function collectSources(env: Bindings, now: Date): Promise<SourceRe
   const stale = !!r.observed_at && now.getTime() - Date.parse(r.observed_at) > 37 * 3600000
   const state = r.removed_at ? 'removed' : r.source_kind === 'source-observed' ? unread || windowsGap ? 'unread' : 'observed' : 'source-reported'
   const { person_id, match_state, ...source } = r
-  result.push({ ...defaults(), source_key: key, canonical_key: key, kind: resourceKind(r.type), source_type: r.type, source_ref: r.source_ref, source_label: r.source_label, source_id: r.id, name: r.display_name, provenance: r.source_kind, last_observation: r.source_kind === 'source-reported' ? r.updated_at : r.observed_at, collection_state: state, collection_problem: problem, latest: true, person_id: match_state === 'approved' ? person_id : null, attributes, source_rows: [{ ...source, match_state, person_id }], source_history: historyByResource.get(r.id) ?? [] })
+  result.push({ ...defaults(), source_key: key, canonical_key: key, kind: resourceKind(r.type), source_type: r.type, source_ref: r.source_ref, source_label: r.source_label, source_id: r.id, name: r.display_name, provenance: r.source_kind, last_observation: r.source_kind === 'source-reported' ? r.updated_at : r.observed_at, ...(windows ? { last_check_at: connection?.last_check_at ?? null } : {}), collection_state: state, collection_problem: problem, latest: true, person_id: match_state === 'approved' ? person_id : null, attributes, source_rows: [{ ...source, match_state, person_id }], source_history: historyByResource.get(r.id) ?? [] })
  }
  for (const v of vendors.results) {
   const key = sourceKey('vendor', v.id)

@@ -3418,6 +3418,8 @@
           "tests/helpers/basecamp-webhook-journey.mjs",
           "tests/helpers/bitbucket-fixture.mjs",
           "tests/helpers/bitbucket-journey.mjs",
+          "tests/helpers/bitlocker-journey.mjs",
+          "tests/helpers/bitlocker-powershell.mjs",
           "tests/helpers/browser-bridge.mjs",
           "tests/helpers/code-manifests-journey.mjs",
           "tests/helpers/collection-journey.mjs",

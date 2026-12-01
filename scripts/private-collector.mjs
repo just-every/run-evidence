@@ -72,6 +72,10 @@ export async function main(args = process.argv.slice(2)) {
     console.error('Invalid collector arguments. Use --help for usage; HTTPS is required except on loopback.')
     return 2
   }
+  if (options.windows && process.platform !== 'win32') {
+    console.error('Run --windows-bitlocker on the enrolled Windows PC.')
+    return 2
+  }
   const token = process.env.EVIDENCE_COLLECTOR_TOKEN
   if (!token || !/^[A-Za-z0-9._~+\/-]+=*$/.test(token)) {
     console.error('Set EVIDENCE_COLLECTOR_TOKEN to the connection credential.')

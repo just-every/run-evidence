@@ -12,11 +12,10 @@ const probe = [
 ].join('; ')
 
 export async function collectBitLocker() {
+  if (process.platform !== 'win32') throw new Error('bitlocker_unreadable')
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
     key.toUpperCase() !== 'EVIDENCE_COLLECTOR_TOKEN'))
-  const powershell = process.platform === 'win32'
-    ? win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-    : 'powershell.exe'
+  const powershell = win32.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const { stdout, stderr } = await execute(powershell, [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', probe,
   ], { env, windowsHide: true, encoding: 'utf8', timeout: 15000, maxBuffer: 4096 })
