@@ -53,6 +53,7 @@ export async function uploadReviewJourney(app) {
  assert.ok(mapped.controls.some(control => control.evidence.some(evidence => evidence.id === requirementBefore.id)))
  assert.equal(mapped.ready, false)
  const [outdated, unsigned, signed] = exhibits
+ assert.equal((await app.fetch(signed.path, { headers: { cookie: '' } })).status, 401)
  const decide = (exhibit, disposition, headers = {}, fingerprint = exhibit.fingerprint) => app.fetch(exhibit.path + '/review-decision', {
   method: 'POST', headers: { origin: app.origin, 'content-type': 'application/x-www-form-urlencoded', ...headers }, body: new URLSearchParams({ disposition, fingerprint }),
  })
@@ -60,13 +61,13 @@ export async function uploadReviewJourney(app) {
  assert.equal((await decide(outdated, 'dismissed', { origin: 'https://foreign.test' })).status, 403)
  assert.equal((await decide(outdated, 'dismissed', {}, signed.fingerprint)).status, 409)
  assert.equal((await decide(outdated, 'dismissed')).status, 303)
- const repeated = await Promise.all([decide(unsigned, 'accepted'), decide(unsigned, 'accepted')])
+ const repeated = await Promise.all([decide(signed, 'accepted'), decide(signed, 'accepted')])
  assert.deepEqual(repeated.map(r => r.status).sort(), [303, 409])
  assert.match(await get(outdated.path, 'text'), /Finding dismissed by Evidence owner/)
- assert.match(await get(unsigned.path, 'text'), /Finding accepted by Evidence owner/)
- assert.match(await get(signed.path, 'text'), /Accept finding/)
+ assert.match(await get(signed.path, 'text'), /Finding accepted by Evidence owner/)
+ assert.match(await get(unsigned.path, 'text'), /Accept finding/)
  const audit = (await get('/api/audit?action=agent.evidence-review-decided')).entries
- assert.deepEqual(Object.fromEntries(audit.map(row => [row.revision, row.detail])), { [outdated.fingerprint]: 'dismissed', [unsigned.fingerprint]: 'accepted' })
+ assert.deepEqual(Object.fromEntries(audit.map(row => [row.revision, row.detail])), { [outdated.fingerprint]: 'dismissed', [signed.fingerprint]: 'accepted' })
  assert.equal(audit.length, 2)
  for (const { path, api, bytes, receipt } of exhibits) {
   assert.deepEqual(await get(api), receipt)
