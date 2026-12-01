@@ -8617,7 +8617,7 @@
       "executable": false
     },
     "tests/helpers/move-in-browser.mjs": {
-      "sha256": "3856c53eb7e2e999a4c75142ff4c6ddfe0819ca7d713f63e6836cbd6a75f9d98",
+      "sha256": "949eed96bf789c884abb0ef3fcaf43d1c3872a31f8b806f402dcf44780d9af5c",
       "executable": false
     },
     "tests/helpers/native-fields-fixture.mjs": {

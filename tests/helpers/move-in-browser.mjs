@@ -63,7 +63,7 @@ export async function moveInAndPrepare(page, origin, width, capture, scratch, no
 
  await page.goto(origin+'/app/import')
  await page.getByLabel('Vanta Documents ZIP').setInputFiles({
-  name:'Documents.zip', mimeType:'application/zip', buffer:zip([['Reviews/Access.txt','Historical access review']]),
+  name:'Documents.zip', mimeType:'application/zip', buffer:zip([['Reviews/Access.txt',`Historical access review at ${width}`]]),
  })
  await page.getByRole('button',{name:'Check Vanta Documents ZIP and review'}).click()
  await page.getByRole('heading',{name:'Document preview'}).waitFor()
@@ -84,7 +84,7 @@ export async function moveInAndPrepare(page, origin, width, capture, scratch, no
  await page.goto(origin+'/app/import')
  await page.getByLabel('Controls report CSV').setInputFiles({
   name: 'Controls.csv', mimeType: 'text/csv',
-  buffer: Buffer.from('Control name,Status,Framework,Owner,Last checked,Additional notes\nBackup testing,Passing,SOC 2,Alex,2026-09-15,Retained only\n'),
+  buffer: Buffer.from(`Control name,Status,Framework,Owner,Last checked,Additional notes\nBackup testing,Passing,SOC 2,Alex,2026-09-15,Viewport ${width}\n`),
  })
  await page.getByRole('button', { name: 'Check Sprinto CSV and review' }).click()
  await page.getByText(/Columns retained in the original CSV only: Additional notes/).waitFor()
