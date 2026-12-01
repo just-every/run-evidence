@@ -84,10 +84,11 @@ async function liveControlStatus(app) {
 
  const exported = await app.fetch('/api/archive/export')
  assert.equal(exported.status, 200)
+ const archive = await exported.arrayBuffer()
  const target = await runtime({origin:'http://127.0.0.1:8788',ownerEmail:'second-owner@example.test'})
  try {
   await target.clock(at('15:31')); await target.signin()
-  const restored = await target.fetch('/api/archive/restore', {method:'POST',headers:{origin:target.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:await exported.arrayBuffer()})
+  const restored = await target.fetch('/api/archive/restore', {method:'POST',headers:{origin:target.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive})
   assert.equal(restored.status, 200, await restored.clone().text())
   assert.deepEqual((await (await target.fetch('/api/trust')).json()).control_status, owner.control_status)
   assert.equal((await visitor('/trust', target)).status, 404)

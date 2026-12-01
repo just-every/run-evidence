@@ -3710,7 +3710,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "3393a7a458074cd7784209550fccc1ead00d02ecc19c115f81f98a2e30a1a445",
+      "sha256": "74dfac3046ea57f552a93dfba479c6ca6370ea4f41d103c3b4892d038c5bbc43",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -8630,7 +8630,7 @@
       "executable": false
     },
     "tests/trust.mjs": {
-      "sha256": "f26dd823d2de4a5ff77695dba47dcf0e67f67578ad97e9d09bb616cea2f9a5f5",
+      "sha256": "2447674572e678045abcebf8ca05d3be08aaa90b87d39796a0c0cb214ed5499c",
       "executable": false
     },
     "tests/vendor-browser.mjs": {
