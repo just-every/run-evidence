@@ -20,7 +20,7 @@ rer dev just-every/run-evidence
 
 If you already have Node 22 or later, `npx -y @runeditrun/rer dev just-every/run-evidence` is an alternative.
 
-To start it again later, run `cd run-evidence && rer dev`.
+From a checkout you already cloned, run `rer dev` from its root. Use the same command there to start it again later.
 
 `rer dev` installs the pinned dependencies, selects Node 22.20.0, applies the D1 migrations, prepares a local owner and starts the app. Open its private `RER_OPEN` link on this computer, then confirm first-run setup. The installed `/` is the Lobby; the desk is `/app`. The printed `RER_SITE` address opens the run site and on-site guides. Keep that link private. Local sign-in uses the private owner link and sends no email; no Cloudflare or model account is needed. To use your own mailbox locally, run `rer install just-every/run-evidence`, then `rer setup --owner-email you@example.com` from the checkout before the first launch. Stop with `rer dev --stop`.
 
@@ -39,17 +39,7 @@ The [getting started guide](docs/GETTING-STARTED.md) introduces the owner journe
 5. **Agent preparation.** Open Agent preparation, grant a prepare-only token, and give it to your agent privately. The [commands](docs/AGENT-COMMANDS.md) read the desk and propose an audit folder. Review the exact proposal in the app and approve or reject it. Only the owner session can issue the folder; decisions are recorded.
 6. **Move in from Drata.** Open Move in, select an audit-evidence ZIP with its HTML manifest, and review the dry run and control mappings. Approve admission only after reviewing counts, missing files and digests. The batch journal records changes. Undo removes active import links while preserving original files, receipts and later decisions. [Supported shape and limits](docs/DRATA-IMPORT.md) distinguish documented-shape fixtures from a verified customer export.
 
-For a second, empty installation, run `rer dev just-every/run-evidence --dir evidence-restore` for a separate directory. It selects a free port and has separate local state. Never reset your only copy to test restore.
-
-The local archive CLI works with dev stopped:
-
-```sh
-rer run archive export --output exports/evidence.evidence
-rer run archive restore --input exports/evidence.evidence --dry-run
-rer run archive restore --input exports/evidence.evidence --yes
-```
-
-Restore requires an empty Evidence database and exhibit bucket. Destination authentication may already exist. Metadata is limited to 8 MiB and 20,000 rows; each exhibit to 10 MiB. HTTP restore stages up to 64 MiB of files; CLI restore has no aggregate file limit. Base's generic `rer export` is separate from this complete evidence archive.
+[Adapt and upgrade Evidence](docs/ADAPTING-EVIDENCE.md) walks through an isolated business profile, a release merge and recovery in a separate checkout. For complete export and restore commands, including the erasure journal and post-restore access, use [Backup and disaster recovery](docs/BACKUP-RESTORE.md). To set up a teammate with narrow permissions, follow [Access](docs/ACCESS.md).
 
 ## Deploy
 

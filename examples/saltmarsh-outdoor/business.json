@@ -1,0 +1,9 @@
+{
+  "name": "Saltmarsh Outdoor Co.",
+  "primaryColor": "#185347",
+  "deskIntro": "Keep dated receiving, stock and dispatch checks for our Maine warehouse.",
+  "groupLabels": {
+    "Operations": "Warehouse operations"
+  },
+  "ownerUploadSensitivity": "sensitive"
+}

@@ -127,3 +127,12 @@
 
 /* Assessment radios use the existing compact control size, without text-field sizing. */
 .rer-themed .course-page .check input[type=radio] { width: 16px; height: 16px; min-height: 16px; flex: 0 0 16px; padding: 0; }
+
+/* The installation profile supplies these values through the hashed frame style. */
+[data-business-accent] :is(button, .button):not(.button-secondary, :disabled, [aria-disabled=true]) {
+ background: var(--rer-brand-accent);
+ color: var(--rer-brand-accent-text);
+}
+[data-business-accent] :is(button, .button):not(.button-secondary, :disabled, [aria-disabled=true]):hover {
+ background: color-mix(in srgb, var(--rer-brand-accent) 88%, var(--rer-brand-accent-text));
+}

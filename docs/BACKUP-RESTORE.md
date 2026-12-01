@@ -9,7 +9,7 @@ Keep archives and erasure journals private. They contain sensitive business evid
 Keep these together in a private backup location:
 
 - The latest complete `.evidence` archive and the latest source-lineage erasure journal. Keep later journals even when retaining older archives.
-- The matching Evidence checkout, its lockfile and migrations, Node 22 and its installed frozen dependencies. Retain these before an outage so recovery does not require a package registry or the original hosted service.
+- The matching Evidence source revision and active `business.local.json`, if used. Keep the lockfile, migrations, pinned Node and installed dependencies for recovery without a package registry.
 - Installation and local-storage instructions, and the recovery owner’s separately held access material. Do not put secrets in the archive or repository.
 
 An archive from before an erasure cannot reveal an erasure performed afterward. Evidence refuses that old archive when the receiving installation or a supplied later journal knows about the erasure. A fresh destination given no later journal labels the result **erasure history unverified**, asks for the latest journal, and requires explicit acknowledgement before proceeding without it. That acknowledgement does not establish that no later erasures exist. Actual erasure, retention holds and audit anonymization are ERASE-001’s obligations; archive recovery never invents them.
@@ -26,7 +26,7 @@ Never reset the only installation to test a backup. Prepare a separate Evidence 
 
 For an online preparation, start a separate installation with `rer dev just-every/run-evidence --dir evidence-restore`, open its private local owner link and complete setup. For an outage recovery, use the already prepared checkout and dependencies in the recovery set; the local archive command opens only local D1/R2 bindings and does not contact the lost hosted installation.
 
-Stop the development process from its own terminal with **Ctrl-C** before local archive commands. Do not run two processes against the same local storage while recovering.
+A separate clone or worktree needs its own `rer setup` before offline restore. That prepares the database schema and its local owner. Run `rer dev --stop` in each checkout before using the offline archive command against that checkout. Keep the source stopped across the archive and journal exports so the recovery pair describes the same installation.
 
 ## Review and restore in the console
 

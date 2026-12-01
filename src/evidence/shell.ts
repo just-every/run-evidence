@@ -1,3 +1,4 @@
+import { business } from '../business-profile'
 import { escape, icon, type IconName } from './ui'
 import { usRange } from './format'
 export interface ShellProgram { id: string; label: string; name: string; from: string; to: string }
@@ -10,6 +11,7 @@ export const shellFacts = () => readFacts()
 export type NavKey = 'desk' | 'programs' | 'tests' | 'remediation' | 'vulnerabilities' | 'policies' | 'people' | 'vendors' | 'risks' | 'connections' | 'folders' | 'agent' | 'import' | 'archive' | 'audit' | 'operations' | 'roles' | 'inventory' | 'access-reviews' | 'training' | 'trust' | 'populations'
 export interface PageOptions {
  member?: boolean
+ proofDesk?: boolean
  active?: NavKey
  owner?: string
  heading?: boolean
@@ -55,8 +57,9 @@ function programSwitch(facts: ShellFacts | null) {
  return `<div class="program-scope"><details class="program-switch"><summary aria-label="Audit program">${escape(selected?.label ?? 'No program yet')}</summary><div class="program-menu">${menu}<a class="program-new" href="/app/programs#create-program-title">Start a program</a></div></details>${selected ? `<span class="program-period">${escape(usRange(selected.from, selected.to))}</span>` : ''}</div>`
 }
 export function appShell(title: string, body: string, options: PageOptions = {}, facts: ShellFacts | null = null) {
+ const brandName = escape(business?.name ?? 'Evidence')
  const owner = options.owner?.trim(), active = options.active ?? 'desk', failing = facts?.failingTests ?? 0
  const account = owner ? `<span class="app-account" aria-label="${escape('Signed in as ' + owner)}"><span class="account-name">${escape(owner)}</span><span class="account-initial" aria-hidden="true">${escape(Array.from(owner)[0].toLocaleUpperCase())}</span></span>` : ''
- if (options.member) return `<a class="skip-link" href="#main">Skip to content</a><div class="app-body"><header class="app-topbar"><a class="app-brand" href="/me"><img class="evidence-mark" src="/brand/mark.svg" width="36" height="36" alt=""><span data-rer-name>Evidence</span></a><nav aria-label="My work"><a href="/me">My tasks</a></nav>${account}</header><main id="main" class="app-main${options.className ? ' ' + escape(options.className) : ''}">${options.heading === false ? '' : `<h1>${escape(title)}</h1>`}${body}</main></div>`
- return `<a class="skip-link" href="#main">Skip to content</a><div class="app-frame"><aside class="app-rail"><a class="app-brand" href="/app"><img class="evidence-mark" src="/brand/mark.svg" width="36" height="36" alt=""><span data-rer-name>Evidence</span></a><nav class="app-nav" aria-label="Evidence">${navLinks(work, active, failing)}<span class="nav-rule" role="presentation"></span>${navLinks(custody, active, failing)}</nav></aside><div class="app-body"><header class="app-topbar">${programSwitch(facts)}${account}</header><main id="main" class="app-main${options.className ? ' ' + escape(options.className) : ''}">${options.heading === false ? '' : `<h1>${escape(title)}</h1>`}${body}<footer class="app-caveat">A stored fingerprint proves the bytes did not change, not that a control operated or that the exhibit is true. Evidence does not certify your business or replace an auditor.</footer></main></div></div>`
+ if (options.member) return `<a class="skip-link" href="#main">Skip to content</a><div class="app-body"><header class="app-topbar"><a class="app-brand" href="/me"><img class="evidence-mark" src="/brand/mark.svg" width="36" height="36" alt=""><span data-rer-name>${brandName}</span></a><nav aria-label="My work"><a href="/me">My tasks</a>${options.proofDesk ? '<a href="/app">Proof desk</a>' : ''}</nav>${account}</header><main id="main" class="app-main${options.className ? ' ' + escape(options.className) : ''}">${options.heading === false ? '' : `<h1>${escape(title)}</h1>`}${body}</main></div>`
+ return `<a class="skip-link" href="#main">Skip to content</a><div class="app-frame"><aside class="app-rail"><a class="app-brand" href="/app"><img class="evidence-mark" src="/brand/mark.svg" width="36" height="36" alt=""><span data-rer-name>${brandName}</span></a><nav class="app-nav" aria-label="Evidence">${navLinks(work, active, failing)}<span class="nav-rule" role="presentation"></span>${navLinks(custody, active, failing)}</nav></aside><div class="app-body"><header class="app-topbar">${programSwitch(facts)}${account}</header><main id="main" class="app-main${options.className ? ' ' + escape(options.className) : ''}">${options.heading === false ? '' : `<h1>${escape(title)}</h1>`}${body}<footer class="app-caveat">A stored fingerprint proves the bytes did not change, not that a control operated or that the exhibit is true. Evidence does not certify your business or replace an auditor.</footer></main></div></div>`
 }

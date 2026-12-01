@@ -9,6 +9,7 @@ import { authorize } from './authz/gate'
 import { scopedControls, unrestricted } from './authz/roles'
 import { guardRead, recordState, sensitiveIds } from './secure/records'
 import { deskPage, requirementPage, receiptPage, page, headers, escape, signedOutPage } from './view'
+import { groupLabel } from '../business-profile'
 const redirect = (location: string) => new Response(null, { status: 303, headers: { ...headers, location } })
 // Only the harness supplies a clock function. No header, URL or runtime binding sets time.
 export function evidenceHandler(clock: () => Date = () => new Date()) {
@@ -24,8 +25,14 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
   const verdict = await authorize(env, session.operator, request.method, path)
   if (!verdict.ok) return json({ error:verdict.error },verdict.status)
   // A scoped control owner or contributor reaches only the controls the grants name.
-  const reach = verdict.delegate && !unrestricted(verdict.delegate) ? await scopedControls(env, verdict.delegate) : null
-  const reaches = async (requirementId: string) => !reach || reach.has((await env.DB.prepare('SELECT control_id FROM requirements WHERE id=?').bind(requirementId).first<{ control_id: string }>())?.control_id ?? '')
+  const scopedDelegate = verdict.delegate && !unrestricted(verdict.delegate) ? verdict.delegate : null
+  const reach = scopedDelegate ? await scopedControls(env, scopedDelegate) : null
+  const scoped = reach !== null
+  const requirementControl = async (requirementId: string) =>
+   (await env.DB.prepare('SELECT control_id FROM requirements WHERE id=?').bind(requirementId).first<{ control_id: string }>())?.control_id ?? ''
+  const reaches = async (requirementId: string) => !reach || reach.has(await requirementControl(requirementId))
+  const canDownload = async (controlId: string) =>
+   !scopedDelegate || (await scopedControls(env, scopedDelegate, 'control_owner')).has(controlId)
   const operator = { id: verdict.actor.id, displayName: verdict.actor.name, email: verdict.delegate?.email }
   // SECURE-001: a delegate sees a sensitive record only with a need-to-know grant.
   const hideSensitive = async <T extends { receipts: { id: string }[] }>(rows: T[]) => {
@@ -37,6 +44,7 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
   const renderRequirement = async (id: string, refused?: RefusedForm) => {
    const data = await desk(env,selected,now), row = (await hideSensitive(data.requirements)).find(x => x.id === id)
    if (!row) return json({ error: refused?.error ?? 'Requirement not found.' }, refused?.status ?? 404)
+   if (scoped) return requirementPage(row, selected, session.operator.displayName, [], [], refused, true, await canDownload(row.control_id))
    const [people, programs] = await Promise.all([
     env.DB.prepare('SELECT id,name,email FROM people ORDER BY name').all<{ id: string; name: string; email: string }>(),
     env.DB.prepare('SELECT id,name FROM programs ORDER BY created_at').all<{ id: string; name: string }>(),
@@ -69,21 +77,33 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
     }
    }
    if (!['GET','HEAD'].includes(request.method)) return json({ error:'Method not allowed.' },405)
-   if (path === '/app' || path === '/api/desk') { const data = await desk(env,selected,now); if (reach) data.requirements = data.requirements.filter(x => reach.has(x.control_id)); data.requirements = await hideSensitive(data.requirements); const overdue = verdict.delegate ? [] : await overdueHolds(env,now); return isApi ? json({...data,overdue_holds:overdue}) : deskPage(data,session.operator.displayName,overdue) }
+   if (path === '/app' || path === '/api/desk') {
+    const data = await desk(env, selected, now)
+    const query = (url.searchParams.get('q') ?? '').trim().slice(0, 120)
+    const needle = query.toLowerCase()
+    data.requirements = await hideSensitive(data.requirements.filter(row =>
+     (!reach || reach.has(row.control_id)) &&
+     (!needle || [row.control_name, row.name, row.group_name, groupLabel(row.group_name)].some(value => value.toLowerCase().includes(needle)))))
+    const overdue = verdict.delegate ? [] : await overdueHolds(env, now)
+    return isApi ? json({ ...data, overdue_holds: overdue }) : deskPage(data, session.operator.displayName, overdue, query, scoped)
+   }
    const requirement = /^\/app\/requirements\/([a-f0-9-]+)$/.exec(path)
    if (requirement) { if (!await reaches(requirement[1])) return json({ error:'Requirement not found.' },404); return renderRequirement(requirement[1]) }
    const match = /^\/(?:app|api)\/receipts\/([a-f0-9-]+)(\/download)?$/.exec(path)
    if (match) {
-    const row = await receipt(env,match[1]); if (!row || !await reaches(row.requirement_id)) return json({ error:'Receipt not found.' },404)
+    const row = await receipt(env,match[1])
+    if (!row) return json({ error:'Receipt not found.' },404)
+    const controlId = scoped ? await requirementControl(row.requirement_id) : ''
+    if (reach && !reach.has(controlId)) return json({ error:'Receipt not found.' },404)
     if (!await guardRead(env, { id: verdict.actor.id, name: verdict.actor.name }, verdict.delegate, row.id, now, match[2] ? 'download' : 'view')) return json({ error:'This record is restricted. Ask the owner for a need-to-know grant.' },403)
     if (match[2]) {
-     if (verdict.delegate?.grants.every(g => g.role === 'contributor')) return json({ error:'Your role does not allow this.' },403)
+     if (!await canDownload(controlId)) return json({ error:'Your role does not allow this.' },403)
      const bytes = await storedBytes(env,row)
      if (!bytes) return json({ error:'Unavailable bytes. The receipt is retained.' },410)
      return new Response(bytes, { headers: { ...headers, 'content-type':'application/octet-stream', 'content-disposition': `attachment; filename="exhibit"; filename*=UTF-8''${encodeURIComponent(row.filename).replace(/'/g,'%27')}`, 'content-length':String(bytes.byteLength), 'content-security-policy':"default-src 'none'; sandbox" } })
     }
     row.available = !!await storedBytes(env,row)
-    return isApi ? json(row) : receiptPage(row,session.operator.displayName,verdict.delegate ? undefined : await recordState(env,row.id))
+    return isApi ? json(row) : receiptPage(row,session.operator.displayName,verdict.delegate ? undefined : await recordState(env,row.id),scoped,await canDownload(controlId))
    }
    return json({ error:'Not found.' },404)
   } catch (error) {

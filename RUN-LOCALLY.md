@@ -249,70 +249,7 @@ start anyway. Reusing a checkout's running server is never refused for memory.
 
 ## Back up and restore this installation
 
-Use `/app/import` above for owner move-in. The low-level `rer export` and
-`rer import` commands below back up and restore this installation. They do not
-use the shared door's reviewed plan, reconciliation or Undo, and their `.rer` archive cannot be uploaded to that screen.
-
-Reset is destructive local cleanup; preserve a backup of any data you need to
-keep before resetting. Archive export saves under
-`exports/`: normalized relative paths such as `exports/x.rer` and
-`./exports/x.rer`, and absolute paths inside this checkout's `exports/`, are
-accepted. An absolute path outside the checkout is also accepted. Export
-refuses other paths in the checkout, `..` segments, unsafe symlinks and any
-path served by the app. Archive restore requires an empty destination and `--yes`
-confirms the restore.
-
-To back up and restore this installation locally, run these in order from the same checkout:
-
-```sh
-rer dev --stop
-rer export --output exports/x.rer
-rer reset --yes
-rer import --input exports/x.rer --yes
-rer setup --owner-email you@example.com
-rer dev
-```
-
-Stop the running app so no operation can write during the backup. Export saves
-its domain data before reset removes the local installation. Reset makes the
-destination empty, as import requires. Import restores the saved domain data;
-setup then establishes the owner and private local configuration excluded from
-the archive. Start development to use the restored installation.
-
-Other supported operations are `rer verify`, `rer deploy` and `rer describe`.
-
-Use `rer dev --stop` or `rer preview --stop` (or Ctrl-C) before `rer build`,
-`rer verify`, `rer reset` and data transfer. Reset removes only the
-declared local inventory: local database/storage state, owner and sessions,
-CLI and installer bookkeeping, and generated private settings. It
-keeps source, dependencies, exports and deployment receipts. It refuses active
-operations and ambiguous or linked state.
-
-Local export creates a private archive with an integrity receipt and explicit
-exclusions. Export, reset and import print only their own steps: Node's
-"SQLite is an experimental feature" notice and wrangler's local-only hints
-(such as "Use --remote if you want to access the remote instance") are left out.
-They are local operations; nothing remote is read or changed. Archive restore validates the archive and restores into an empty destination.
-A large install takes many minutes (about 30 for 1.2 GB on a busy machine), so export and import
-print a line every few seconds: the first says roughly how long an archive of that size takes, then
-parts done and bytes, and the time left once two samples exist. An export builds every part before it
-writes any, because the archive opens with a manifest that holds the final part count. If an import
-stops part-way (the machine slept, or the process was killed), run the same command again: it removes
-the unfinished import's staged data, says so, and starts over. An unexpected failure names its error
-class and code, never row data, and says to run the same command again.
-After import, run setup to establish the owner and local configuration. Auth,
-private settings and transient runtime state are excluded. Remote
-transfer is unsupported by the maintained references and fails visibly.
-
-Import defaults to the local copy. If you supply `--origin URL`, a local import
-accepts only HTTP on exactly `localhost`, `127.0.0.1` or `[::1]` at this
-checkout's configured local dev port. That is the saved port, or 8787 when no
-origin has been saved. Every HTTPS URL, other host (including a front-door
-`NAME.localhost`) or different port requires `--target remote`; without it,
-import refuses before reading the archive or preparing data. Leaving out
-`--origin`, or supplying a matching local origin, keeps the usual local restore
-behavior. `--target remote` still refuses when the adapter does not support
-complete remote import, as in the maintained references.
+Use the [Evidence backup and disaster recovery guide](docs/BACKUP-RESTORE.md) for business records and retained files. Its offline commands use `rer run archive` and a separate empty destination. Keep the erasure journal with the archive. For an adapted installation, keep the business profile too and follow the [release rehearsal](docs/ADAPTING-EVIDENCE.md#rehearse-a-release-upgrade).
 
 ## Deployment and command inspection
 

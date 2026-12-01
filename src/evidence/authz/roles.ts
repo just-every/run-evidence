@@ -82,9 +82,9 @@ export async function selfApproval(env: Bindings, path: string, name: string) {
 // person's current control assignments (owner for a control owner, contributor
 // for a contributor); control and team grants name more. Revoking the
 // assignment or the grant ends the reach on the next request.
-export async function scopedControls(env: Bindings, who: Delegate) {
+export async function scopedControls(env: Bindings, who: Delegate, role?: Role) {
  const ids = new Set<string>()
- for (const g of who.grants.filter(g => scopedRoles.includes(g.role))) {
+ for (const g of who.grants.filter(g => role ? g.role === role : scopedRoles.includes(g.role))) {
   if (g.scope_kind === 'control') ids.add(g.scope_ref)
   if (g.scope_kind === 'team') for (const r of (await env.DB.prepare('SELECT control_id FROM control_teams WHERE team=?').bind(g.scope_ref).all<{ control_id: string }>()).results) ids.add(r.control_id)
   if (g.scope_kind === 'business') {
