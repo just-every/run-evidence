@@ -13,6 +13,7 @@ import { scopes, type ApiToken } from '../api/tokens'
 import { readPermissions } from './github'
 import type { Connection } from './storage'
 import type { repositories, runs } from './storage'
+import { collectionPeriodActions, type collectionDiagnosis } from './report'
 import { awsConfig, awsPermissions } from '../cloud/connect'
 import { directories, directoryConfig, isDirectory } from '../identity/collect'
 import { isScopedCloud, scopedClouds } from '../cloud/clouds'
@@ -30,9 +31,27 @@ export async function connectionsPage(rows: Connection[], tokens: ApiToken[], is
  const api = slab(`<section aria-labelledby="api-title"><h2 id="api-title">API tokens</h2><p class="panel-intro">Push resources, evidence and risks, define custom tests, and read program state through the <a href="/v1/openapi.json">v1 public API</a>. Pushed records are labelled source-reported with this token's name. Tokens never approve or publish.</p>${shown}<form method="post" action="/app/api-tokens"><label>Name<input name="name" required maxlength="120" placeholder="Inventory sync"></label><fieldset><legend>Scopes</legend>${scopes.map(s => `<label class="check"><input type="checkbox" name="scopes[]" value="${s}"> ${s}</label>`).join('')}</fieldset><label>Expires (UTC date)<input type="date" name="expires_at" required></label><button>Issue token</button></form>${table(['Token', 'Scopes', 'Expires', 'State'], tokens.map(t => [escape(`${t.name} (by ${t.created_name})`), escape(parseList(t.scopes).join(', ')), when(t.expires_at), t.revoked_at ? stateChip('revoked') : `${stateChip('active')}<form method="post" action="/app/api-tokens/${t.id}/revoke"><button class="button-secondary">Revoke</button></form>`]), 'API tokens')}</section>`)
  return page('Connections', `<div class="app-columns">${list}${github}</div><div class="app-columns">${gitlab}${bitbucket}</div><div class="app-columns">${azuredevops}</div><div class="app-columns">${aws}${clouds}</div><div class="app-columns">${identity}</div>${slab(providerCosts(['cloudflare', 'resend', 'sendgrid', 'cloudflare_mail']))}${api}`, 200, { owner, active: 'connections' })
 }
-// Shared existing schedule form for every hosted collector.
+export function collectionDiagnosisPage(diagnosis: Awaited<ReturnType<typeof collectionDiagnosis>>, owner: string) {
+ const { connection, from, to, findings } = diagnosis
+ const path = '/app/connections/' + connection.id
+ const labels = { authorization: 'Authorization expired or unavailable', 'malformed-response': 'Malformed source response', 'missed-read': 'Missed or incomplete read', 'coverage-gap': 'Other coverage gap' }
+ const rows = findings.map(f => {
+  const day = f.run?.started_at.slice(0, 10)
+  const run = f.run && day
+   ? `<a href="${path}/report?from=${escape(day)}&amp;to=${escape(day)}#run-${escape(f.run.id)}">${when(f.run.started_at)}</a><br><small>${escape(f.run.connector_revision)}</small>`
+   : 'No retained run'
+  const citation = f.window ? `${when(f.window.from)} to ${when(f.window.to)}<br>Previous attempt · ${run}` : run
+  const proposal = f.proposal === 'reconnect'
+   ? 'Review the original account and permissions, then reconnect with a fresh credential.'
+   : 'Check the cited gap before retrying with the existing read-only scope.'
+  return [escape(labels[f.kind]), escape(f.asset) + (f.evidence_class ? `<br><small>${escape(f.evidence_class)}</small>` : ''), citation, escape(f.reason), escape(proposal)]
+ })
+ return page('Collector failure diagnosis', `<p><a href="${path}">${escape(connection.label)}</a> · ${escape(connection.provider)} · ${escape(connection.account)} · ${escape(from)} to ${escape(to)} (UTC)</p>${slab(`<section><h2>Findings for owner review</h2><p>Coverage for the cited gaps is unknown. A fresh successful read can establish current coverage.</p>${rows.length ? table(['Diagnosis', 'Asset', 'Run or window', 'Retained reason', 'Proposed next step'], rows, 'Collector failure findings') : '<p>No failures or missing reads were recorded for this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
+}
+
+// Shared schedule form for every hosted collector.
 function schedulePanel(c: Connection) {
- return slab(`<section aria-labelledby="schedule-title"><h2 id="schedule-title">Collection schedule</h2><p>Runs without an open browser, every ${collectionMinutes(c)} minutes after the last attempt, on the next five-minute scheduler tick. Missed intervals stay missing; rate-limit backoff takes precedence.</p><form method="post" action="/app/connections/${c.id}/schedule"><label>Interval in minutes<input type="number" name="minutes" min="5" max="60" step="5" value="${collectionMinutes(c)}" required></label><button>Save collection schedule</button></form><h3>Collection period report</h3><form method="get" action="/app/connections/${c.id}/report"><div class="dates"><label>Report from<input type="date" name="from" required></label><label>Report to<input type="date" name="to" required></label></div><button class="button-secondary">View collection period</button></form></section>`)
+ return slab(`<section aria-labelledby="schedule-title"><h2 id="schedule-title">Collection schedule</h2><p>Runs without an open browser, every ${collectionMinutes(c)} minutes after the last attempt, on the next five-minute scheduler tick. Missed intervals stay missing; rate-limit backoff takes precedence.</p><form method="post" action="/app/connections/${c.id}/schedule"><label>Interval in minutes<input type="number" name="minutes" min="5" max="60" step="5" value="${collectionMinutes(c)}" required></label><button>Save collection schedule</button></form><h3>Collection period report</h3>${collectionPeriodActions(c.id)}</section>`)
 }
 export async function connectionPage(c: Connection, repos: Awaited<ReturnType<typeof repositories>>, history: Awaited<ReturnType<typeof runs>>, owner: string, tokens: ApiToken[] = [], events: Record<string,unknown>[] = []) {
  if (c.provider === 'private-git') return privateCollectorPage(c, history, owner)

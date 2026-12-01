@@ -74,6 +74,7 @@ async function collectConnection(env: Bindings, connection: Connection, trigger:
  let dependencyComplete=true
  const repos: { uniqueId: string; displayName: string; attributes: Record<string, unknown> }[] = []
  let organization: { uniqueId: string; displayName: string; attributes: Record<string, unknown> } | null = null
+ let reading = connection.account
  try {
   const org = await readOrganization(client, connection.account)
   organization = { uniqueId: connection.account, displayName: connection.account + ' (organization)', attributes: org.readable ? { ...org.attributes, readable: true } : { login: connection.account, two_factor_requirement_enabled: null, readable: false } }
@@ -84,6 +85,7 @@ async function collectConnection(env: Bindings, connection: Connection, trigger:
   coverage.gaps.push(...members.gaps.map(reason=>({asset:connection.account,reason})))
   organization.attributes.departed_members=members.departed_members
   for (const name of selected) {
+   reading = name
    const read = await readRepository(client, name)
    if (read.readable) { coverage.gaps.push(...read.gaps.map(reason => ({ asset: name, reason }))); repos.push({ uniqueId: name, displayName: name, attributes: { ...read.attributes, readable: true } }); coverage.repositories_read.push(name)
     const history=await readGithubHistory(client,connection.api_base,name)
@@ -96,11 +98,12 @@ async function collectConnection(env: Bindings, connection: Connection, trigger:
    else { dependencyComplete=false;coverage.gaps.push({ asset: name, reason: read.reason }); coverage.unreadable.push({ repository: name, reason: read.reason }); repos.push({ uniqueId: name, displayName: name, attributes: { readable: false } }) }
   }
  } catch (error) {
+  const failedCoverage = { ...coverage, failure_asset: reading }
   if (error instanceof Throttled) {
-   return finish('throttled', coverage, 'rate limited until ' + new Date(error.resetAt).toISOString(), backoffUpdate(env, connection, error.resetAt, 'GitHub', now))
+   return finish('throttled', failedCoverage, 'rate limited until ' + new Date(error.resetAt).toISOString(), backoffUpdate(env, connection, error.resetAt, 'GitHub', now))
   }
-  if (error instanceof Unauthorized) return finish('failed', coverage, 'credential rejected by GitHub', reconnectUpdate(env, connection, 'GitHub rejected the credential (revoked or expired); reconnect with a new one.', now))
-  return finish('failed', coverage, 'transport failure', env.DB.prepare('UPDATE connections SET last_attempt_at=?,last_error=? WHERE id=?').bind(at, 'GitHub could not be reached.', connection.id))
+  if (error instanceof Unauthorized) return finish('failed', failedCoverage, 'credential rejected by GitHub', reconnectUpdate(env, connection, 'GitHub rejected the credential (revoked or expired); reconnect with a new one.', now))
+  return finish('failed', failedCoverage, 'transport failure', env.DB.prepare('UPDATE connections SET last_attempt_at=?,last_error=? WHERE id=?').bind(at, 'GitHub could not be reached.', connection.id))
  }
  const findingCoverage=await retainSourceFindings(env,connection,findingRows,now)
  if(findingCoverage.unavailable)coverage.gaps.push({asset:connection.account,reason:findingCoverage.unavailable+' previously known source findings are not returned; retained as unknown, never verified closed'})

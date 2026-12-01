@@ -12,7 +12,7 @@ export async function collectionReport(env: Bindings, id: string, from: string, 
  const history = (await env.DB.prepare('SELECT * FROM collection_runs WHERE connection_id=? AND started_at<=? AND (started_at>=? OR id=(SELECT id FROM collection_runs WHERE connection_id=? AND started_at<? ORDER BY started_at DESC,id DESC LIMIT 1)) ORDER BY started_at,id LIMIT 10002').bind(id, end, start, id, start).all<Run>()).results
  if (history.filter(r => r.started_at >= start).length > 10000) throw new Refusal('Collection report exceeds 10,000 attempts; choose a narrower period.', 409)
  const selected = history.filter(r => r.started_at >= start)
- const missing: { from: string; to: string; reason: string }[] = []
+ const missing: { from: string; to: string; reason: string; previous_attempt: RunCitation | null }[] = []
  // No synthetic runs fill downtime. Each interval uses the schedule retained
  // on the earlier attempt, with one five-minute scheduler tick of tolerance.
  const observedEnd = Math.min(Date.parse(end), now.getTime())
@@ -24,13 +24,63 @@ export async function collectionReport(env: Bindings, id: string, from: string, 
   const interval = typeof cov?.interval_minutes === 'number' ? cov.interval_minutes * 60000 : null
   const due = prior && interval ? Date.parse(prior.started_at) + interval + 300000 : boundary
   const lower = Math.max(boundary, due)
-  if (upper > lower) missing.push({ from: new Date(lower).toISOString(), to: new Date(upper).toISOString(), reason: prior && interval ? 'No recorded collection attempt in the elapsed schedule window; no catch-up evidence exists.' : 'No recorded schedule or collection before the first attempt; coverage unknown.' })
+  if (upper > lower) missing.push({ from: new Date(lower).toISOString(), to: new Date(upper).toISOString(), reason: prior && interval ? 'No recorded collection attempt in the elapsed schedule window; no catch-up evidence exists.' : 'No recorded collection attempt or retained schedule for this window; coverage unknown.', previous_attempt: prior ? runCitation(prior) : null })
   if (run) { prior = run; boundary = upper }
  }
  return { connection: { id: connection.id, label: connection.label, provider: connection.provider, account: connection.account }, from, to, attempts: selected, missing, note: 'Attempts, successful reads, failures and recovery are separate facts. Source event times are unknown unless explicitly retained; receipt time is the collector clock, never proof of a source change time. Historical rows without context remain unknown.' }
 }
+
+type RunCitation = Pick<Run, 'id' | 'started_at' | 'connector_revision'>
+const runCitation = ({ id, started_at, connector_revision }: Run): RunCitation => ({ id, started_at, connector_revision })
+type FailureKind = 'authorization' | 'malformed-response' | 'missed-read' | 'coverage-gap'
+type RetainedGap = string | { asset?: string; account?: string; class?: string; reason: string }
+
+// Older collectors retained their explanations as text, and some never named
+// an individual asset. Classify explicit evidence and preserve the wording.
+function failureKind(reason: string, fallback: FailureKind): FailureKind {
+ if (/credential (?:rejected|unreadable|unavailable)|rejected the credential|refused the API key|connection is (?:revoked|needs reconnect|inactive)|authorized .* identity changed|account binding changed|expired (?:credential|token|scope)/i.test(reason)) return 'authorization'
+ if (/schema drift|malformed|expected an? (?:array|object)|invalid (?:response|JSON)|identity mismatch/i.test(reason)) return 'malformed-response'
+ if (/pagination incomplete|durable cursor retained|not returned|not found or access revoked|unreadable|interrupted|transport failure|rate limited|\bstale\b/i.test(reason)) return 'missed-read'
+ return fallback
+}
+
+export async function collectionDiagnosis(env: Bindings, id: string, from: string, to: string, now: Date) {
+ const report = await collectionReport(env, id, from, to, now)
+ const finding = (kind: FailureKind, asset: string, reason: string, run: RunCitation | null, window: { from: string; to: string } | null = null) => ({
+  kind, asset, reason, run, window, coverage: 'unknown' as const,
+  proposal: kind === 'authorization' ? 'reconnect' as const : 'read-only-retry' as const,
+ })
+ const findings = report.attempts.flatMap(run => {
+  if (!run.outcome) return []
+  const coverage = JSON.parse(run.coverage_json) as { context?: { account?: string }; gaps?: RetainedGap[]; failure_asset?: string }
+  const account = coverage.context?.account ?? report.connection.account, citation = runCitation(run)
+  const gaps = (coverage.gaps ?? []).map(gap => {
+   const reason = typeof gap === 'string' ? gap : gap.reason
+   const asset = typeof gap === 'string' ? account : gap.asset ?? gap.account ?? account
+   return { ...finding(failureKind(reason, 'coverage-gap'), asset, reason, citation), evidence_class: typeof gap === 'string' ? null : gap.class ?? null }
+  })
+  const error = run.error_code
+  if (error && (!error.startsWith('nothing readable:') || !gaps.length)) {
+   gaps.unshift({ ...finding(failureKind(error, 'missed-read'), coverage.failure_asset ?? account, error, citation), evidence_class: null })
+  }
+  if (!gaps.length && run.outcome !== 'complete') {
+   return [{ ...finding('coverage-gap', account, 'This attempt has no retained failure detail.', citation), evidence_class: null }]
+  }
+  return gaps
+ })
+ for (const { from, to, reason, previous_attempt } of report.missing) {
+  findings.push({ ...finding('missed-read', report.connection.account, reason, previous_attempt, { from, to }), evidence_class: null })
+ }
+ return { connection: report.connection, from, to, findings }
+}
+
+export function collectionPeriodActions(id: string) {
+ const path = '/app/connections/' + id
+ return `<form method="get" action="${path}/report"><div class="dates"><label>Report from<input type="date" name="from" required></label><label>Report to<input type="date" name="to" required></label></div><button class="button-secondary">View collection period</button> <button class="button-secondary" formaction="${path}/diagnosis">Diagnose collector failures</button></form>`
+}
+
 export function collectionReportPage(report: Awaited<ReturnType<typeof collectionReport>>, owner: string) {
- return page('Collection period report', `<p><a href="/app/connections/${report.connection.id}">${escape(report.connection.label)}</a> · ${escape(report.from)} to ${escape(report.to)} (UTC)</p><p>${escape(report.note)}</p>${slab(`<section><h2>Missing coverage</h2>${table(['From', 'To', 'Reason'], report.missing.map(g => [escape(g.from), escape(g.to), escape(g.reason)]))}</section>`)}${slab(`<section><h2>Collection attempts and retained revisions</h2>${report.attempts.map(r => collectionDetails(r.coverage_json, `${r.started_at} · ${r.outcome ?? 'running / unknown'} · ${r.connector_revision}`) + (r.error_code ? `<p>${escape(r.error_code)}</p>` : '')).join('') || '<p>No collection attempts in this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
+ return page('Collection period report', `<p><a href="/app/connections/${report.connection.id}">${escape(report.connection.label)}</a> · ${escape(report.from)} to ${escape(report.to)} (UTC)</p><p>${escape(report.note)}</p>${slab(`<section><h2>Missing coverage</h2>${table(['From', 'To', 'Reason'], report.missing.map(g => [escape(g.from), escape(g.to), escape(g.reason)]))}</section>`)}${slab(`<section><h2>Collection attempts and retained revisions</h2>${report.attempts.map(r => `<div id="run-${escape(r.id)}">${collectionDetails(r.coverage_json, `${r.started_at} · ${r.outcome ?? 'running / unknown'} · ${r.connector_revision}`)}${r.error_code ? `<p>${escape(r.error_code)}</p>` : ''}</div>`).join('') || '<p>No collection attempts in this period.</p>'}</section>`)}`, 200, { owner, active: 'connections' })
 }
 
 // Human report uses compact stored facts; the API preserves the complete
@@ -48,6 +98,7 @@ export function collectionDetails(raw: string, title = 'Account, gaps, timestamp
   ['Receipt time', escape(cov.received_at ?? 'Not captured')],
   ['Interval', escape(cov.interval_minutes === undefined ? 'Not captured' : cov.interval_minutes + ' minutes')],
   ['Cursor', escape(cov.cursor || cov.resume_pages?.cursors ? JSON.stringify(cov.cursor ?? cov.resume_pages.cursors) : 'Not captured / no resumable cursor')],
+  ...(cov.failure_asset ? [['Failure reported while reading', escape(cov.failure_asset)] as [string, string]] : []),
   ['Gaps', list(cov.gaps ?? [])],
   ['Source membership and departure coverage', cov.github_members || cov.source_members ? list([cov.github_members ?? cov.source_members]) : 'Not captured'],
   ['Controls', context ? (context.controls as { control_id: string; name: string; revision: number }[]).map(c => `<a href="/app/controls/${escape(c.control_id)}">${escape(c.name)}</a> · revision ${escape(c.revision)}`).join('<br>') || 'No linked controls' : 'Not captured'],
