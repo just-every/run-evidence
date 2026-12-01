@@ -4,7 +4,7 @@ import { auditStatement, text, type Actor, type Input } from '../door'
 import { digest } from '../api/tokens'
 import { Refusal } from '../upload'
 import { requireConnection, type Connection } from '../connect/storage'
-import { revision, resourceType, schema } from './profile'
+import { revision, resourceType, schema, sdkRevision, sdkSchema, sdkType } from './profile'
 import { declareType } from '../resources'
 export const provider = 'private-git'
 const tokenValue = () => 'evc_' + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
@@ -13,10 +13,14 @@ export async function registerCollector(env: Bindings, actor: Actor, input: Inpu
  const label = text(input, 'label', 120)
  if (!/^[\x21-\x7e][\x20-\x7e]{0,119}$/.test(label)) throw new Refusal('Use a printable repository label.')
  const id = crypto.randomUUID(), token = tokenValue(), at = now.toISOString()
+ const scan = input.scan_ai_sdks === 'yes', profile = scan ? sdkRevision : revision
+ const scopes = ['local Git metadata: read only', 'one registered repository label']
+ if (scan) scopes.push('recognized AI SDK names from committed root package.json')
  await declareType(env, resourceType, schema, 'reviewed collector ' + revision, now)
+ if (scan) await declareType(env, sdkType, sdkSchema, 'reviewed collector ' + sdkRevision, now)
  await env.DB.batch([
-  env.DB.prepare("INSERT INTO connections(id,provider,label,account,api_base,granted_scopes,status,created_by,created_name,created_at,collector_token_hash,config_json) VALUES(?,?,?,?,?,?,'active',?,?,?,?,?)").bind(id, provider, label, label, env.AUTH_ORIGIN, JSON.stringify(['local Git metadata: read only', 'one registered repository label']), actor.id, actor.name, at, await digest(token), JSON.stringify({ revision, reviewed_by: actor.name, reviewed_at: at })),
-  auditStatement(env, actor, 'collector.registered', 'connection:' + id, now, 'succeeded', revision, { revision }),
+  env.DB.prepare("INSERT INTO connections(id,provider,label,account,api_base,granted_scopes,status,created_by,created_name,created_at,collector_token_hash,config_json) VALUES(?,?,?,?,?,?,'active',?,?,?,?,?)").bind(id, provider, label, label, env.AUTH_ORIGIN, JSON.stringify(scopes), actor.id, actor.name, at, await digest(token), JSON.stringify({ revision: profile, reviewed_by: actor.name, reviewed_at: at })),
+  auditStatement(env, actor, 'collector.registered', 'connection:' + id, now, 'succeeded', profile, { revision: profile }),
  ])
  return { id, token }
 }

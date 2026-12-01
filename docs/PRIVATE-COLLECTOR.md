@@ -14,15 +14,28 @@ connection, replacing the local path. Use absolute paths when running from cron;
 run at least hourly even with the browser closed. `--help` documents the exact
 command. HTTPS is required except on loopback. Redirects are refused.
 
-The fixed collector reads only local Git metadata: repository label, local branch
+By default the collector reads local Git metadata: repository label, local branch
 count, distinct branch-head count, HEAD commit ID/time and bare state. It never
-fetches, writes, runs hooks, reads file contents, or sends authors, remote URLs,
-paths or credentials. An empty repository can report null HEAD/time. Git's
+fetches, writes, or runs hooks. Authors, remote URLs, local paths and credentials
+stay on the collector computer. An empty repository can report null HEAD/time. Git's
 optional locks, fsmonitor and lazy fetching are disabled. Missing/unreadable
 repositories send a failed report without resource data, and the CLI exits
 nonzero. A transport failure exits nonzero and never claims acceptance.
 
-The registered connection is the source identity. `private-git/v1` reports enter
+To discover AI SDKs, select **Discover AI SDKs in the committed root package.json**
+when registering the collector. Run its displayed command with `--scan-ai-sdks`.
+The scan reads the root `package.json` at the exact HEAD commit, up to 1 MiB. It
+matches recognized package names in `dependencies`, `devDependencies`,
+`optionalDependencies` and `peerDependencies`. Manifest bytes and version strings
+stay local. Open **Inventory → AI SDK discoveries** to review the package name,
+repository label, manifest path and commit. Findings start pending review. A
+later complete scan removes absent names from the current findings. The removed
+record retains its original citation in source history. If the committed manifest
+is unreadable, the run shows incomplete SDK coverage and keeps earlier findings
+as unread until a fresh scan.
+
+The registered connection is the source identity. `private-git/v1` metadata
+reports and opted-in `private-git/v2` scan reports enter
 through `POST /collectors/{connection}/observations` with this connection's
 Bearer token, separately from the source-reported `/v1/resources` API. Only the
 reviewed fields are admitted; changing the profile requires owner review and

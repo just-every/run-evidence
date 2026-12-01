@@ -1,0 +1,7 @@
+[
+  "@anthropic-ai/sdk",
+  "@google/generative-ai",
+  "anthropic",
+  "langchain",
+  "openai"
+]

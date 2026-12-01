@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { collectGit } from './private-collector/git.mjs'
 
-const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH
+const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--scan-ai-sdks]
 
 Requires Node.js 22+ and Git. Copy private-collector.mjs and the adjacent
 private-collector/ directory together to install; no npm dependencies are needed.
@@ -22,8 +22,11 @@ resource.uniqueId and resource.displayName are LABEL. resource.attributes holds
 branches (number of local branch refs), heads (distinct local branch commit IDs),
 head (HEAD commit ID or null), latest_commit_at (HEAD commit time or null),
 and bare (boolean). An unborn branch may have null HEAD/time and zero counts.
-Only these fields leave the machine: no repository path, author, remote URL,
-file names, file contents or Git diagnostics. Git never fetches or writes.
+With --scan-ai-sdks, use a connection registered for AI SDK discovery
+(private-git/v2). The collector reads the root package.json at the exact HEAD
+commit and adds aiSdkScan with recognized dependency names or a fixed read
+error. No file contents, version strings, repository path, authors, remote
+URLs or Git diagnostics are sent. Git never fetches or writes.
 
 Unreadable repositories send outcome=failed, error=repository_unreadable,
 revision and observedAt, with no resource. Source failures and delivery failures
@@ -31,10 +34,16 @@ exit nonzero; a delivered source failure never reports success.
 `
 
 function parseOptions(args) {
+  let scanAiSdks = false
   const options = {}
-  for (let i = 0; i < args.length; i += 2) {
+  for (let i = 0; i < args.length; i++) {
     const key = args[i]
-    const value = args[i + 1]
+    if (key === '--scan-ai-sdks') {
+      if (scanAiSdks) throw new Error('arguments')
+      scanAiSdks = true
+      continue
+    }
+    const value = args[++i]
     if (!['--origin', '--connection', '--label', '--repository'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
     options[key] = value
   }
@@ -44,7 +53,7 @@ function parseOptions(args) {
   const origin = new URL(options['--origin'])
   const loopback = origin.hostname === 'localhost' || origin.hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(origin.hostname)
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol === 'http:' && !loopback)) throw new Error('arguments')
-  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'] }
+  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], scanAiSdks }
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -64,11 +73,12 @@ export async function main(args = process.argv.slice(2)) {
   }
 
   let observation
+  const revision = options.scanAiSdks ? 'private-git/v2' : 'private-git/v1'
   try {
-    const attributes = await collectGit(options.repository)
-    observation = { revision: 'private-git/v1', outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes } }
+    const { attributes, aiSdkScan } = await collectGit(options.repository, options.scanAiSdks)
+    observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}) }
   } catch {
-    observation = { revision: 'private-git/v1', outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }
+    observation = { revision, outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }
   }
 
   try {
@@ -92,6 +102,10 @@ export async function main(args = process.argv.slice(2)) {
   }
   if (observation.outcome === 'failed') {
     console.error('Repository unreadable; failure reported.')
+    return 1
+  }
+  if (observation.aiSdkScan?.error) {
+    console.error('Committed package.json unreadable; AI SDK scan failure reported.')
     return 1
   }
   console.log('Observation accepted.')

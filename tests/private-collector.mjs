@@ -29,12 +29,13 @@ const post = async (path, body, expected = 201, target = app) => {
 const get = async path => { const r = await app.fetch(path); assert.equal(r.status, 200); return r.json() }
 const v1 = (token, path, init = {}) => app.fetch(path, { ...init, headers: { cookie: '', authorization: 'Bearer ' + token, 'content-type': 'application/json' } })
 const resource = async () => (await (await v1(reader.token, '/v1/resources')).json()).data.filter(r => r.type === 'private.git.repository')
-const cli = async (token, repository = repo, connection = issued.id, label = 'Production service') => new Promise((done, fail) => {
- const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, '--repository', repository], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
+const cli = async (token, repository = repo, connection = issued.id, label = 'Production service', flags = []) => new Promise((done, fail) => {
+ const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, '--repository', repository, ...flags], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
  let output = ''; p.stdout.on('data', b => output += b); p.stderr.on('data', b => output += b); p.once('error', fail); p.once('close', code => done({ code, output }))
 })
 const clockNow = target => target.clock(new Date().toISOString())
 const scenario = async (name, fn) => { await fn(); console.log('PASS CONNECT-001: ' + name); passed++ }
+let sdkRecordPath
 try {
  await app.signin(); await clockNow(app)
  await scenario('owner reviews the private collector, installs it against real Git, reconciles its exact reads and sees unsupported checks as unknown', async () => {
@@ -80,6 +81,56 @@ try {
   const recovered = await get('/api/tests/' + supported)
   assert.equal(recovered.latest[0].result, 'pass'); assert.ok(recovered.runs.some(r => r.unknown === 1))
  })
+ await scenario('AI-001: opt-in committed SDKs are pending review, retire after removal, and keep their manifest citation', async () => {
+  assert.match(await (await app.fetch('/app/collectors')).text(), /name="scan_ai_sdks"/)
+  const label = 'AI service', flags = ['--scan-ai-sdks']
+  const collector = await post('/api/collectors', { label, reviewed: 'yes', scan_ai_sdks: 'yes' })
+  assert.match(await (await app.fetch('/app/connections/' + collector.id)).text(), /--scan-ai-sdks/)
+  const collect = async () => { await clockNow(app); return cli(collector.token, repo, collector.id, label, flags) }
+  const inventory = async () => (await get('/api/inventory')).records.filter(r => r.source_type === 'private.git.ai-sdk')
+  const commitManifest = async contents => {
+   await writeFile(join(repo, 'package.json'), contents)
+   git('add', 'package.json'); git('commit', '-m', 'Update test repository manifest')
+   return git('rev-parse', 'HEAD')
+  }
+  assert.equal((await collect()).code, 0, 'a missing committed manifest yields an empty scan')
+  assert.deepEqual(await inventory(), [])
+  const added = await commitManifest(JSON.stringify({ dependencies: { openai: 'private-dependency-version', react: '1.0.0' }, devDependencies: { openai: 'other-version' }, scripts: { prepare: 'private-script' } }))
+  await writeFile(join(repo, 'package.json'), JSON.stringify({ dependencies: { langchain: '1.0.0' } }))
+  assert.equal((await cli(issued.token, repo, issued.id, 'Production service', flags)).code, 1, 'metadata-only connection refuses scans')
+  assert.equal((await cli(collector.token, repo, collector.id, label)).code, 1, 'opted-in profile requires a scan result')
+  assert.equal((await collect()).code, 0)
+  const discovered = await inventory()
+  assert.deepEqual(discovered.map(r => [r.name, r.review_state, r.latest, r.attributes]), [['openai', 'pending-review', true, { manifest_path: 'package.json', commit: added }]])
+  assert.deepEqual(lastPayload.aiSdkScan, { packages: ['openai'] })
+  const discoveredReport = lastPayload
+  assert.ok(!/private-dependency-version|private-script|langchain|react/.test(JSON.stringify(lastPayload)))
+  assert.equal((await app.fetch('/api/inventory', { headers: { cookie: '' } })).status, 401)
+  const activePage = await (await app.fetch('/app/inventory')).text()
+  assert.match(activePage, /Current AI SDK discoveries/); assert.match(activePage, /Pending review/)
+  assert.ok(activePage.includes('package.json') && activePage.includes(added))
+  const [sdk] = discovered
+  sdkRecordPath = '/inventory/record?source_key=' + encodeURIComponent(sdk.source_key)
+  const finding = await (await app.fetch('/app' + sdkRecordPath)).text()
+  assert.ok(finding.includes('Pending review') && finding.includes(added))
+  await commitManifest('{invalid json'); assert.equal((await collect()).code, 1)
+  assert.equal((await get('/api/connections/' + collector.id)).runs[0].outcome, 'partial')
+  assert.deepEqual((await inventory()).map(r => [r.name, r.collection_state, r.latest]), [['openai', 'unread', true]])
+  const removed = await commitManifest(JSON.stringify({ dependencies: { react: '1.0.0' } }))
+  assert.equal((await collect()).code, 0)
+  assert.deepEqual((await inventory()).filter(r => r.latest), [])
+  const record = (await get('/api' + sdkRecordPath)).record
+  assert.equal(record.collection_state, 'removed')
+  assert.deepEqual(record.source_history.map(v => [v.change, JSON.parse(v.attributes_json).commit]), [['created', added], ['removed', added]])
+  const run = (await get('/api/connections/' + collector.id)).runs[0]
+  assert.deepEqual(JSON.parse(run.coverage_json).ai_sdk_scan, { manifest_path: 'package.json', commit: removed, count: 0 })
+  const replay = await app.fetch(`/collectors/${collector.id}/observations`, { method: 'POST', headers: { authorization: 'Bearer ' + collector.token, 'content-type': 'application/json' }, body: JSON.stringify(discoveredReport) })
+  assert.equal(replay.status, 409)
+  assert.deepEqual((await inventory()).filter(r => r.latest), [])
+  const retiredPage = await (await app.fetch('/app/inventory')).text()
+  assert.doesNotMatch(retiredPage, /Pending review/)
+  assert.match(retiredPage, /Removed AI SDKs/); assert.ok(retiredPage.includes(added))
+ })
  await scenario('PORTABLE-001 / credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
   const second = await post('/api/collectors', { label: 'Second private service', reviewed: 'yes' })
   assert.equal((await cli(issued.token, repo, second.id, 'Second private service')).code, 1)
@@ -102,6 +153,7 @@ try {
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()
    assert.equal(state.connection.status, 'inactive after restore')
+   assert.deepEqual((await (await target.fetch('/api' + sdkRecordPath)).json()).record.source_history, (await get('/api' + sdkRecordPath)).record.source_history)
    const fresh = await post(`/api/collectors/${issued.id}/rotate`, {}, 200, target)
    await clockNow(target); assert.equal((await cli(fresh.token)).code, 1, 'PORTABLE-001 fresh credentials still require explicit collection reauthorization')
    await post('/api/archive/reauthorize', { capability: 'collections', subject: issued.id }, 200, target)

@@ -21,6 +21,7 @@ export interface SourceRecord extends Metadata {
  source_ref: string; source_label: string; source_id: string; name: string
  provenance: string; last_observation: string | null; collection_state: string
  collection_problem: string | null; latest: boolean; person_id: string | null
+ review_state?: 'pending-review'
  attributes: Record<string, unknown>; source_rows: Record<string, unknown>[]
  source_history: Record<string, unknown>[]
 }
