@@ -4,6 +4,7 @@ import { answerJourney } from './helpers/answer-journey.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { periodAgentJourney } from './helpers/period-agent-journey.mjs'
+import { uploadReviewJourney } from './helpers/upload-review-journey.mjs'
 import { runtime } from './helpers/runtime.mjs'
 const app=await runtime()
 let active='',passed=0,ownerCookie='',credential,control,proposal,receipt
@@ -155,6 +156,7 @@ try {
    assert.equal((await agent('/api/agent/desk',undefined,portable.token)).status,200)
   } finally {await destination.close()}
  })
+ await scenario('AGENT-007 / PDF review cites exact pages and records owner decisions without changing proof or readiness',async()=>{await uploadReviewJourney(app)})
  await scenario('AGENT-002 / cited period correlation, earlier violations, missing windows, contradictions, unobserved assets, exact rejection and PORTABLE-001 restore',async()=>{await periodAgentJourney(app)})
  console.log(`${passed} agent public-door scenarios passed with native owner sessions and real D1/R2.`)
 } catch(error) {

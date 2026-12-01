@@ -8,6 +8,7 @@ import type { desk } from './storage'
 import { appShell, shellFacts, type PageOptions } from './shell'
 import { escape, icon, iconTile, slab, stateChip, type IconName } from './ui'
 import { span, usRange, when } from './format'
+import type { UploadReview } from './agent/upload-review'
 export { escape } from './ui'
 export type { PageOptions } from './shell'
 export const headers = { 'cache-control': 'no-store', 'referrer-policy': 'strict-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' }
@@ -62,9 +63,18 @@ function restrictedPanel(r: Receipt, state: RestrictedState) {
  const pub = state.publication ? `<p>Published to reviewers and auditors by ${escape(state.publication.decided_name)}: ${escape(state.publication.reason)}</p><form method="post" action="/app/receipts/${r.id}/publication/revoke"><button type="submit">Withdraw publication</button></form>` : `<p>Private: reviewers and auditors cannot see it.</p><form method="post" action="/app/receipts/${r.id}/publication"><label>Reason to publish<input name="reason" maxlength="500" required></label><button type="submit">Publish to reviewers and auditors</button></form>`
  return slab(`<section aria-labelledby="restricted-title"><h2 id="restricted-title">Restricted record</h2><p class="panel-intro">Sensitive: ${escape(state.sensitive.reason)}. Only you and the people named here can read it.</p><ul>${grants || '<li>No one else holds a need-to-know grant.</li>'}</ul><form method="post" action="/app/receipts/${r.id}/grants"><label>Person's account email<input name="email" type="email" required></label><label>Reason<input name="reason" maxlength="500" required></label><button type="submit">Grant read access</button></form>${pub}</section>`)
 }
-export async function receiptPage(r: Receipt, owner?: string, restricted?: RestrictedState) {
+function uploadReviewPanel(r: Receipt, review: UploadReview) {
+ const heading = '<h2 id="upload-review-title">Evidence review</h2>'
+ if ('unavailable' in review) return slab(`<section aria-labelledby="upload-review-title">${heading}<p>${escape(review.unavailable)}</p></section>`)
+ const citations = review.citations.map(({ page, quote }) => `<li>PDF page ${page} · <q>${escape(quote)}</q></li>`).join('')
+ const decision = review.decision
+  ? `<p>Finding ${review.decision.detail === 'accepted' ? 'accepted' : 'dismissed'} by ${escape(review.decision.actor_name)} · ${when(review.decision.at)}.</p>`
+  : `<form method="post" action="/app/receipts/${r.id}/review-decision"><input type="hidden" name="fingerprint" value="${review.fingerprint}"><div class="receipt-actions"><button name="disposition" value="accepted">Accept finding</button><button class="button-secondary" name="disposition" value="dismissed">Dismiss finding</button></div></form>`
+ return slab(`<section aria-labelledby="upload-review-title">${heading}<p><strong>${review.verdict}</strong> · ${escape(review.explanation)}</p><dl class="facts"><dt>Requirement</dt><dd><a href="/app/requirements/${r.requirement_id}?date=${review.from}"><q>${escape(review.wording)}</q></a></dd><dt>Period checked</dt><dd>${span(review.from, review.to)}</dd></dl><ul>${citations}</ul><p>Accepting or dismissing records your decision on this finding only.</p>${decision}</section>`)
+}
+export async function receiptPage(r: Receipt, owner?: string, restricted?: RestrictedState, review?: UploadReview | null) {
  const facts = [['File',r.filename],['Origin',{'source-observed':'Observed at source','manually-asserted':'Manually asserted','imported':'Imported'}[r.origin]],['Source',r.source],['Covered period',usRange(r.covered_from,r.covered_to)],['Added by',r.added_by_name],['Stored at',r.added_at],['Bytes',r.size],['Status',r.superseded_by ? 'superseded' : 'current'],['Availability',r.available ? 'bytes available' : 'unavailable bytes']]
  const details = slab(`<dl class="facts receipt-facts">${facts.map(([label,value]) => `<dt>${label}</dt><dd>${label==='Status' ? stateChip(String(value)) : label==='Stored at' ? when(String(value)) : escape(value)}</dd>`).join('')}</dl>`, 'receipt-facts-slab')
  const fingerprint = slab(`<section aria-labelledby="fingerprint-title"><h2 id="fingerprint-title">SHA-256 fingerprint</h2><code class="fingerprint">${escape(r.sha256)}</code>${r.supersedes ? `<p>Supersedes <a href="/app/receipts/${r.supersedes}">the previous receipt</a>.</p>` : ''}${r.superseded_by ? `<p>Superseded by <a href="/app/receipts/${r.superseded_by}">the newer receipt</a>. These original facts and bytes are retained.</p>` : ''}<div class="receipt-actions"><a class="button" href="/app/receipts/${r.id}/download">Download retained file</a><a class="button button-secondary" href="/app/requirements/${r.requirement_id}?date=${r.covered_from}">Requirement history</a></div></section>`, 'fingerprint-slab')
- return page('Receipt', `<p class="receipt-filename">${escape(r.filename)}</p><div class="receipt-columns">${details}${fingerprint}</div>${restricted ? restrictedPanel(r, restricted) : ''}`, 200, { owner, active: 'desk', className: 'receipt-page' })
+ return page('Receipt', `<p class="receipt-filename">${escape(r.filename)}</p><div class="receipt-columns">${details}${fingerprint}</div>${review ? uploadReviewPanel(r, review) : ''}${restricted ? restrictedPanel(r, restricted) : ''}`, 200, { owner, active: 'desk', className: 'receipt-page' })
 }

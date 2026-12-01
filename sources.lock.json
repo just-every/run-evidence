@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "b500b8a1840ab37d1d850759868d084ddce89a016663e1f0491a4bfba01220fa",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -14,7 +14,6 @@
       "source": {
         "kind": "local",
         "paths": [
-          ".github/workflows/run-demo.yml",
           ".node-version",
           "LICENSE",
           "RUN-LOCALLY.md",
@@ -483,7 +482,6 @@
             "edition-authoring/updates.mjs",
             "export/RUN-LOCALLY.md",
             "export/SEED-COMMAND-CONTRACT.md",
-            "export/run-demo.yml",
             "foundation/runtime/contract-filter.ts",
             "foundation/runtime/contract-page.ts",
             "foundation/runtime/contract-style.ts",
@@ -906,10 +904,6 @@
           ]
         },
         "mappings": [
-          {
-            "path": ".github/workflows/run-demo.yml",
-            "originPath": "export/run-demo.yml"
-          },
           {
             "path": ".node-version",
             "originPath": "default-seed/.node-version"
@@ -2677,9 +2671,37 @@
         ]
       },
       "baseline": {
-        "key": "0e2a20bf23ff6f2c24b49e2943cf2aacfa3d433eafc60e1db56f25ba096d013d",
-        "digest": "b04a2e44b3ab04a88db6ce8de14bfcef6685e770d189a90a0867f1e7e4c16b85",
-        "sha256": "6eafac8ae272e48bea63ddc1fc7f5efd89cb02b6ee203dcbf9cc5e05c079e2b7"
+        "key": "4b077f92ef57d3b525f2512b312103ca380e583ce9e6184e557b9fd27600d9a9",
+        "digest": "49591f05e4f17576ecd9626a07c939ec8f443bf0e30da622ae486c522915c2d9",
+        "sha256": "5da1ebe163e72dc2d8f26ee87ce7121050237136917cc3cc28e821594717e167"
+      }
+    },
+    {
+      "id": "runeditrun/base-history-fc087ac",
+      "source": {
+        "kind": "local",
+        "paths": [
+          ".github/workflows/run-demo.yml"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "fc087acfd6ba2561f52cec2bd85fbdbda66cde0f",
+          "path": ".",
+          "paths": [
+            "export/run-demo.yml"
+          ]
+        },
+        "mappings": [
+          {
+            "path": ".github/workflows/run-demo.yml",
+            "originPath": "export/run-demo.yml"
+          }
+        ]
+      },
+      "baseline": {
+        "key": "837637ef1d719127a7ef08cc3efe00a1f94a34594c4fb71362c234f146195d7a",
+        "digest": "cbf65a0bbb7c4caf94aab6bb3cc4119ae0316de8d8d9ededf1266ba482598d93",
+        "sha256": "f96a085804d4d955019b81a213732cf53e13e4456866eb87e9e257bcfe086989"
       }
     },
     {
@@ -2962,6 +2984,7 @@
           "src/evidence/agent/tailoring-interpret.ts",
           "src/evidence/agent/tailoring-storage.ts",
           "src/evidence/agent/types.ts",
+          "src/evidence/agent/upload-review.ts",
           "src/evidence/agent/view.ts",
           "src/evidence/answer/archive.ts",
           "src/evidence/answer/format.ts",
@@ -3496,6 +3519,7 @@
           "tests/helpers/training-browser.mjs",
           "tests/helpers/trust-availability-browser.mjs",
           "tests/helpers/trust-journey.mjs",
+          "tests/helpers/upload-review-journey.mjs",
           "tests/helpers/vendor-journey.mjs",
           "tests/helpers/vendor-review-journey.mjs",
           "tests/helpers/worker.ts",
@@ -3576,7 +3600,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "acb769b67587d7fd197c923dd0e03f7b98b08dbc00639cfc959701e2a6f52f4c",
+      "sha256": "74f891a2fb656ecdc20f76217eb1d34637fb50464aae6307a2835e64044ed063",
       "executable": false
     },
     "AGENTS.md": {
@@ -3592,7 +3616,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "8cbaa2d475a0ecab0362c2ed2ad117e043578df052f8f7b65d492466af7b36d7",
       "executable": false
     },
     "DEMO.md": {
@@ -3700,7 +3724,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "b500b8a1840ab37d1d850759868d084ddce89a016663e1f0491a4bfba01220fa",
       "executable": false
     },
     "LICENSE": {
@@ -4576,7 +4600,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "69f3ed46bd13ebf7255d547825aa43b3ec893e5fd67b730294af698c7f0756b5",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4833,6 +4857,10 @@
     },
     "src/evidence/agent/types.ts": {
       "sha256": "b4607efcbbbb611d3eb26bc98bb2a57334aa5c3797d7d351be4912ce1681a7e6",
+      "executable": false
+    },
+    "src/evidence/agent/upload-review.ts": {
+      "sha256": "0b65bb2923658e6dacc63dc02e8fc6ec5150b0c60157fc611ca5b094d2e8a0af",
       "executable": false
     },
     "src/evidence/agent/view.ts": {
@@ -5280,7 +5308,7 @@
       "executable": false
     },
     "src/evidence/door.ts": {
-      "sha256": "4ea269c7b3db7a8fc54baaf20ccfe65c6307a9a5465f703e2c2aa404c08df64b",
+      "sha256": "33542ced7b42e80fcd7dbabbbc93de687c68baaa386518e3733748e0a617e54d",
       "executable": false
     },
     "src/evidence/erase/archive.ts": {
@@ -5384,7 +5412,7 @@
       "executable": false
     },
     "src/evidence/http.ts": {
-      "sha256": "2d22fa1a6adbee21272d434b637c167fab92b6e3608660f8d1fd744f9357fc8e",
+      "sha256": "25e7d50e3d6b466c06eb5d50eafc9fdc21da81c5360e201111d3f1a03406a81a",
       "executable": false
     },
     "src/evidence/identity/catalogue.ts": {
@@ -6868,7 +6896,7 @@
       "executable": false
     },
     "src/evidence/view.ts": {
-      "sha256": "2a149f88ced2c6f1d992c79d6d4ce62a033afc18befadd225389eec7f6e53e18",
+      "sha256": "697429880797a8ae29b212305a82549e4e79b317b1958b99fa4408b1a29e5464",
       "executable": false
     },
     "src/evidence/visibility.ts": {
@@ -8044,7 +8072,7 @@
       "executable": false
     },
     "tests/agent.mjs": {
-      "sha256": "4741b5e7084f601b775e78d194f5d47edc6333d1feebe2d2af5bdc7011f081bc",
+      "sha256": "44761ce191c9dd17b2948c4e427b28c6a2b0b16b4615b9f0a904fc905ab7e91e",
       "executable": false
     },
     "tests/api.mjs": {
@@ -8449,6 +8477,10 @@
     },
     "tests/helpers/trust-journey.mjs": {
       "sha256": "fc30c9008f90619872769f90e5d694434f6fe67ecf24f0e6843eef983c350f1d",
+      "executable": false
+    },
+    "tests/helpers/upload-review-journey.mjs": {
+      "sha256": "4bb1e7838249c0ccec74c635f57e057dd763a2f54e0dce77f5db55a8a5eb22ab",
       "executable": false
     },
     "tests/helpers/vendor-journey.mjs": {
