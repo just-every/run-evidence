@@ -22,7 +22,7 @@ export const registry:Record<string,readonly string[]> = {...columns,...promiseC
 // product_audit without them; their entries restore with both empty.
 export const auditColumnsBefore:readonly string[] = programColumns.product_audit
 // Keep review assignments in custody without the local account binding.
-registry.policy_revisions = [...programColumns.policy_revisions, 'drafted_by_id']
+registry.policy_revisions = [...programColumns.policy_revisions, 'drafted_by_id', 'drafted_by_email']
 registry.policy_revision_reviewers = ['revision_id', 'person_id']
 // The destination owner's own sign-in is recorded before a restore, so audit
 // entries of destination authentication (auth.*) never make it non-empty.

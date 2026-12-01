@@ -34,11 +34,14 @@ reject it. The assignment ends when the reviewer records a decision, and only th
 assigned reviewer can make that decision while their access is current.
 
 Record the reviewer's departure in People to flag their pending drafts in Handover.
-The installation owner can transfer each review there with a reason. Completed
-decisions keep their original attribution. Drafts without an assignment keep the
-existing decision flow. Custody restore keeps the assignment record. The owner
-must assign a reviewer on the restored installation before the pending review can
-be decided.
+Transfer each flagged review from Handover with a reason so the transfer appears
+in its history and the new reviewer is notified. Completed decisions keep their
+original attribution. Drafts without an assignment keep the existing decision
+flow.
+
+The custody archive keeps the assigned person, assignment history and drafter
+identity for separation of duties. An assignment needs an explicit reviewer
+selection on the restored installation before the reviewer can decide.
 
 ## Single sign-on
 

@@ -6,13 +6,15 @@ import type { Person } from '../program/people'
 import type { Flagged, handoverHistory } from './storage'
 // The handover desk: every responsibility of a departed person, its window and
 // state, single and bulk reassignment, and the reassignment history.
-export async function handoverPage(items: Flagged[], history: Awaited<ReturnType<typeof handoverHistory>>, current: Person[], windowDays: number, person: string, owner: string, isOwner: boolean, reviewers: Person[]) {
+export async function handoverPage(items: Flagged[], history: Awaited<ReturnType<typeof handoverHistory>>, current: Person[], windowDays: number, person: string, owner: string, isOwner: boolean, reviewOptions: ReadonlyMap<string, Person[]>) {
  const key = (i: Flagged) => `${i.kind}:${i.item_id}:${i.role}`
  const transferable = items.filter(i => isOwner || i.kind !== 'policy-review')
  const rows = items.map(i => {
   const review = i.kind === 'policy-review', label = review ? 'New reviewer' : 'New owner'
+  const successors = review ? reviewOptions.get(i.item_id) ?? [] : current
   const form = review && !isOwner ? 'The installation owner can reassign this review.' :
-   `<form method="post" action="/app/handover/reassign"><input type="hidden" name="person_id" value="${escape(i.person_id)}"><input type="hidden" name="kind" value="${escape(i.kind)}"><input type="hidden" name="item_id" value="${escape(i.item_id)}"><input type="hidden" name="role" value="${escape(i.role)}"><label>${label}<select name="to_person_id" aria-label="${label} for ${escape(i.label)}" required>${personOptions(review ? reviewers : current)}</select></label><label>Reason<input name="reason" required maxlength="500"></label><button class="button-secondary">Reassign</button></form>`
+   review && !successors.length ? 'Add an eligible successor in Access.' :
+   `<form method="post" action="/app/handover/reassign"><input type="hidden" name="person_id" value="${escape(i.person_id)}"><input type="hidden" name="kind" value="${escape(i.kind)}"><input type="hidden" name="item_id" value="${escape(i.item_id)}"><input type="hidden" name="role" value="${escape(i.role)}"><label>${label}<select name="to_person_id" aria-label="${label} for ${escape(i.label)}" required>${personOptions(successors)}</select></label><label>Reason<input name="reason" required maxlength="500"></label><button class="button-secondary">Reassign</button></form>`
   return [`<a href="${escape(i.link)}">${escape(i.label)}</a><br><small>${review ? 'Policy draft review' : escape(i.kind) + ' · ' + escape(i.role)}</small>`, escape(`${i.person_name} · left ${i.departed_at.slice(0, 10)}`), stateChip(i.state) + `<br><small>Hand over by ${escape(i.deadline)}</small>`, form]
  })
  const list = slab(`<section aria-labelledby="handover-title"><h2 id="handover-title">Waiting for handover</h2><p class="panel-intro">Each responsibility of a person who left stays unowned until it is reassigned. Earlier observations, approvals and decisions keep the person who made them.</p>${table(['Responsibility', 'Departed owner', 'State', 'Reassign'], rows, 'Waiting for handover')}</section>`)

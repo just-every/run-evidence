@@ -23,7 +23,15 @@ import { fileQuery,assertBucket } from './files'
 export interface RestoreOptions {journal?:unknown;acceptUnverifiedHistory?:boolean}
 export async function decodePortable(env:Store,session:Session,reader:Reader,first:{data:any;bytes:Uint8Array;prefix:Uint8Array},options:RestoreOptions={}) {
  const head=first.data
- const policyFields = Array.isArray(head?.tables?.policy_revisions) && head.tables.policy_revisions.includes('drafted_by_id') ? registry.policy_revisions : programColumns.policy_revisions
+ // Earlier v10 archives predate both the reviewer table and drafter attribution.
+ // The table and attribution must arrive together so an incomplete registry cannot silently remove assignments.
+ const revisionFields = head?.tables?.policy_revisions
+ const hasDrafterId = Array.isArray(revisionFields) && revisionFields.includes('drafted_by_id')
+ const hasDrafterEmail = Array.isArray(revisionFields) && revisionFields.includes('drafted_by_email')
+ const hasReviewers = Object.hasOwn(head?.tables ?? {}, 'policy_revision_reviewers')
+ if (hasDrafterId !== hasReviewers || (hasDrafterEmail && !hasDrafterId)) fail('Unsupported or incomplete portable archive registry.')
+ const policyFields = hasDrafterEmail ? registry.policy_revisions
+  : hasDrafterId ? [...programColumns.policy_revisions, 'drafted_by_id'] : programColumns.policy_revisions
  if(head?.format!=='evidence-custody'||head.version!==10||!head.source||typeof head.source.lineage!=='string'||! /^[a-zA-Z0-9_-]{16,128}$/.test(head.source.lineage)||!Number.isSafeInteger(head.source.sequence)||head.source.sequence<0||!Number.isSafeInteger(head.source.generation)||!Number.isFinite(Date.parse(head.created_at))||![[],libraryTables,[...libraryTables,'inventory_decisions','inventory_group_events']].flatMap(absent => [absent,[...absent,'operation_steps']].flatMap(prior=>[prior,[...prior,'period_investigations','period_investigation_decisions']]).flatMap(prior=>[prior,[...prior,...vendorTables]]).flatMap(prior=>[prior,[...prior,...documentTables]])).flatMap(prior=>[prior,[...prior,...privacyTables]]).flatMap(prior=>[prior,[...prior,...vendorReviewTables]]).flatMap(prior=>[prior,[...prior,...answerTables]]).flatMap(prior=>[prior,[...prior,...tailoringTables]]).flatMap(prior=>[prior,[...prior,...codeManifestTables]]).flatMap(prior=>[prior,[...prior,...auditTables]]).flatMap(prior=>[prior,[...prior,...sharingTables]]).flatMap(prior=>[prior,[...prior,...evidenceDecisionTables]]).flatMap(prior=>[prior,[...prior,...trustTables]]).flatMap(prior=>[prior,[...prior,'trust_grant_records','trust_submissions']]).some(absent => [registry.product_audit,auditColumnsBefore].some(audit => JSON.stringify(head.tables)===JSON.stringify(Object.fromEntries(Object.entries(registry).filter(([t]) => !absent.includes(t)&&(!['privacy_exhibit_scopes','policy_revision_reviewers'].includes(t)||Object.hasOwn(head.tables,t))&&(!['promise_dependencies','promise_reviews','promise_revisions'].includes(t)||Object.hasOwn(head.tables,'promise_dependencies')||Object.hasOwn(head.tables,'promise_reviews'))).map(([t,c]) => [t,t==='product_audit'?audit:t==='policy_revisions'?policyFields:c]))))))fail('Unsupported or incomplete portable archive registry.')
  const sourceTables=Object.keys(head.tables)
  await checkHistory(env,head.source,options.journal,options.acceptUnverifiedHistory)

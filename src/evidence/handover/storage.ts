@@ -74,9 +74,9 @@ async function move(env: Bindings, actor: Actor, item: Flagged, to: { id: string
  } else if (item.kind === 'policy') statements.push(owned('policies'))
  else if (item.kind === 'policy-review') {
   if (!isOwner) throw new Refusal('Only the installation owner can transfer a policy review.', 403)
-  const draft = await env.DB.prepare('SELECT id,version,body_sha256,status,drafted_by,drafted_by_id FROM policy_revisions WHERE id=?').bind(item.item_id).first<RevisionRow>()
+  const draft = await env.DB.prepare('SELECT id,version,body_sha256,status,drafted_by,drafted_by_id,drafted_by_email FROM policy_revisions WHERE id=?').bind(item.item_id).first<Pick<RevisionRow, 'id' | 'version' | 'body_sha256' | 'status' | 'drafted_by' | 'drafted_by_id' | 'drafted_by_email'>>()
   if (!draft) throw new Refusal('Policy revision not found.', 404)
-  statements.push(...await assignReviewerStatements(env, actor, draft, to.id, item.person_id, now))
+  statements.push(...await assignReviewerStatements(env, actor, draft, to.id, item.person_id, now, true))
  }
  else if (item.kind === 'risk') statements.push(owned('risks'))
  else if (item.kind === 'vendor') statements.push(owned('vendors'))

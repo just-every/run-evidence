@@ -13,7 +13,7 @@ import { libraryControls } from '../library'
 import { reassignOnPublish } from '../attest/storage'
 import { Refusal } from '../upload'
 import { validDate } from '../model'
-import { assignReviewerStatements, availableReviewers, canReviewPolicy, commitPolicyReview, isDrafter, policyReviewer } from './reviewers'
+import { assignReviewerStatements, availableReviewers, canReviewPolicy, commitPolicyReview, eligibleReviewers, isDrafter, policyReviewer } from './reviewers'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 export function policyHandler(clock: () => Date) {
@@ -39,17 +39,18 @@ export function policyHandler(clock: () => Date) {
   { method: 'POST', pattern: both('/policies'), run: async c => { const created = await draftPolicy(c.env, c.actor, await readInput(c.request, 262144), c.now); return done(c, `/app/policies/${created.policy}/revisions/${created.revision}`, created, 201) } },
   { method: 'GET', pattern: both(`/policies/${id}/revisions/${id}`), run: async (c, m) => {
    const r = await requireRevision(c.env, m[1], m[2]), reviewer = await policyReviewer(c.env, r.id)
-   if (c.isApi) return json({ ...r, drafted_by_id: undefined, reviewer: reviewer && { id: reviewer.id, name: reviewer.name, departed: !!reviewer.departed } })
+   if (c.isApi) return json({ ...r, drafted_by_id: undefined, drafted_by_email: undefined, reviewer: reviewer && { id: reviewer.id, name: reviewer.name, departed: !!reviewer.departed } })
    const path = `/app/policies/${m[1]}/revisions/${m[2]}`
    const draft = r.status === 'draft', isOwner = !c.delegate
    const canDecide = draft && (reviewer
     ? reviewer.operator_id === c.actor.id && await canReviewPolicy(c.env, r.id, c.actor.id)
-    : !c.delegate || !isDrafter(r, c.actor.id, c.delegate.name))
+    : !c.delegate || !isDrafter(r, c.actor.id, c.delegate.name, c.delegate.email))
    const decideForm = canDecide ? `<form method="post" action="${path}/decision"><input type="hidden" name="body_sha256" value="${r.body_sha256}"><label>Decision<select name="decision" aria-label="Decision">${options(['approved', 'rejected'])}</select></label><label>Note<input name="note" maxlength="1000"></label><button>Record decision on this exact text</button></form>` : ''
-   const candidates = draft && isOwner ? (await availableReviewers(c.env)).filter(p => !isDrafter(r, p.operator_id, p.display_name)) : []
-   const named = reviewer ? `<p>Assigned reviewer: ${escape(reviewer.name)}${reviewer.departed ? ' · <a href="/app/handover">Reviewer left</a>' : ''}.</p>` : ''
-   const reviewerForm = draft && isOwner ? (candidates.length
-    ? `<form method="post" action="${path}/reviewer"><input type="hidden" name="body_sha256" value="${r.body_sha256}"><input type="hidden" name="current_reviewer_person_id" value="${reviewer?.id ?? ''}"><label>Policy reviewer<select name="reviewer_person_id" required>${personOptions(candidates, reviewer?.id, 'Choose a reviewer')}</select></label><button class="button-secondary">${reviewer ? 'Change reviewer' : 'Assign reviewer'}</button></form>`
+   const canAssign = draft && isOwner && !reviewer?.departed
+   const candidates = canAssign ? eligibleReviewers(await availableReviewers(c.env), r) : []
+   const named = reviewer ? `<p>Assigned reviewer: ${escape(reviewer.name)}${draft && reviewer.departed ? ` · <a href="/app/handover?person=${encodeURIComponent(reviewer.id)}">Reviewer left</a>` : ''}.</p>` : ''
+   const reviewerForm = canAssign ? (candidates.length
+    ? `<form method="post" action="${path}/reviewer"><input type="hidden" name="body_sha256" value="${r.body_sha256}"><input type="hidden" name="current_reviewer_person_id" value="${escape(reviewer?.id ?? '')}"><label>Policy reviewer<select name="reviewer_person_id" required>${personOptions(candidates, reviewer?.id, 'Choose a reviewer')}</select></label><button class="button-secondary">${reviewer ? 'Change reviewer' : 'Assign reviewer'}</button></form>`
     : '<p>Add a person with an active reviewing role in <a href="/app/roles">Access</a> to assign a review.</p>') : ''
    const publishForm = r.status === 'approved' ? `<form method="post" action="/app/policies/${m[1]}/revisions/${m[2]}/publish"><label>Effective date<input type="date" name="effective_date"></label><label>Material change<select name="material" aria-label="Material change"><option value="yes">Yes: everyone assigned an earlier version acknowledges this one</option><option value="no">No: earlier acknowledgments stand</option></select></label><label>Acknowledge by<input type="date" name="reassign_due"></label><button>Publish this revision</button></form>` : ''
    return page(`Policy version ${r.version}`, `${slab(`<section aria-labelledby="revision-title"><h2 id="revision-title">Version ${r.version} · ${escape(r.status)}</h2><p>Drafted by ${escape(r.drafted_by)} at ${when(r.drafted_at)}. Fingerprint <code>${r.body_sha256}</code>.${r.decided_by ? ` ${escape(r.status === 'rejected' ? 'Rejected' : 'Approved')} by ${escape(r.decided_by)} at ${when(r.decided_at)}${r.decision_note ? ': ' + escape(r.decision_note) : ''}.` : ''}${r.published_at ? ` Published ${when(r.published_at)}, effective ${when(r.effective_date)}, review due ${escape(r.review_due)}.` : ''}</p>${named}${r.status === 'draft' ? '<p class="panel-intro">Review this draft for applicability to your business before approval. Templates from the Evidence policy library are not legal advice.</p>' : ''}${policyMarkdown(r.body)}${reviewerForm}${decideForm}${publishForm}<p><a href="/app/policies">All policies</a>${reviewer?.operator_id === c.actor.id ? ' · <a href="/me">My compliance tasks</a>' : ''}</p></section>`)}`, 200, { owner: c.actor.name, active: 'policies' })
@@ -58,6 +59,7 @@ export function policyHandler(clock: () => Date) {
    const r = await requireRevision(c.env, m[1], m[2]), input = await readInput(c.request)
    if (input.body_sha256 !== r.body_sha256) throw new Refusal('The draft fingerprint does not match. Reload the revision and try again.', 409)
    const person = text(input, 'reviewer_person_id', 36), previous = text(input, 'current_reviewer_person_id', 36, true) || null
+   if ((await policyReviewer(c.env, r.id))?.departed) throw new Refusal('Transfer a departed reviewer’s assignment in Handover.', 409)
    await commitPolicyReview(c.env, await assignReviewerStatements(c.env, c.actor, r, person, previous, c.now))
    return done(c, `/app/policies/${m[1]}/revisions/${m[2]}`, { reviewer_person_id: person })
   } },
