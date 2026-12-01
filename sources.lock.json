@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "00bac7d319b8b93f1c583c11658e4027b5dbbdb8e1be0dd3b8af7b2756076b08",
+  "manifest": "36e517d31f238e3bd22bd50ba79e63a02ed3e416479d7283cb0e16b114de395c",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2739,6 +2739,7 @@
           "docs/API.md",
           "docs/AUDITOR-API.md",
           "docs/BACKUP-RESTORE.md",
+          "docs/CLAIMS.md",
           "docs/CODE-MANIFESTS.md",
           "docs/CUSTOMER-PROMISES.md",
           "docs/DRATA-IMPORT.md",
@@ -2756,6 +2757,9 @@
           "docs/TRACKERS.md",
           "docs/TRUST-UPDATES.md",
           "docs/USDP-CITATIONS.md",
+          "docs/contract/COVERAGE.json",
+          "docs/contract/ID-MAP.json",
+          "docs/verify.md",
           "examples/harbour-and-vine/README.md",
           "examples/harbour-and-vine/branding.json",
           "examples/harbour-and-vine/evidence-profile.json",
@@ -3642,7 +3646,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "6687825d68ab8a86f1df28d8fa152ae8d27d56f9d40ac78b890ac0a88fb9144f",
+      "sha256": "a0961f99a33c142e5819beb852f25cc6570b55c806bb04781fa8c96c545a0fa6",
       "executable": false
     },
     "AGENTS.md": {
@@ -3654,11 +3658,11 @@
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "90a44629f89c5df6ef142bf25181743a7a62943119c3ed5c94273714f709a2a3",
+      "sha256": "c7ace7b044a139023a59ac679243b965dbf61fb4fa5526ed9bc23cd242487c17",
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "bc9ab2321ec869f1c746dbb38166824b4ee24247cd79650ec4caaa13b1574a64",
+      "sha256": "66b900fceb1d17aa6b70f1a3a29d605fba308d057c801f2c77cf3a7336b36755",
       "executable": false
     },
     "DEMO.md": {
@@ -3701,8 +3705,20 @@
       "sha256": "0ea5c83fc2d07799ef24e6841c72a1f50b238952f30111848eb042fe23756d9c",
       "executable": false
     },
+    "docs/CLAIMS.md": {
+      "sha256": "5dab86305241249a98fd14158dd086d9c9df5500b395ae90185b0a13cd5cb965",
+      "executable": false
+    },
     "docs/CODE-MANIFESTS.md": {
       "sha256": "77430a3dca9c16e61c28344791790793dc61d36c0f88994edce9ad68a60d93da",
+      "executable": false
+    },
+    "docs/contract/COVERAGE.json": {
+      "sha256": "36bb089c4d2b69ba379834d05a5fd10948046588a449ba32eb97d0290749e767",
+      "executable": false
+    },
+    "docs/contract/ID-MAP.json": {
+      "sha256": "0eb175db2fc97d1ca0c0a9a7d76f93abdcd426fbdba6e2ef1094724b3ca34fbf",
       "executable": false
     },
     "docs/CUSTOMER-PROMISES.md": {
@@ -3769,8 +3785,12 @@
       "sha256": "a91d16434d7a8b3e7d2907474abd68382e0b0b6a602847575153d590a7db8ca3",
       "executable": false
     },
+    "docs/verify.md": {
+      "sha256": "6687825d68ab8a86f1df28d8fa152ae8d27d56f9d40ac78b890ac0a88fb9144f",
+      "executable": false
+    },
     "edition.json": {
-      "sha256": "00bac7d319b8b93f1c583c11658e4027b5dbbdb8e1be0dd3b8af7b2756076b08",
+      "sha256": "36e517d31f238e3bd22bd50ba79e63a02ed3e416479d7283cb0e16b114de395c",
       "executable": false
     },
     "examples/harbour-and-vine/branding.json": {
