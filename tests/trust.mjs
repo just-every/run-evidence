@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { socReport } from './helpers/pdf-fixture.mjs'
+import { decodeArchive } from './helpers/portable-format.mjs'
 import { runtime } from './helpers/runtime.mjs'
 import { promiseJourney } from './helpers/promise-journey.mjs'
 process.env.RER_SERVER_JOURNEY='1'
@@ -42,6 +43,7 @@ async function restrictedReports() {
   const control={name:'Signed SOC 2 report',group:'Access',proof:'Auditor-issued PDF',cadence:'annual'}
   await app.signin()
   await owner('/settings',{postal_address:'80 Test Street',notice_days:30,public_enabled:true})
+  const program=await post('/api/programs',{framework:'soc2',name:'SOC 2',legal_entity:'Assurance Example Inc.',report_type:'Type II',audit_from:'2026-01-01',audit_to:'2026-12-31'},201)
   const created=await app.fetch('/app/controls',{method:'POST',headers:{origin:app.origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(control)})
   assert.equal(created.status,303)
   const requirement=created.headers.get('location').split('/').at(-1)
@@ -70,15 +72,25 @@ async function restrictedReports() {
   assert.equal(requested.status,200)
   const requestCode=(await requested.text()).match(/readonly value="([a-f0-9]{64})"/)?.[1]
   assert.ok(requestCode)
-  const unrelated=await visitor(requestPath,{...prospect,email:'other@buyer.test'})
+  await post(requestPath,prospect,403,{origin:'null',cookie:''})
+  await post(requestPath,prospect,403,{origin:'null',cookie:'','sec-fetch-site':'same-site'})
+  const unrelated=await visitor(requestPath,{...prospect,email:'other@different.test',company:'Different Company'})
   const overview=await (await app.fetch(reportPath)).json()
   const approved=overview.requests.find(r=>r.email===prospect.email)
   assert.equal(approved.report_id,listing.id)
   assert.ok(!JSON.stringify(overview).includes(requestCode))
   const approvePath=ownerRequests+approved.id+'/approve'
+  const readChecklist=async()=> (await (await app.fetch('/api/programs/'+program.id)).json()).readiness.checklist.find(a=>a.area==='Trust center')
+  const initial=await readChecklist()
+  assert.deepEqual(initial.records.map(r=>r.state).sort(),['Awaiting review','Awaiting review','Published'])
+  assert.deepEqual([initial.ready,initial.total],[1,3])
   await post('/api/trust'+approvePath,approval,401,{cookie:''})
   await post('/api/trust'+approvePath,approval,403,{origin:'https://foreign.test'})
   await owner(approvePath,{...approval,expires_at:'2026-10-10'},400)
+  await owner('/settings',{postal_address:'80 Test Street',notice_days:30,public_enabled:false})
+  await owner(approvePath,approval,409)
+  assert.equal((await signedOut(requestPath)).status,404)
+  await owner('/settings',{postal_address:'80 Test Street',notice_days:30,public_enabled:true})
   await owner(ownerRequests+unrelated.id+'/deny',{reason:'Address was unrelated to the review'})
   await owner(ownerRequests+unrelated.id+'/approve',approval,409)
   const issue=await app.fetch('/app/trust'+approvePath,{method:'POST',headers:{origin:app.origin,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(approval)})
@@ -94,6 +106,12 @@ async function restrictedReports() {
   assert.match(await downloadPage.text(),/Private request code/)
   assert.equal((await download(path)).status,404,'link alone cannot download')
   assert.equal((await download(path,unrelated.request_code)).status,404,'another prospect cannot redeem this link')
+  const reviewed=await readChecklist()
+  assert.deepEqual([reviewed.ready,reviewed.total],[3,3])
+  assert.deepEqual(reviewed.records.map(r=>r.state).sort(),['Published','Reviewed · approved','Reviewed · denied'])
+  assert.ok(!JSON.stringify(reviewed).includes(prospect.email))
+  const drilldown=reviewed.records.find(r=>r.id===approved.id).href
+  assert.ok((await (await app.fetch(drilldown.split('#')[0])).text()).includes('id="'+drilldown.split('#')[1]+'"'))
 
   const newer=await upload(requirement,replacement,'later-report.pdf',receipt.id)
   const another=await owner('/reports',{title:'Later SOC 2 report',receipt_id:newer.id},201)
@@ -105,11 +123,21 @@ async function restrictedReports() {
   assert.match(file.headers.get('content-disposition'),/^attachment;/)
   assert.deepEqual(Buffer.from(await file.arrayBuffer()),original,'download is the exact original, even after supersession')
   const expiration=await visitor(requestPath,{...prospect,email:'expiry@buyer.test'})
+  const bucket=await app.mf.getR2Bucket('EXHIBITS')
+  await bucket.put(receipt.object_key,replacement)
+  await owner(ownerRequests+expiration.id+'/approve',approval,409)
+  await bucket.put(receipt.object_key,original)
   const expiring=await owner(ownerRequests+expiration.id+'/approve',approval,201)
   assert.ok(!(await (await app.fetch(reportPath)).text()).includes(link))
   assert.ok(!(await (await signedOut('/trust/feed')).text()).includes(prospect.email))
 
-  // Retain the listing and decision evidence while keeping both credentials local.
+  // Archive both a revoked and an active decision. History stays exact and
+  // neither installation-local credential participates in the transfer.
+  await Promise.all([owner(ownerRequests+approved.id+'/revoke',{}),owner(ownerRequests+approved.id+'/revoke',{})])
+  assert.equal((await signedOut(path)).status,404)
+  assert.equal((await download(path,requestCode)).status,404)
+  const expiryPath=new URL(expiring.url).pathname
+  assert.equal((await download(expiryPath,expiration.request_code)).status,200)
   const exported=await app.fetch('/api/archive/export')
   assert.equal(exported.status,200)
   const archive=await exported.arrayBuffer()
@@ -122,25 +150,30 @@ async function restrictedReports() {
    assert.equal(restored.status,200)
    const retained=await (await target.fetch(reportPath)).json()
    assert.ok(retained.listings.some(r=>r.id===listing.id&&r.sha256===receipt.sha256))
-   assert.ok(retained.requests.some(r=>r.id===approved.id&&r.decision==='approved'&&r.revoked_at))
+   assert.ok(retained.requests.some(r=>r.id===approved.id&&r.decision==='approved'&&r.revoked_at&&r.revoked_by))
    assert.ok(retained.requests.some(r=>r.id===unrelated.id&&r.decision==='denied'&&!r.revoked_at))
+   assert.ok(retained.requests.some(r=>r.id===expiration.id&&r.decision==='approved'&&!r.revoked_at&&!r.revoked_by&&!r.has_local_grant))
+   assert.match(await (await target.fetch('/app/trust/reports')).text(),/link inactive after restore/)
+   const reexported=await target.fetch('/api/archive/export')
+   assert.equal(reexported.status,200)
+   const before=decodeArchive(Buffer.from(archive)).allRows
+   const after=decodeArchive(Buffer.from(await reexported.arrayBuffer())).allRows
+   for(const table of ['trust_reports','trust_report_requests','trust_report_decisions'])assert.deepEqual(after[table],before[table],table)
    assert.equal((await target.fetch('/trust',{headers:{cookie:''}})).status,404)
    const reauthorized=await target.fetch('/api/archive/reauthorize',{method:'POST',headers:{origin:target.origin,'content-type':'application/json'},body:JSON.stringify({capability:'shares',subject:'*'})})
    assert.equal(reauthorized.status,200)
    assert.equal((await target.fetch(requestPath,{headers:{cookie:''}})).status,200)
    assert.equal((await target.fetch(path,{headers:{cookie:''}})).status,404,'reauthorization never restores old links')
+   assert.equal((await target.fetch(expiryPath,{headers:{cookie:''}})).status,404,'previously active link stays inactive')
   } finally { await target.close() }
 
-  await owner(ownerRequests+approved.id+'/revoke',{})
-  assert.equal((await signedOut(path)).status,404)
-  assert.equal((await download(path,requestCode)).status,404)
-  const expiryPath=new URL(expiring.url).pathname
-  assert.equal((await download(expiryPath,expiration.request_code)).status,200)
   await app.clock(approval.expires_at)
   assert.equal((await download(expiryPath,expiration.request_code)).status,404,'exact expiry is final')
   const audit=await app.db.prepare("SELECT outcome,revision FROM product_audit WHERE action='trust.report-download' AND actor_id=? ORDER BY rowid").bind(approved.id).all()
   assert.deepEqual(audit.results.map(r=>r.outcome),['refused','refused','succeeded','refused'])
   assert.ok(audit.results.every(r=>r.revision===receipt.sha256))
+  const revocations=await app.db.prepare("SELECT revision FROM product_audit WHERE action='trust.report-revoked' AND subject=?").bind(approved.id).all()
+  assert.deepEqual(revocations.results,[{revision:receipt.sha256}])
   console.log('PASS TRUST-001: report listing, specific prospect approval, exact PDF download, scope, denial, revocation, expiry and inactive custody restore')
  } finally { await app.close() }
 }

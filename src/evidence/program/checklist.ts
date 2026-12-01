@@ -11,6 +11,5 @@ export function checklist(requirements: RequirementState[]): ChecklistArea[] {
   area('Access reviews', included.filter(r => r.controls.some(c => c.library_id === 'AC-04')), r => r.ready),
   area('Vendor risk', included.filter(r => r.controls.some(c => c.library_id?.startsWith('VEN-'))), r => r.ready),
   area('Personnel', included.filter(r => r.controls.some(c => c.library_id?.startsWith('HR-'))), r => r.ready),
-  ...['Trust center', 'Auditor decisions', 'Questionnaires'].map(name => ({ area: name, ready: 0, total: 0, available: false, refs: [] })),
  ]
 }

@@ -45,15 +45,16 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     if(!['GET','HEAD','POST'].includes(request.method))throw new Refusal('Method not allowed.',405)
     const submit=request.method==='POST'
     // The no-referrer public form can send Origin:null on same-origin POSTs.
-    if(submit&&(![env.AUTH_ORIGIN,'null'].includes(request.headers.get('origin')??'')||request.headers.get('sec-fetch-site')==='cross-site'))throw new Refusal('Same-origin request required.',403)
+    const origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site')
+    if(submit&&(site==='cross-site'||(origin!==env.AUTH_ORIGIN&&!(origin==='null'&&site==='same-origin'))))throw new Refusal('Same-origin request required.',403)
     if(reportRequest) {
-     if(!submit)return reportRequestPage(await publicReport(env,reportRequest[1]))
-     const result=await requestReport(env,reportRequest[1],await readInput(request,8192),now)
+     if(!submit)return withoutHeadBody(request,await reportRequestPage(await publicReport(env,reportRequest[1])))
+     const result=await requestReport(env,reportRequest[1],await readInput(request,16384),now)
      return wantsJson?json(result,201):reportRequestedPage(result.request_code)
     }
     const [,id,token]=reportDownload!
     const result=await reportAccess(env,id,token,clock,submit?await readInput(request,4096):undefined)
-    return result instanceof Response?result:reportDownloadPage(result.title,path)
+    return result instanceof Response?result:withoutHeadBody(request,await reportDownloadPage(result.title,path))
    }
    const customer=/^\/trust\/customer\/([a-f0-9]{64})(?:\/feed|\/updates\/([a-f0-9-]{36})\/submissions)?$/.exec(path)
    if(path!=='/trust'&&path!=='/trust/feed'&&path!=='/trust/subprocessors'&&path!=='/trust/subscribe'&&!customer)throw new Refusal('Not found.',404)
@@ -94,3 +95,4 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
   }
  }
 }
+const withoutHeadBody=(request:Request,response:Response)=>request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response

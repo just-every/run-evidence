@@ -2,6 +2,7 @@ import type { Bindings } from '../../auth.server'
 import { requireCapability } from '../archive/capabilities'
 import { auditStatement, text, type Actor, type Input } from '../door'
 import { validDate } from '../model'
+import type { ChecklistArea } from '../program/checklist'
 import { safeHeaders } from '../review/frame'
 import { tokenDigest } from '../review/storage'
 import { receipt, storedBytes } from '../storage'
@@ -13,7 +14,7 @@ type Report = { id:string; title:string; receipt_id:string; sha256:string }
 type ReportReceipt = { id:string; filename:string; covered_from:string; covered_to:string; sha256:string }
 type ReportRequest = { id:string; report_id:string; email:string; company:string; reason:string; requested_at:string }
 type Decision = 'approved'|'denied'
-type OwnerRequest = ReportRequest & { title:string; decision:Decision|null; review_reason:string|null; reviewed_name:string|null; reviewed_at:string|null; expires_at:string|null; revoked_at:string|null; can_approve:number }
+type OwnerRequest = ReportRequest & { title:string; decision:Decision|null; review_reason:string|null; reviewed_name:string|null; reviewed_at:string|null; expires_at:string|null; revoked_at:string|null; revoked_by:string|null; can_approve:number; has_local_grant:number }
 type IssuedReport = { id:string; email:string; title:string; expires_at:string; url:string }
 
 export const reportSecret = /[a-f0-9]{64}/.source
@@ -48,8 +49,9 @@ export async function publicReport(env:Bindings,id:string) {
 export async function ownerReports(env:Bindings,includeReceiptChoices:boolean,now:Date) {
  const [listings,requests,receipts,rules]=await Promise.all([
   env.DB.prepare(`SELECT t.*,e.filename,(${eligible}) AS eligible ${publishedReports} ORDER BY t.published_at DESC,t.id`).all<Report&{filename:string;published_name:string;published_at:string;eligible:number}>(),
-  env.DB.prepare(`SELECT q.*,t.title,d.decision,d.reason AS review_reason,d.reviewed_name,d.reviewed_at,d.expires_at,d.revoked_at,
-   (c.request_id IS NOT NULL AND ${eligible}) AS can_approve
+  env.DB.prepare(`SELECT q.*,t.title,d.decision,d.reason AS review_reason,d.reviewed_name,d.reviewed_at,d.expires_at,d.revoked_at,d.revoked_by,
+   (c.request_id IS NOT NULL AND ${eligible} AND ${publicEnabled}) AS can_approve,
+   (c.grant_hash IS NOT NULL) AS has_local_grant
    ${publishedReports} JOIN trust_report_requests q ON q.report_id=t.id
    LEFT JOIN trust_report_decisions d ON d.request_id=q.id LEFT JOIN trust_report_credentials c ON c.request_id=q.id
    ORDER BY q.requested_at DESC,q.id`).all<OwnerRequest>(),
@@ -58,6 +60,22 @@ export async function ownerReports(env:Bindings,includeReceiptChoices:boolean,no
   settings(env),
  ])
  return {listings:listings.results,requests:requests.results,receipts:receipts?.results??[],public_enabled:!!rules.public_enabled,now:now.toISOString()}
+}
+
+export async function reportChecklist(env:Bindings):Promise<ChecklistArea> {
+ const result=await env.DB.prepare(`SELECT t.id,t.published_at AS at,'Restricted report listing' AS label,
+  CASE WHEN ${eligible} AND ${publicEnabled} THEN 'Published' ELSE 'Unavailable' END AS state
+  ${publishedReports}
+  UNION ALL
+  SELECT q.id,q.requested_at,'Prospect access request',
+   CASE d.decision WHEN 'approved' THEN 'Reviewed · approved' WHEN 'denied' THEN 'Reviewed · denied' ELSE 'Awaiting review' END
+  FROM trust_report_requests q LEFT JOIN trust_report_decisions d ON d.request_id=q.id
+  ORDER BY at DESC,id`).all<{id:string;at:string;label:string;state:string}>()
+ // This installation-wide checklist also appears in program exports. Keep
+ // prospect details in the owner-only report register.
+ const records=result.results.map(r=>({id:r.id,href:'/app/trust/reports#record-'+r.id,label:r.label+' · '+r.at,state:r.state}))
+ const ready=records.filter(r=>r.state==='Published'||r.state.startsWith('Reviewed')).length
+ return {area:'Trust center',ready,total:records.length,available:true,refs:[],records}
 }
 
 export async function publishReport(env:Bindings,actor:Actor,input:Input,now:Date) {
@@ -104,7 +122,7 @@ export function reviewReportRequest(env:Bindings,actor:Actor,id:string,input:Inp
 export async function reviewReportRequest(env:Bindings,actor:Actor,id:string,input:Input,now:Date,decision:Decision) {
  const reason=text(input,'reason',1000)
  const row=await env.DB.prepare(`SELECT q.email,t.id AS report_id,t.title,t.sha256,t.receipt_id,
-  (c.request_id IS NOT NULL AND ${eligible}) AS can_approve
+  (c.request_id IS NOT NULL AND ${eligible} AND ${publicEnabled}) AS can_approve
   ${publishedReports} JOIN trust_report_requests q ON q.report_id=t.id
   LEFT JOIN trust_report_credentials c ON c.request_id=q.id WHERE q.id=?`).bind(id)
   .first<Pick<Report,'title'|'sha256'|'receipt_id'>&{report_id:string;email:string;can_approve:number}>()
@@ -115,6 +133,9 @@ export async function reviewReportRequest(env:Bindings,actor:Actor,id:string,inp
  if(approval) {
   await requireCapability(env,'shares')
   if(!row.can_approve)throw new Refusal('The eligible receipt or original request code is unavailable. Ask the prospect to submit a new request when the report is available.',409)
+  const original=await receipt(env,row.receipt_id)
+  if(!original||original.sha256!==row.sha256||!await storedBytes(env,original))
+   throw new Refusal('The original report PDF is unavailable. Restore the verified bytes before approving access.',409)
  }
  try {
   await env.DB.batch([
@@ -131,11 +152,16 @@ export async function reviewReportRequest(env:Bindings,actor:Actor,id:string,inp
 }
 
 export async function revokeReport(env:Bindings,actor:Actor,id:string,now:Date) {
- const row=await env.DB.prepare("SELECT revoked_at FROM trust_report_decisions WHERE request_id=? AND decision='approved'").bind(id).first<{revoked_at:string|null}>()
+ const row=await env.DB.prepare(`SELECT d.revoked_at,t.sha256 FROM trust_report_decisions d
+  JOIN trust_report_credentials c ON c.request_id=d.request_id
+  JOIN trust_report_requests q ON q.id=d.request_id JOIN trust_reports t ON t.id=q.report_id
+  WHERE d.request_id=? AND d.decision='approved' AND c.grant_hash IS NOT NULL`).bind(id).first<{revoked_at:string|null;sha256:string}>()
  if(!row)throw new Refusal('Report grant not found.',404)
  if(!row.revoked_at)await env.DB.batch([
   env.DB.prepare('UPDATE trust_report_decisions SET revoked_at=?,revoked_by=? WHERE request_id=? AND revoked_at IS NULL').bind(now.toISOString(),actor.id,id),
-  auditStatement(env,actor,'trust.report-revoked',id,now),
+  env.DB.prepare(`INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at,revision)
+   SELECT ?,'owner',?,?,'trust.report-revoked',?,'succeeded','',?,? WHERE changes()=1`)
+   .bind(crypto.randomUUID(),actor.id,actor.name,id,now.toISOString(),row.sha256),
  ])
  return {revoked:true}
 }
