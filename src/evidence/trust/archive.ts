@@ -18,6 +18,11 @@ export const trustColumns = {
  trust_delivery_events:['id','delivery_id','provider','event_id','fingerprint','conflict','state','detail','occurred_at','received_at'],
 } as const
 export const trustTables=Object.keys(trustColumns)
+export const trustControlColumns = {
+ trust_control_categories:['id','name','published'],
+ trust_control_tests:['category_id','test_id'],
+} as const
+export const trustControlTables = Object.keys(trustControlColumns)
 export const trustLocal = {
  trust_credentials:['id','kind','subject_id','token_hash','created_at','expires_at','used_at'],
  trust_mail_webhooks:['provider','secret_ciphertext','secret_iv','updated_by','updated_at'],

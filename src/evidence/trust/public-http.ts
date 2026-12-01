@@ -10,6 +10,7 @@ import { publicFeed } from './data'
 import { subprocessorList } from './updates'
 import { deliveryWebhook } from './events'
 import { confirmationPage,trustMessage,trustPublicPage } from './public-view'
+import { publicControlStatus } from './control-status'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:safeHeaders})
 export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
  return async(request:Request,original:Bindings):Promise<Response|null>=>{
@@ -62,13 +63,13 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
    if(!['GET','HEAD'].includes(request.method))throw new Refusal('Method not allowed.',405)
    const category=url.searchParams.get('category'),categoryRows=await categories(env)
    if(category&&!categoryRows.some(c=>c.slug===category))throw new Refusal('Choose a listed category.')
-   const [updates,subprocessors]=await Promise.all([publicFeed(env,grant?.id??null,category,now),subprocessorList(env,now)])
+   if(path==='/trust/subprocessors')return json(await subprocessorList(env,now))
+   const [updates,subprocessors,controlStatus]=await Promise.all([publicFeed(env,grant?.id??null,category,now),subprocessorList(env,now),publicControlStatus(env,now)])
    const permissions=grant?await grantRecords(env,grant.id):[]
    const submissions=grant?(await env.DB.prepare('SELECT * FROM trust_submissions WHERE grant_id=? ORDER BY submitted_at,id').bind(grant.id).all<import('./grants').Submission>()).results:[]
    if(grant)await auditStatement(env,grantActor(grant),'trust.customer-read',grant.id,now,'succeeded','Named records: '+updates.filter(u=>permissions.some(p=>p.update_id===u.id)).map(u=>u.id).join(', ')).run()
-   if(path==='/trust/subprocessors')return json(subprocessors)
    const legalEntities=wantsJson?[]:(await env.DB.prepare("SELECT DISTINCT legal_entity FROM programs WHERE trim(legal_entity)<>'' ORDER BY legal_entity").all<{legal_entity:string}>()).results.map(p=>p.legal_entity)
-   return wantsJson?json({updates,subprocessors,categories:categoryRows,permissions,submissions}):trustPublicPage(updates,subprocessors,categoryRows,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities)
+   return wantsJson?json({updates,subprocessors,categories:categoryRows,control_status:controlStatus,permissions,submissions}):trustPublicPage(updates,subprocessors,categoryRows,controlStatus,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities)
   }catch(error) {
    if(error instanceof Refusal)return wantsJson?json({error:error.message},error.status):new Response(error.message+'\n',{status:error.status,headers:{...safeHeaders,'content-type':'text'+'/'+'plain; charset=utf-8'}})
    return json({error:'Trust storage unavailable; no result is claimed.'},503)
