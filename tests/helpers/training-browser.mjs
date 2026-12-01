@@ -61,6 +61,15 @@ export async function trainingBrowser(app, ownerCookie, right) {
  } finally { app.setCookie(ownerCookie); await bridge.close() }
 }
 
+export async function acceptLearnerMail(app, email) {
+ const mail = app.messages.filter(m => m.to?.includes(email)).at(-1)
+ const token = new URL(mail.html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;', '&'), app.origin).searchParams.get('token')
+ app.setCookie('')
+ const confirmed = await app.fetch('/auth/confirm', { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify({ token }) })
+ assert.equal(confirmed.status, 303)
+ return confirmed.headers.getSetCookie().map(x => x.split(';')[0]).join('; ')
+}
+
 export async function localTrainingBrowser(app, ownerCookie, right) {
  const bridge = await browserBridge(app, 'local-training'), { origin, capture } = bridge
  const email = 'local-learner@cedar-ridge.test'

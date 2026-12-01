@@ -80,9 +80,9 @@ try{
   assert.equal(digest(parsed.envelope.manifest),parsed.envelope.sha256)
   assert.equal(parsed.manifest.rows.receipts.length,5);assert.deepEqual(parsed.manifest.rows.receipts,before.receipts)
   assert.ok(!parsed.envelope.manifest.includes('token_hash'));assert.ok(!parsed.envelope.manifest.includes(grant.review_url.split('/').at(-1)))
-  assert.ok(!Object.hasOwn(parsed.manifest.rows,'local_learner_invitations'))
-  assert.ok(!parsed.envelope.manifest.includes(localInvitation) && !parsed.envelope.manifest.includes(localSession.split('=')[1]))
-  assert.equal(parsed.manifest.rows.product_audit.filter(r=>r.action==='auth.local-learner-signed-in'&&r.actor_id===localPerson).length,1)
+  assert.ok(!Object.hasOwn(parsed.header.tables,'local_learner_invitations'))
+  assert.ok(!raw.includes(localInvitation) && !raw.includes(localSession.split('=')[1]))
+  assert.equal(parsed.allRows.product_audit.filter(r=>r.action==='auth.local-learner-signed-in'&&r.actor_id===localPerson).length,1)
   assert.equal(parsed.manifest.files.filter(f=>!f.available).length,1);assert.equal(parsed.entries.length,4)
   for(const e of parsed.entries){const f=parsed.manifest.files.find(f=>f.path===e.path);assert.equal(digest(e.bytes),f.sha256);assert.equal(e.bytes.length,f.size)}
   const dry=await(await app.fetch('/api/archive/export?dry-run=1')).json();assert.equal(dry.available,4);assert.equal(dry.missing.length,1)

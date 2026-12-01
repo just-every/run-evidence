@@ -8067,7 +8067,7 @@
       "executable": false
     },
     "tests/archive.mjs": {
-      "sha256": "82c95688ade450a94eff0e03caa2474baa946538c676ee81e62949cb005b6d5e",
+      "sha256": "fdb75e1fcb424e2d4ceae2af0dd8cbf231729afd9fd1606849d567a1ffb3dee5",
       "executable": false
     },
     "tests/browser.mjs": {
@@ -8455,7 +8455,7 @@
       "executable": false
     },
     "tests/helpers/training-browser.mjs": {
-      "sha256": "8c300612a45a480a7f9bde643ae83dfb9fe214ff6a61a479cdde9ff623bb20bb",
+      "sha256": "0f90ff848b95f575dafa727820efaf972edbafe3f5c038f837ae321cdc1e8031",
       "executable": false
     },
     "tests/helpers/trust-availability-browser.mjs": {
@@ -8627,7 +8627,7 @@
       "executable": false
     },
     "tests/training.mjs": {
-      "sha256": "84365b146366f236d6c45764891f8958f1f5e6df8c62169d95ce943ce16b2fea",
+      "sha256": "f70c05e9b33fc0b284afbc103e56c04892e6641c25c5cc2c06cf229afc14eb17",
       "executable": false
     },
     "tests/trust-browser.mjs": {

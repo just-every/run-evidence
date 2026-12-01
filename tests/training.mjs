@@ -1,4 +1,4 @@
-import { localTrainingBrowser, trainingBrowser } from './helpers/training-browser.mjs'
+import { trainingBrowser, localTrainingBrowser, acceptLearnerMail } from './helpers/training-browser.mjs'
 // Shipped training, campaigns, assessments and completion sources through
 // public doors: owner JSON doors, Base invitations and member sign-in for
 // learners, the employee door, the Connections door for KnowBe4 and the Cron
@@ -36,14 +36,6 @@ const post = async (path, body, status = 201) => { const r = await app.fetch(pat
 const get = async path => { const r = await app.fetch(path); assert.equal(r.status, 200, path); return r.json() }
 const course = id => courses.find(c => c.id === id)
 const originalAwareness = courseRevisions.filter(c => c.id === 'security-awareness').sort((a, b) => a.revision - b.revision)[0]
-async function acceptInvitation(email) {
- const mail = app.messages.filter(m => m.to?.includes(email)).at(-1)
- const token = new URL(mail.html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;', '&'), app.origin).searchParams.get('token')
- app.setCookie('')
- const confirmed = await app.fetch('/auth/confirm', { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify({ token }) })
- assert.equal(confirmed.status, 303)
- return confirmed.headers.getSetCookie().map(x => x.split(';')[0]).join('; ')
-}
 const people = {}
 let ownerCookie, nina
 const assignmentsOf = async email => (await get('/api/training')).assignments.filter(a => a.email === email)
@@ -87,7 +79,7 @@ try {
   assert.deepEqual(assigned.filter(a => a.campaign !== 'Updated engineering awareness').map(a => a.revision), [originalAwareness.revision, originalAwareness.revision])
   assert.equal(assigned.find(a => a.campaign === 'Updated engineering awareness').revision, latestAwareness.revision)
   await post(`/api/people/${nina}/invite`, {}, 202)
-  app.setCookie(await acceptInvitation('nina@northstar.test'))
+  app.setCookie(await acceptLearnerMail(app, 'nina@northstar.test'))
   const shown = await get('/api/me/training/security-awareness')
   assert.equal(shown.revision, originalAwareness.revision)
   assert.deepEqual(shown.lessons, originalAwareness.lessons)
