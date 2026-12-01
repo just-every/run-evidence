@@ -82,3 +82,13 @@ export function validateExtraction(value:Extraction) {
  }
  if(new Set(value.fields.map(f=>f.id)).size!==value.fields.length)throw new Refusal('Duplicate review field.')
 }
+
+// OCR text remains visible for inspection, but only retained fields can supply
+// an OCR passage to a questionnaire after approval. A correction can replace
+// the approved passage without rewriting the original machine text.
+export function auditReportPassage(snapshot: Extraction, quote: string) {
+ const page = snapshot.pages.findIndex((text, i) => !snapshot.ocr_pages?.includes(i + 1) && text.includes(quote))
+ if (page >= 0) return { page: page + 1, text: snapshot.pages[page] }
+ const field = snapshot.fields.find(f => snapshot.ocr_pages?.includes(f.page) && f.quote.includes(quote))
+ return field ? { page: field.page, text: field.quote } : null
+}

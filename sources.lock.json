@@ -4876,7 +4876,7 @@
       "executable": false
     },
     "src/evidence/answer/sources.ts": {
-      "sha256": "8799a673c75494d822efb9ddf41920cdd61b5aedebbc9ed6ac70c66fe0724947",
+      "sha256": "3ba48508f669509c3f291b80f1209915f0df438e99b9f80ddbde57ce50dd100e",
       "executable": false
     },
     "src/evidence/answer/storage.ts": {
@@ -4916,7 +4916,7 @@
       "executable": false
     },
     "src/evidence/archive/feature-records.ts": {
-      "sha256": "54aa5a04518e1619713bd9c0bb24f0e29bb56abdfe2e3050e57b6de37b176e0a",
+      "sha256": "af04e3682aee114091afa2dd0dc32ac3169ea80d82a2b14fa93298290f967a1b",
       "executable": false
     },
     "src/evidence/archive/files.ts": {
@@ -6856,7 +6856,7 @@
       "executable": false
     },
     "src/evidence/vendor/review-model.ts": {
-      "sha256": "abbbb04f8f3afb40d20776c8586126dbe3be28da012dbc3474cbddd87360d14f",
+      "sha256": "7612e9b5addb303377d9e849a9fdbcde3960f7ef750fe2f51575a279b9a6db23",
       "executable": false
     },
     "src/evidence/vendor/review-storage.ts": {
@@ -8472,7 +8472,7 @@
       "executable": false
     },
     "tests/helpers/vendor-ocr-browser.mjs": {
-      "sha256": "d01be94cf1701b7802f932d786aa091a94fe0b9bd5cfea257ce51da08ecbca29",
+      "sha256": "a287a832633a6659e553e9434f5c1ea79de38c8245f6ffde22003dc2056ea84f",
       "executable": false
     },
     "tests/helpers/vendor-review-journey.mjs": {
@@ -8644,7 +8644,7 @@
       "executable": false
     },
     "tests/vendor-browser.mjs": {
-      "sha256": "f9276462d5c5bba13fc23b0452ee20745494cc6d5308cb623305847958b9dbcb",
+      "sha256": "40fd23e0ce0681b5a20ac43e14cf2b3e8db0c1601668bac24036c7c90e6c9d58",
       "executable": false
     },
     "tests/vulns.mjs": {

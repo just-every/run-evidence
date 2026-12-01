@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { scannedPdfFixture } from './pdf-fixture.mjs'
 import { runtime } from './runtime.mjs'
 
-export async function vendorOcrBrowser({ page, context, origin, person, otherVendor, capture }) {
+export async function vendorOcrBrowser({ page, context, origin, person, program, otherVendor, capture }) {
  const width = 1120, height = 460
  const data = await page.evaluate(({ width, height }) => {
   const canvas = document.createElement('canvas')
@@ -99,6 +99,7 @@ export async function vendorOcrBrowser({ page, context, origin, person, otherVen
   assert.equal(proposed.profile.risk_tier, before.profile.risk_tier)
   assert.deepEqual(await (await page.request.get(route + '/download')).body(), original)
   let decisionPage = review
+  let correctedPassage
   if (page.viewportSize().width === 1440) {
    // The client can submit imperfect OCR. A named decision still has to use
    // the latest review, with corrections inspectable beside the original image.
@@ -114,6 +115,7 @@ export async function vendorOcrBrowser({ page, context, origin, person, otherVen
    const second = await (await page.request.get(secondApi)).json()
    const field = second.snapshot.fields.find(f => f.kind === 'exception')
    const quote = 'Tested-control exception: The access review was late.'
+   correctedPassage = quote
    const correction = { snapshot_hash: second.review.snapshot_hash, field_id: field.id, value: 'The access review was late.', page: '3', quote, reason: 'Transcribed the original image.' }
    assert.equal((await page.request.post(secondApi + '/correct', { headers: { origin }, data: correction })).status(), 400)
    assert.equal((await page.request.post(secondApi + '/correct', { headers: { origin }, data: { ...correction, page: '2', reviewer_transcription: 'yes' } })).status(), 400)
@@ -149,6 +151,27 @@ export async function vendorOcrBrowser({ page, context, origin, person, otherVen
   assert.ok(approved.findings.some(f => f.source_ref === id && /^exception:/.test(f.title) && /page 3:/.test(f.detail)))
   assert.deepEqual(await (await page.request.get(route + '/download')).body(), original)
   if (page.viewportSize().width === 1440) {
+   const reviewId = new URL(decisionPage).pathname.split('/').at(-1)
+   const sources = origin + '/api/questionnaires/sources'
+   const select = quote => page.request.post(sources, { headers: { origin }, data: { kind: 'audit-report', source_id: reviewId, quote } })
+   assert.equal((await select('The access review was fate.')).status(), 400)
+   const selected = await select(correctedPassage)
+   assert.equal(selected.status(), 201, await selected.text())
+   const { id: sourceId } = await selected.json()
+   const list = await (await page.request.get(origin + '/api/questionnaires')).json()
+   const source = list.sources.find(s => s.id === sourceId)
+   assert.equal(source.state, 'fail')
+   assert.equal(source.href, new URL(decisionPage).pathname + '/pages/3')
+   const questionnaire = await page.request.post(origin + '/api/questionnaires', { headers: { origin }, multipart: {
+    name: 'OCR citation review', program_id: program, id_column: 'id', question_column: 'question', answer_column: 'answer',
+    file: { name: 'ocr-citations.csv', mimeType: 'text/csv', buffer: Buffer.from('id,question,answer\nQ1,What access review exception was reported?,\n') },
+   } })
+   assert.equal(questionnaire.status(), 201, await questionnaire.text())
+   const drafts = '/api/questionnaires/' + (await questionnaire.json()).id + '/drafts'
+   const draft = await (await page.request.post(origin + drafts, { headers: { origin }, data: {} })).json()
+   const edit = await page.request.post(`${origin}${drafts}/${draft.id}/edit`, { headers: { origin }, data: { snapshot_hash: draft.snapshot_hash, question_id: 'Q1', source_id: sourceId } })
+   assert.equal(edit.status(), 201, await edit.text())
+   const draftPath = drafts + '/' + (await edit.json()).id
    const archive = await (await page.request.get(origin + '/api/archive/export')).body()
    const decisionApi = new URL(decisionPage.replace('/app/', '/api/')).pathname
    const expected = await (await page.request.get(origin + decisionApi)).json()
@@ -163,6 +186,10 @@ export async function vendorOcrBrowser({ page, context, origin, person, otherVen
     assert.deepEqual(restored.snapshot, expected.snapshot)
     assert.deepEqual(restored.decision, expected.decision)
     assert.deepEqual(Buffer.from(await (await target.fetch(new URL(route).pathname + '/download')).arrayBuffer()), original)
+    const restoredSources = await (await target.fetch('/api/questionnaires')).json()
+    assert.deepEqual(restoredSources.sources.find(s => s.id === sourceId), source)
+    const restoredDraft = await (await target.fetch(draftPath)).json()
+    assert.deepEqual(restoredDraft.snapshot.answers[0].citations, [source])
    } finally { await target.close() }
   }
   assert.deepEqual(outbound, [])
