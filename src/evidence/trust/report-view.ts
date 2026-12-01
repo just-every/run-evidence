@@ -36,7 +36,7 @@ export function ownerReportsPage(data:Awaited<ReturnType<typeof ownerReports>>,o
 export function reportRequestPage(report:{id:string;title:string}) {
  return reviewFrame('Request report access',`<h1>Request report access</h1><section class="panel"><h2>${escape(report.title)}</h2>
   <p>If the owner approves your request, they will send a download link to the email below.</p>
-  <form method="post" action="${reportRequestPath(report.id)}">
+  <form method="post" action="${escape(reportRequestPath(report.id))}">
   <label>Work email<input type="email" name="email" required maxlength="254"></label>
   <label>Company<input name="company" required maxlength="200"></label>
   <label>Reason for requesting this report<textarea name="reason" required maxlength="1000"></textarea></label>

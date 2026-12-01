@@ -6807,11 +6807,11 @@
       "executable": false
     },
     "src/evidence/trust/public-view.ts": {
-      "sha256": "885b710cf3c35d727dea6b75e497c32d2359dd5b9f36cf0e806d7327b376615f",
+      "sha256": "15be7c387760e4be33beb000b9b6b8506aed8af830bbe6eadc442d7fed64981c",
       "executable": false
     },
     "src/evidence/trust/report-view.ts": {
-      "sha256": "c4acb0766e38215ea730ab82b6e08c528e77d4d623bc01df1d5ebee44a6e5e7d",
+      "sha256": "995c3450a5c467c1f601c7586052be0a39f32e3f47bac3065d3a7cd1e4a79833",
       "executable": false
     },
     "src/evidence/trust/reports.ts": {
