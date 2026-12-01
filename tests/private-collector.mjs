@@ -1,5 +1,5 @@
-// CONNECT-001 through installed CLI + production HTTP/D1/R2. The private source
-// is an actual local Git repository; only the mail network edge is faked.
+// CONNECT-001 and DEVICE-002 through the installed CLI and HTTP/D1/R2.
+// Git uses a real local repository. The macOS command is replayed on Linux.
 process.env.RER_SERVER_JOURNEY = '1'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { runtime } from './helpers/runtime.mjs'
 const app = await runtime(), dir = await mkdtemp(join(tmpdir(), 'evidence-private-source-')), repo = join(dir, 'service')
-let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload
+let receiver = app, passed = 0, issued, reader, supported, unsupported, lastPayload, mac
 const server = createServer(async (req, res) => {
  try {
   const chunks = []; for await (const chunk of req) chunks.push(chunk)
@@ -29,15 +29,31 @@ const post = async (path, body, expected = 201, target = app) => {
 const get = async path => { const r = await app.fetch(path); assert.equal(r.status, 200); return r.json() }
 const v1 = (token, path, init = {}) => app.fetch(path, { ...init, headers: { cookie: '', authorization: 'Bearer ' + token, 'content-type': 'application/json' } })
 const resource = async () => (await (await v1(reader.token, '/v1/resources')).json()).data.filter(r => r.type === 'private.git.repository')
-const cli = async (token, repository = repo, connection = issued.id, label = 'Production service') => new Promise((done, fail) => {
- const p = spawn(process.execPath, [resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, '--repository', repository], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
+const runCli = (token, connection, label, mode, preload = []) => new Promise((done, fail) => {
+ const p = spawn(process.execPath, [...preload, resolve('scripts/private-collector.mjs'), '--origin', origin, '--connection', connection, '--label', label, ...mode], { env: { ...process.env, EVIDENCE_COLLECTOR_TOKEN: token }, stdio: ['ignore', 'pipe', 'pipe'] })
  let output = ''; p.stdout.on('data', b => output += b); p.stderr.on('data', b => output += b); p.once('error', fail); p.once('close', code => done({ code, output }))
 })
+const cli = (token, repository = repo, connection = issued.id, label = 'Production service') => runCli(token, connection, label, ['--repository', repository])
+const macCli = (token, connection, output) => {
+ const replay = `
+  import assert from 'node:assert/strict'
+  import childProcess from 'node:child_process'
+  import { syncBuiltinESMExports } from 'node:module'
+  childProcess.execFile = (command, args, options, done) => {
+   assert.equal(command, '/usr/bin/fdesetup')
+   assert.deepEqual(args, ['status'])
+   assert.deepEqual(options.env, { LC_ALL: 'C' })
+   done(null, { stdout: ${JSON.stringify(output)} })
+  }
+  syncBuiltinESMExports()
+ `
+ return runCli(token, connection, 'Design team Mac', ['--filevault'], ['--import', 'data:text/javascript,' + encodeURIComponent(replay)])
+}
 const clockNow = target => target.clock(new Date().toISOString())
-const scenario = async (name, fn) => { await fn(); console.log('PASS CONNECT-001: ' + name); passed++ }
+const scenario = async (name, fn) => { await fn(); console.log('PASS ' + name); passed++ }
 try {
  await app.signin(); await clockNow(app)
- await scenario('owner reviews the private collector, installs it against real Git, reconciles its exact reads and sees unsupported checks as unknown', async () => {
+ await scenario('CONNECT-001: owner reviews the private collector, installs it against real Git, reconciles its exact reads and sees unsupported checks as unknown', async () => {
   await post('/api/collectors', { label: 'Production service' }, 400)
   assert.equal((await app.fetch('/api/collectors', { method: 'POST', headers: { origin: app.origin, cookie: '', 'content-type': 'application/json' }, body: '{}' })).status, 401)
   issued = await post('/api/collectors', { label: 'Production service', reviewed: 'yes' })
@@ -80,7 +96,67 @@ try {
   const recovered = await get('/api/tests/' + supported)
   assert.equal(recovered.latest[0].result, 'pass'); assert.ok(recovered.runs.some(r => r.unknown === 1))
  })
- await scenario('PORTABLE-001 / credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
+ await scenario('DEVICE-002: Mac FileVault off, on, unreadable and stale preserve history and connection scope', async () => {
+  const label = 'Design team Mac', type = 'private.macos.device', profile = 'private-macos'
+  const setup = await (await app.fetch('/app/collectors?profile=' + profile)).text()
+  assert.match(setup, /FileVault probe/)
+  assert.match(setup, /name="stale_days"[^>]*value="14"/)
+  await post('/api/collectors', { profile, label }, 400)
+  await post('/api/collectors', { profile, label, reviewed: 'yes', stale_days: 0 }, 400)
+  mac = await post('/api/collectors', { profile, label, reviewed: 'yes' })
+  const spare = await post('/api/collectors', { profile, label, reviewed: 'yes', stale_days: 1 })
+  const path = '/connections/' + mac.id
+  const detail = () => get('/api' + path)
+  const render = async suffix => (await app.fetch('/app' + suffix)).text()
+  const report = (payload, token = mac.token) => app.fetch(`/collectors/${mac.id}/observations`, {
+   method: 'POST', headers: { cookie: '', authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(payload),
+  })
+  assert.deepEqual((await detail()).filevault, { status: 'unknown', checkedAt: null })
+  assert.match(await render(path), /--filevault/)
+  assert.equal((await app.fetch('/api' + path, { headers: { cookie: '' } })).status, 401)
+  assert.equal((await report({}, reader.token)).status, 401)
+  await post('/api' + path + '/schedule', { minutes: 15 }, 409)
+  await post('/api' + path + '/collect', {}, 409)
+  const test = (await post('/api/tests', { name: 'Mac laptop disk encryption', resourceType: type, criteria: JSON.stringify([{ attribute: 'filevault_enabled', op: 'equals', value: true }]), controls: ['END-01'], cadence: 'hourly', category: 'device' })).id
+  const testDetail = () => get('/api/tests/' + test)
+  const devices = (await (await v1(reader.token, '/v1/resources')).json()).data.filter(r => r.type === type)
+  const resultFor = async connection => (await testDetail()).latest.find(o => o.resource_id === devices.find(r => r.unique_id === connection.id).id).result
+  const check = async (status, output, code, result) => {
+   await clockNow(app)
+   const collected = await macCli(mac.token, mac.id, output)
+   assert.equal(collected.code, code)
+   const checkedAt = lastPayload.observedAt
+   assert.deepEqual((await detail()).filevault, { status, checkedAt })
+   assert.equal(await resultFor(mac), result)
+   assert.match(await render('/connections'), new RegExp(`FileVault ${status}<br><small>Last check <time datetime="${checkedAt}"`))
+   return checkedAt
+  }
+  const offAt = await check('off', 'FileVault is Off.\n', 0, 'fail')
+  const off = { revision: 'private-macos/v1', outcome: 'complete', observedAt: offAt, resource: { uniqueId: label, displayName: label, attributes: { filevault_enabled: false } } }
+  assert.deepEqual(lastPayload, off)
+  assert.equal((await report(off, spare.token)).status, 401)
+  assert.equal((await report({ ...off, revision: 'private-git/v1' })).status, 400)
+  assert.equal((await report({ ...off, resource: { ...off.resource, attributes: { filevault_enabled: true, serial: 'disallowed' } } })).status, 400)
+  assert.equal((await report(off)).status, 409)
+  await check('on', 'FileVault is On.\n', 0, 'pass')
+  assert.equal(await resultFor(spare), 'unknown')
+  const unreadAt = await check('unknown', 'Unexpected status with private diagnostics', 1, 'unknown')
+  assert.deepEqual(lastPayload, { revision: 'private-macos/v1', outcome: 'failed', observedAt: unreadAt, error: 'filevault_unreadable' })
+  const recoveredAt = await check('on', 'FileVault is On.\n', 0, 'pass')
+  const history = (await detail()).runs
+  assert.deepEqual(history.map(r => [r.outcome, JSON.parse(r.coverage_json).filevault_enabled]), [
+   ['complete', true], ['failed', undefined], ['complete', true], ['complete', false],
+  ])
+  assert.ok(/data-label="FileVault"><div class="cell">off</.test(await render(path)))
+  assert.ok((await testDetail()).runs.some(r => r.failed === 1))
+  await app.clock(new Date(Date.parse(recoveredAt) + 14 * 86400000).toISOString()); await app.tick()
+  assert.deepEqual((await detail()).filevault, { status: 'unknown', checkedAt: recoveredAt })
+  assert.equal(await resultFor(mac), 'unknown')
+  assert.ok(new RegExp(`FileVault status"><div class="cell">unknown</div></td><td data-label="Last check"><div class="cell"><time datetime="${recoveredAt}"`).test(await render('')))
+  assert.equal((await detail()).runs.length, history.length)
+  await clockNow(app)
+ })
+ await scenario('CONNECT-001 / PORTABLE-001: credentials bind one installation and connection, rotate/revoke immediately, stay secret in custody, and missed reads become stale without invented observations', async () => {
   const second = await post('/api/collectors', { label: 'Second private service', reviewed: 'yes' })
   assert.equal((await cli(issued.token, repo, second.id, 'Second private service')).code, 1)
   const rotated = await post(`/api/collectors/${issued.id}/rotate`, {}, 200)
@@ -92,7 +168,7 @@ try {
   await clockNow(app); assert.equal((await cli(issued.token)).code, 0)
   const raw = new Uint8Array(await (await app.fetch('/api/archive/export')).arrayBuffer())
   const retained = new TextDecoder().decode(raw)
-  assert.ok(!retained.includes(issued.token) && !retained.includes('collector_token_hash'))
+  assert.ok(!retained.includes(issued.token) && !retained.includes(mac.token) && !retained.includes('collector_token_hash'))
   const target = await runtime()
   try {
    await target.signin(); await clockNow(target)
@@ -102,6 +178,11 @@ try {
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()
    assert.equal(state.connection.status, 'inactive after restore')
+   const restoredMac = await (await target.fetch('/api/connections/' + mac.id)).json()
+   assert.equal(restoredMac.connection.status, 'inactive after restore')
+   assert.equal(restoredMac.filevault.status, 'unknown')
+   assert.ok(restoredMac.runs.some(r => JSON.parse(r.coverage_json).filevault_enabled === false))
+   assert.equal((await macCli(mac.token, mac.id, 'FileVault is On.')).code, 1)
    const fresh = await post(`/api/collectors/${issued.id}/rotate`, {}, 200, target)
    await clockNow(target); assert.equal((await cli(fresh.token)).code, 1, 'PORTABLE-001 fresh credentials still require explicit collection reauthorization')
    await post('/api/archive/reauthorize', { capability: 'collections', subject: issued.id }, 200, target)
@@ -113,5 +194,5 @@ try {
   assert.equal((await get('/api/connections/' + issued.id)).runs.length, before)
   assert.ok((await get('/api/tests/' + supported)).runs.some(r => r.passed === 1))
  })
- console.log(`${passed} CONNECT-001 installed collector public-door scenarios passed.`)
+ console.log(`${passed} installed collector public-door scenarios passed.`)
 } finally { await new Promise(done => server.close(done)); await app.close(); await rm(dir, { recursive: true, force: true }) }

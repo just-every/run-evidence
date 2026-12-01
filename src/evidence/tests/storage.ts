@@ -1,4 +1,4 @@
-import {sourceAuthorities,sourceAuthorityGap} from '../connect/source-authority'
+import {sourceAuthorities,sourceAuthorityGap,sourceReadStale} from '../connect/source-authority'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
 import { auditStatement, parseList, type Actor } from '../door'
@@ -134,7 +134,7 @@ export async function controlTestStatus(env: Bindings, now: Date) {
   for (const o of results) {
    // Readiness never carries a pass across a missed run, revised definition,
    // changed resource, or stale collector, even before the next cron runs.
-   const stale = o.revision !== link.revision || now.getTime() - Date.parse(o.observed_at) > CADENCE_MS[link.cadence] * 1.5 || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && (!o.source_observed_at || now.getTime() - Date.parse(o.source_observed_at) > CADENCE_MS[link.cadence] * 1.5 + 3600000))
+   const stale = o.revision !== link.revision || now.getTime() - Date.parse(o.observed_at) > CADENCE_MS[link.cadence] * 1.5 || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && sourceReadStale(o.source_ref, o.source_observed_at, authorities, now, CADENCE_MS[link.cadence] * 1.5 + 3600000))
    if(o.source_kind==='source-observed'&&sourceAuthorityGap(o.source_ref,authorities))status.unknown++
    else if (o.result === 'fail') { status.fail++; if (!status.failingSources.includes(o.source_label)) status.failingSources.push(o.source_label) }
    else if (stale || o.result === 'unknown') status.unknown++

@@ -54,3 +54,25 @@ restore the connection inactive. The owner must issue a fresh token before the
 installed collector can report again. No third-party collector or model receives
 these records; data stays in this installation and its private custody archives.
 The collector costs USD $0 from Evidence; local execution and hosting are yours.
+
+## Mac FileVault collector
+
+In **Connections**, choose **Enroll a Mac for FileVault checks**. Review the
+listed fields and enroll each unmanaged Mac separately. Enter a label and the
+number of days a check stays current. The default is 14 days. Copy the one-time
+token into the private scheduler environment on that Mac as
+`EVIDENCE_COLLECTOR_TOKEN`.
+
+With Node.js 22 or newer, copy the CLI and its adjacent `private-collector`
+directory to the Mac. Run the connection's command, which uses `--filevault`,
+and schedule it hourly. The read-only probe runs `/usr/bin/fdesetup status`.
+It sends only the registered label, check time, profile revision and either a
+FileVault boolean or a fixed unreadable code. Unrecognized command output
+also reports unreadable.
+
+Proof desk and Connections show each Mac's FileVault status and last check. An unreadable
+or stale check shows **unknown**. Collection history keeps the original
+results and check times after recovery. To include FileVault in control
+testing, define an hourly Device test over `private.macos.device` and use the
+criterion `filevault_enabled` equals `true`. Off fails the test, and unreadable,
+stale or never-reported devices evaluate as unknown.

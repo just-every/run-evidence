@@ -274,6 +274,8 @@ Before shipping a new source/provider, inherit INVENTORY-001: connection-qualifi
 
 On Linux it checks full-disk encryption (LUKS/dm-crypt on the root volume), screen lock where a GNOME or KDE session exposes it, and OS version. Checks it cannot read on a Linux device report unknown and open that device's manual evidence requirement; unknown never counts as passing.
 
+**Current FileVault slice:** An owner enrolls each unmanaged Mac in Connections and schedules the read-only `fdesetup status` probe hourly on that Mac. Proof desk and Connections show the current result and last check. Connections shows the original history. Off stays in history after recovery. Unreadable, stale and never-reported devices show unknown. The owner can choose the stale window at enrollment, with a 14-day default. The intake accepts only the declared FileVault fields, keeps each connection's device identity separate and supports the existing device test and custody archive paths.
+
 The monitor holds no write authority. It does not collect browsing history, file contents, keystrokes or location, and it states exactly what it reads. A device that stops reporting becomes stale after the owner-set window (default 14 days) and then unknown. Uninstalling or tampering is reported when observable. Stale, uninstalled and never-reporting devices are never counted as passing.
 
 **Acceptance evidence:** Install the monitor on a real macOS and a real Windows device through the employee checklist, and confirm each device matches its person. For each of the four required checks, put the device into the failing state (encryption off, no password manager, protection disabled, lock above 60 minutes), observe a failing result within the next reporting interval, fix it and observe a pass, with both observations retained. Disconnect one device past the stale window, then uninstall the monitor from the other: each shows stale or unknown and the device test does not pass. Inspect the declared data list; the payload contains nothing beyond it. Install the .deb on a real Ubuntu device with LUKS and a real Debian device without it: Ubuntu passes encryption and Debian fails it. Set the Ubuntu GNOME lock above 60 minutes and observe a fail, then a pass after fixing it. The checks the Linux monitor cannot read show unknown with the manual requirement open, and neither device passes on them.
@@ -784,7 +786,7 @@ Every capability claim on the homepage (`src/site/landing/`, rebuilt on the owne
 | 6 | Hero | Board: SOC 2 criteria on controls (CC6.1 Logical access, CC7.2 Monitoring) | LIBRARY-001, PROGRAM-001 | done | `src/evidence/library/soc2.ts`, `src/evidence/library/controls.ts` |
 | 7 | Hero | Exhibit A: "MFA enforced for all 42 users · Okta" | IDENTITY-001, TEST-001 | done | `src/evidence/identity/okta.ts`, `src/evidence/identity/catalogue.ts` |
 | 8 | Hero | Exhibit B: "S3 buckets encrypted · AWS · 12 of 12" | CLOUD-001, TEST-001 | done | `src/evidence/cloud/aws.ts`, `src/evidence/cloud/catalogue.ts` |
-| 9 | Hero | Exhibit C: laptop disk encryption, 1 failing → fixed, re-tested | DEVICE-001, DEVICE-002, REMEDY-001 | partial | partly: `src/evidence/remedy/` (the loop); no device source |
+| 9 | Hero | Exhibit C: laptop disk encryption, 1 failing → fixed, re-tested | DEVICE-001, DEVICE-002, REMEDY-001 | partial | `src/evidence/remedy/`; `src/evidence/collector/` supplies FileVault observations for unmanaged Macs |
 | 10 | Hero | "SOC 2 Type II 94% ready" | READINESS-001 | done | `src/evidence/program/readiness.ts` |
 | 11 | Hero | Checklist: "Policies · Access reviews · Vendor risk · Trust center" | READINESS-001, POLICY-001, ACCESS-001, VENDOR-001, TRUST-001 | partial | partly: `src/evidence/program/checklist.ts`, `src/evidence/policy/`, `src/evidence/access/` |
 | 12 | Hero | AWS, GitHub, Google Workspace and Okta connections | CLOUD-001, CODE-001, IDENTITY-001 | partial | partly: `src/evidence/cloud/aws.ts`, `src/evidence/connect/github.ts`, `src/evidence/identity/google.ts`, `src/evidence/identity/okta.ts` |
@@ -849,8 +851,8 @@ ACCESS-001 updated 20 October 2026 with clause-named campaign, revocation-eviden
 | Clauses | Done | Partial | Missing | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Published | 6 | 2 | 0 | 8 |
-| Target and push further | 40 | 13 | 19 | 72 |
-| All | 46 | 15 | 19 | 80 |
+| Target and push further | 40 | 14 | 18 | 72 |
+| All | 46 | 16 | 18 | 80 |
 
 | Clause | Title | Kind | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- | --- |
@@ -875,7 +877,7 @@ ACCESS-001 updated 20 October 2026 with clause-named campaign, revocation-eviden
 | `MONITOR-001` | Monitoring and alerting evidence from observability tools | target | missing |  | No implementing path |
 | `HRIS-001` | BambooHR, Gusto, Rippling, Justworks, Deel HR and ADP Workforce Now personnel sources | target | missing |  | No implementing path: a labeled CSV roster route exists under POPULATION-001 |
 | `DEVICE-001` | MDM and EDR posture: Jamf, Intune, Kandji, JumpCloud, Addigy, NinjaOne, CrowdStrike, SentinelOne and Defender for Endpoint | target | missing |  | No implementing path |
-| `DEVICE-002` | Owned read-only device monitor for computers without MDM | target | missing |  | No implementing path |
+| `DEVICE-002` | Owned read-only device monitor for computers without MDM | target | partial | `scripts/private-collector/filevault.mjs`; `src/evidence/collector/`; `tests/private-collector.mjs` covers enrolled Macs, Off then On, unreadable and stale checks, retained failures, scoped intake and inactive custody restore. | Live Mac verification, signed installers, Windows and Linux checks, other posture checks, employee onboarding and person matching remain open. |
 | `VULN-001` | Vulnerability findings from scanners, code and cloud-native sources | target | missing |  | No implementing path |
 | `VULN-002` | Penetration-test findings with retest-verified closure | target | done | `src/evidence/vuln/`; `src/evidence/upload.ts`; `src/evidence/program/readiness.ts`; `src/evidence/archive/program.ts`; `migrations/core/0038_pentest.sql`; `tests/vulns.mjs` | Reviewed import, manual provenance, fixed SLA due dates, retest-approved closure, readiness, population export and archive custody asserted; VULN-001 (scanner-read closure), AUDIT-002 (population sampling) and AUDIT-001/AUDIT-003 (auditor pack) carry their points before they ship. |
 | `ISSUES-001` | Security issues and incidents from the team's own trackers | target | missing |  | No implementing path |

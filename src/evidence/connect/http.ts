@@ -1,3 +1,6 @@
+import { collectorProfile, macProvider } from '../collector/profile'
+import { fileVaultRows, fileVaultStatus } from '../collector/status'
+import { privateCollectorPage } from '../collector/view'
 import { showOnce, takeOnce } from '../credential-display'
 import { manifestRoutes } from './manifests'
 import {connectAzureDevops} from './azuredevops-collect'
@@ -25,7 +28,7 @@ const safe = <T extends { secret_ciphertext?: unknown; secret_iv?: unknown; coll
 export function connectHandler(clock: () => Date) {
  const routes: Route[] = [
   ...manifestRoutes(id),
-  { method: 'GET', pattern: both('/connections'), run: async c => { const rows = await connections(c.env), tokens = await apiTokens(c.env); return c.isApi ? json({ connections: rows.map(safe), api_tokens: tokens }) : connectionsPage(rows, tokens, await takeOnce<{ token: string; name: string }>(c), c.actor.name) } },
+  { method: 'GET', pattern: both('/connections'), run: async c => { const rows = await connections(c.env), tokens = await apiTokens(c.env); return c.isApi ? json({ connections: rows.map(safe), api_tokens: tokens }) : connectionsPage(rows, tokens, await takeOnce<{ token: string; name: string }>(c), c.actor.name, await fileVaultRows(c.env, c.now)) } },
   { method: 'POST', pattern: both('/connections'), run: async c => {
    const input = await readInput(c.request)
    if(input.provider&&!['github','aws','knowbe4','gitlab','bitbucket','azuredevops'].includes(String(input.provider))&&!isDirectory(String(input.provider))&&!isScopedCloud(String(input.provider)))throw new Refusal('Choose a supported source provider; no credential was sent.')
@@ -38,7 +41,14 @@ export function connectHandler(clock: () => Date) {
    if (input.provider === 'aws') { const created = await connectAws(c.env, c.actor, input, c.now); return done(c, '/app/connections/' + created.id + '#runs-title', created, 201) }
    const created = await connectGithub(c.env, c.actor, input, c.now); return done(c, '/app/connections/' + created.id + '#repos-title', created, 201)
   } },
-  { method: 'GET', pattern: both(`/connections/${id}`), run: async (c, m) => { const row = await requireConnection(c.env, m[1]), repos = await repositories(c.env, row.id), history = await runs(c.env, row.id); return c.isApi ? json({ connection: safe(row), repositories: repos, runs: history, source_events:await eventHistory(c.env,row.id) }) : connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), await eventHistory(c.env,row.id)) } },
+  { method: 'GET', pattern: both(`/connections/${id}`), run: async (c, m) => {
+   const row = await requireConnection(c.env, m[1]), history = await runs(c.env, row.id)
+   if (!c.isApi && collectorProfile(row.provider)) return privateCollectorPage(row, history, c.actor.name, c.now)
+   const repos = await repositories(c.env, row.id), events = await eventHistory(c.env, row.id)
+   if (!c.isApi) return connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), events)
+   const filevault = row.provider === macProvider ? fileVaultStatus(row, history.find(run => run.finished_at), c.now) : undefined
+   return json({ connection: safe(row), repositories: repos, runs: history, source_events: events, ...(filevault ? { filevault } : {}) })
+  } },
   { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name) } },
   {method:'POST',pattern:both(`/connections/${id}/production-environments`),run:async(c,m)=>done(c,'/app/connections/'+m[1]+'#code-environments',await productionEnvironments(c.env,c.actor,m[1],await readInput(c.request),c.now))},
   { method: 'POST', pattern: both(`/connections/${id}/repositories`), run: async (c, m) => { await selectRepositories(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/connections/' + m[1], { saved: true }) } },
