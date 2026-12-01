@@ -1,3 +1,4 @@
+import branding from '../../branding.json'
 import type { Bindings } from '../../auth.server'
 import { addMonths } from '../cadence'
 import { day, validDate } from '../model'
@@ -186,7 +187,7 @@ export async function vendorReminders(env: Bindings, now: Date) {
  const vendors = (await env.DB.prepare('SELECT v.id,v.name,p.email FROM vendors v LEFT JOIN people p ON p.id=v.owner_person_id').all<{ id: string; name: string; email: string | null }>()).results
  for (const v of vendors) {
   const to = v.email ?? env.OWNER_EMAIL, link = `${env.AUTH_ORIGIN}/app/vendors/${v.id}`, s = standing(await approvalsOf(env, v.id), now)
-  const send = async (kind: string, subject: string, cycle: string, title: string, body: string) => { if (sent(await sendFollowup(env, { kind, subject, cycle, recipient: to, title, text: `${body}\n\nOpen the vendor in Evidence: ${link}`, link }, now))) count++ }
+  const send = async (kind: string, subject: string, cycle: string, title: string, body: string) => { if (sent(await sendFollowup(env, { kind, subject, cycle, recipient: to, title, text: `${body}\n\nOpen the vendor in ${branding.name}: ${link}`, link }, now))) count++ }
   if (s.reassessment === 'due soon' || s.reassessment === 'overdue') await send(s.reassessment === 'overdue' ? 'vendor-reassessment-overdue' : 'vendor-reassessment-lead', 'vendor:' + v.id, s.reassess_by!, `${s.reassessment === 'overdue' ? 'Reassessment overdue' : 'Reassessment due soon'}: ${v.name}`, `The security reassessment of ${v.name} ${s.reassessment === 'overdue' ? 'was' : 'is'} due ${s.reassess_by}. Record a new approval decision to complete it.`)
   if (s.approval === 'condition lapsed') await send('vendor-condition-lapsed', 'vendor:' + v.id, s.latest!.id, `Approval condition expired: ${v.name}`, `The condition on ${v.name}'s approval expired ${s.latest!.condition_expires_on}: ${s.latest!.conditions}. Record that it was met or decide again.`)
   for (const r of await requestsOf(env, v.id)) if (requestState(r) === 'open' && r.due_date && r.due_date <= day(now)) await send('vendor-request-overdue', 'vendor-request:' + r.id, r.due_date, `Supplier request overdue: ${v.name}`, `${r.label} requested from ${v.name} was due ${r.due_date} and has not been received. Re-issue the link or close the request with a reason.`)

@@ -1,3 +1,4 @@
+import branding from '../../branding.json'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
 import { auditStatement, list, parseList, text, type Actor, type Input } from '../door'
@@ -135,7 +136,7 @@ export async function requestHandover(env: Bindings, person: string, now: Date, 
  const contact = await handoverContact(env, person), link = `${env.AUTH_ORIGIN}/app/handover?person=${person}`
  const result = await sendFollowup(env, { kind: 'handover-request', subject: 'handover:' + person, cycle: items[0].departed_at, recipient: contact.email, scheduled, link,
   title: `Hand over ${items.length} responsibilities: ${items[0].person_name} left`,
-  text: `${items[0].person_name} left on ${items[0].departed_at.slice(0, 10)}. As their ${contact.role}, please hand over by ${items[0].deadline}:\n${items.map(i => `- ${i.kind} ${i.role}: ${i.label}`).join('\n')}\n\nHand over in Evidence: ${link}` }, now)
+  text: `${items[0].person_name} left on ${items[0].departed_at.slice(0, 10)}. As their ${contact.role}, please hand over by ${items[0].deadline}:\n${items.map(i => `- ${i.kind} ${i.role}: ${i.label}`).join('\n')}\n\nHand over in ${branding.name}: ${link}` }, now)
  return { to: contact.role, result }
 }
 // Scheduler: send any request that waited, and escalate each departure whose
@@ -151,7 +152,7 @@ export async function handoverWork(env: Bindings, now: Date) {
   if (!late.length) continue
   if (sent(await sendFollowup(env, { kind: 'handover-escalated', subject: 'handover:' + person, cycle: late[0].deadline, recipient: escalation, link: `${env.AUTH_ORIGIN}/app/handover?person=${person}`,
    title: `Escalation: ${late.length} responsibilities of ${late[0].person_name} still unowned`,
-   text: `${late[0].person_name} left on ${late[0].departed_at.slice(0, 10)} and the handover window ended ${late[0].deadline}. Still waiting for a new owner:\n${late.map(i => `- ${i.kind} ${i.role}: ${i.label}`).join('\n')}\n\nHand over in Evidence: ${env.AUTH_ORIGIN}/app/handover?person=${person}` }, now))) count++
+   text: `${late[0].person_name} left on ${late[0].departed_at.slice(0, 10)} and the handover window ended ${late[0].deadline}. Still waiting for a new owner:\n${late.map(i => `- ${i.kind} ${i.role}: ${i.label}`).join('\n')}\n\nHand over in ${branding.name}: ${env.AUTH_ORIGIN}/app/handover?person=${person}` }, now))) count++
  }
  return count
 }
