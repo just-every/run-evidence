@@ -16,6 +16,8 @@ const string = (v: unknown, max: number, name: string) => {
  return v.trim()
 }
 const framedIdLimit=4096
+// A frame-qualified ID can expand again when serialized into the audit JSON.
+const portalAuditDetailLimit=2*framedIdLimit+1500
 function parsePortalFrame(value:unknown,fieldId:string,origin:string){
  if(!Array.isArray(value)||!value.length||value.length>8)throw new Refusal('Invalid embedded frame path.')
  const frame=value.map(step=>{
@@ -58,6 +60,8 @@ export function parsePortalPages(input:unknown,allowEmptyFields=false){
   if(origin&&origin!==url.origin)throw new Refusal('All pages must belong to the same portal origin.');origin=url.origin
   if(!Array.isArray(p.fields)||(!allowEmptyFields&&!p.fields.length)||p.fields.length>2000)throw new Refusal('Each page needs 1–2,000 fields.')
   if(!Array.isArray(p.unsupported)||p.unsupported.length)throw new Refusal('Resolve unsupported or unnamed fields before importing; no incomplete capture is admitted.')
+  const skippedFrames=p.skippedFrames
+  if(skippedFrames!==undefined&&(typeof skippedFrames!=='number'||!Number.isSafeInteger(skippedFrames)||skippedFrames<0))throw new Refusal('Invalid skipped frame count.')
   const fields=p.fields.map(v=>{
    if(!v||typeof v!=='object'||Array.isArray(v))throw new Refusal('Invalid field.')
    const f=v as Record<string,unknown>,field=string(f.id,f.frame===undefined?200:framedIdLimit,'field identifier'),id=JSON.stringify([pageId,field])
@@ -72,7 +76,7 @@ export function parsePortalPages(input:unknown,allowEmptyFields=false){
    questions.push({id,section,question:label,format:type==='text'?'text':type,row:questions.length+2,page:pageId,field_id:field,page_url:url.href,page_title:title,portal:captured})
    return captured
   })
-  return {id:pageId,title,url:url.href,position:index+1,fields}
+  return {id:pageId,title,url:url.href,position:index+1,fields,...(skippedFrames===undefined?{}:{skippedFrames})}
  })
  return {pages,questions,origin}
 }
@@ -109,7 +113,7 @@ export async function portalFillPlan(env:Bindings,qid:string,input:Record<string
   const result=reason?{id:field.id,state:'refused',reason}:{id:field.id,state:'ready',field:live,value:answer.answer,...(answer.document?{document:answer.document}:{})}
   results.push(result)
  }
- await auditBatches(env,results.map(r=>auditStatement(env,actor,'questionnaire.portal-fill-planned','questionnaire:'+qid,now,r.state==='refused'?'refused':'succeeded',JSON.stringify({page:page.id,field:r.id,state:r.state,reason:'reason' in r?r.reason:''}),{revision:draft.snapshot_hash})))
+ await auditBatches(env,results.map(r=>auditStatement(env,actor,'questionnaire.portal-fill-planned','questionnaire:'+qid,now,r.state==='refused'?'refused':'succeeded',JSON.stringify({page:page.id,field:r.id,state:r.state,reason:'reason' in r?r.reason:''}),{revision:draft.snapshot_hash,detailLimit:portalAuditDetailLimit})))
  return {questionnaire_id:qid,draft_id:draft.id,snapshot_hash:draft.snapshot_hash,page:{id:page.id,url:page.url},results}
 }
 
@@ -126,7 +130,7 @@ export async function portalFillReport(env:Bindings,qid:string,input:Record<stri
  const rows=input.results.map((value:any)=>{
   if(!value||typeof value!=='object'||!['filled','refused'].includes(value.state))throw new Refusal('Invalid client fill outcome.')
   const field=string(value.id,framedIdLimit,'field');if(fields.has(field))throw new Refusal('Report each field once.');fields.add(field)
-  return auditStatement(env,actor,'questionnaire.portal-fill-reported','questionnaire:'+qid,now,value.state==='filled'?'succeeded':'refused',JSON.stringify({page,field,state:value.state,reported_by:'extension',reason:typeof value.reason==='string'?value.reason.slice(0,200):''}),{revision:draft.snapshot_hash})
+  return auditStatement(env,actor,'questionnaire.portal-fill-reported','questionnaire:'+qid,now,value.state==='filled'?'succeeded':'refused',JSON.stringify({page,field,state:value.state,reported_by:'extension',reason:typeof value.reason==='string'?value.reason.slice(0,200):''}),{revision:draft.snapshot_hash,detailLimit:portalAuditDetailLimit})
  })
  if(rows.length)await auditBatches(env,rows)
  return {recorded:true,provenance:'client-reported; no portal submission or acceptance is claimed'}
@@ -137,7 +141,7 @@ export async function portalFile(env:Bindings,qid:string,input:Record<string,unk
  if(!field?.document)throw new Refusal('No approved unchanged document field.',409)
  const row=await receipt(env,field.document.receipt_id),bytes=row?await storedBytes(env,row):null
  if(!bytes)throw new Refusal('Approved document bytes unavailable.',409)
- await auditStatement(env,actor,'questionnaire.portal-document-released','questionnaire:'+qid,now,'succeeded',JSON.stringify({field:field.id,receipt:row!.id}),{revision:plan.snapshot_hash}).run()
+ await auditStatement(env,actor,'questionnaire.portal-document-released','questionnaire:'+qid,now,'succeeded',JSON.stringify({field:field.id,receipt:row!.id}),{revision:plan.snapshot_hash,detailLimit:portalAuditDetailLimit}).run()
  return new Response(bytes,{headers:{'content-type':'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'}})
 }
 

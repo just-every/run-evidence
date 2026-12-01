@@ -1,7 +1,10 @@
 // Runs in the top-level isolated world after an explicit extension action.
 // The browser's DOM boundary prevents access to foreign and opaque documents.
-function scanPortalPage() {
- return portalStructure().page
+var pendingPortalScan
+function scanPortalPage(scanId) {
+ const {page,targets}=portalStructure()
+ if(scanId)pendingPortalScan={scanId,targets}
+ return page
 }
 
 function portalStructure() {
@@ -14,10 +17,13 @@ function portalStructure() {
   const url=new URL(doc.URL);url.search='';url.hash='';url.username='';url.password=''
   return url.href
  }
- visit(document,[])
+ visit(document,[],[])
  return {page:{title:document.title||'Questionnaire',url:urlOf(document),fields,unsupported,skippedFrames},targets}
 
- function visit(doc,path){
+ function visit(doc,path,ancestors){
+  // Full URLs and DOM references stay in the isolated world. Redacted URLs
+  // alone cannot distinguish navigation between lookalike portal steps.
+  const locationPath=[...ancestors,{doc,url:doc.URL}]
   const groups=new Map()
   const label=el=>(el.labels?.length?[...el.labels].map(cleanText).join(' '):el.getAttribute('aria-label')||(el.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>doc.getElementById(id)).filter(Boolean).map(cleanText).join(' ')||el.getAttribute('placeholder')||'').trim().slice(0,1000)
   for(const el of doc.querySelectorAll('input,textarea,select')) {
@@ -54,7 +60,7 @@ function portalStructure() {
    if(path.length===8||key.length>200||url.length>2000||/[\x00-\x1f\x7f]/.test(key)){
     unsupported.push('Embedded frame identifier, URL or nesting exceeds capture bounds.');continue
    }
-   visit(child,[...path,{key:key||'index:'+index,url}])
+   visit(child,[...path,{key:key||'index:'+index,url}],locationPath)
   }
 
   function add(items,localId){
@@ -73,14 +79,17 @@ function portalStructure() {
    const question=items.length>1?legend||label(el):label(el)
    if(!question||new Set(options.map(o=>o.value)).size!==options.length){unsupported.push('Missing label or ambiguous options '+id);return}
    const field={id,label:question,type,section,options,required:items.some(o=>o.required),multiple:!!el.multiple,accept:el.type==='file'?el.accept.slice(0,500):'',...(path.length?{frame:path,control:el.type}:{})}
-   fields.push(field);targets.set(id,{field,items})
+   fields.push(field);targets.set(id,{field,items,locationPath})
   }
  }
 }
 
 // Resolve the targets and verify their structure together, in a fresh scan
 // after the network requests. Native setters run synchronously without events.
-function applyPortalPlan(plan){
+function applyPortalPlan(plan,scanId){
+ if(!pendingPortalScan||pendingPortalScan.scanId!==scanId)return {error:'Fill scan expired; scan the page again.',results:[]}
+ const scanned=pendingPortalScan.targets
+ pendingPortalScan=undefined
  const report=[]
  // Browser scripting arguments may reorder object keys during serialization.
  const signature=field=>JSON.stringify([field.id,field.label,field.type,field.section,field.required,field.multiple,field.accept,field.options.map(option=>[option.value,option.label]),field.frame?.map(frame=>[frame.key,frame.url]),field.control])
@@ -88,8 +97,8 @@ function applyPortalPlan(plan){
  if(page.unsupported.length||page.url!==plan.page.url)return {error:'Page changed; re-capture and review.',results:[]}
  for(const item of plan.results){
   if(item.state!=='ready'){report.push({id:item.id,state:'refused',reason:item.reason});continue}
-  const target=targets.get(item.id)
-  if(!target||signature(target.field)!==signature(item.field)){report.push({id:item.id,state:'refused',reason:'Field changed after approval scan.'});continue}
+  const target=targets.get(item.id),before=scanned.get(item.id)
+  if(!target||!before||signature(target.field)!==signature(item.field)||!samePortalTarget(before,target)){report.push({id:item.id,state:'refused',reason:'Field changed after approval scan.'});continue}
   const {field,items}=target,el=items[0],view=el.ownerDocument.defaultView
   if(field.type==='file'){
    if(!item.document||typeof item.bytes!=='string'){report.push({id:item.id,state:'refused',reason:'Approved document bytes unavailable.'});continue}
@@ -105,4 +114,12 @@ function applyPortalPlan(plan){
   report.push({id:item.id,state:'filled'})
  }
  return {results:report,skippedFrames:page.skippedFrames}
+}
+
+function samePortalTarget(before,current){
+ return before.items.length===current.items.length&&before.items.every((el,i)=>el===current.items[i])
+  &&before.locationPath.length===current.locationPath.length&&before.locationPath.every(({doc,url},i)=>{
+   const currentLocation=current.locationPath[i]
+   return doc===currentLocation.doc&&url===currentLocation.url
+  })
 }

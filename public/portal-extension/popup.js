@@ -1,11 +1,11 @@
 const status=document.querySelector('#status'),list=document.querySelector('#pages')
 const skipped=count=>count?' '+count+' inaccessible embedded frame'+(count===1?' was':'s were')+' skipped.':''
-const activePortal=async()=>{
+const activePortal=async scanId=>{
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true})
  if(!tab?.id||!/^https?:/.test(tab.url||''))throw Error('Open the portal page in the active tab.')
  const target={tabId:tab.id}
  await chrome.scripting.executeScript({target,files:['scan.js']})
- const [{result:page,documentId}]=await chrome.scripting.executeScript({target,func:()=>scanPortalPage()})
+ const [{result:page,documentId}]=await chrome.scripting.executeScript({target,func:id=>scanPortalPage(id),args:[scanId||'']})
  return {page,target:{tabId:tab.id,documentIds:[documentId]}}
 }
 const show=async()=>{const {pages=[]}=await chrome.storage.session.get('pages');list.replaceChildren(...pages.map(p=>{const li=document.createElement('li');li.textContent=p.id+': '+p.fields.length+' fields'+skipped(p.skippedFrames);return li}))}
@@ -42,7 +42,7 @@ show().catch(error=>{status.textContent=error.message})
 document.querySelector('#fill').addEventListener('click',run(async()=>{
  const data=await chrome.storage.session.get(['installation','token']),qid=document.querySelector('#questionnaire-id').value.trim(),draft=document.querySelector('#draft-id').value.trim(),recipient=document.querySelector('#recipient').value.trim(),id=document.querySelector('#page-id').value.trim()
  if(!data.token||!qid||!draft||!recipient||!id)throw Error('Connect and name the captured questionnaire, exact approved draft, recipient and page.')
- const {page,target}=await activePortal()
+ const scanId=crypto.randomUUID(),{page,target}=await activePortal(scanId)
  if(page.unsupported.length)throw Error(page.unsupported.join('; '))
  const response=await fetch(data.installation+'/v1/questionnaires/'+encodeURIComponent(qid)+'/fill-plan',{method:'POST',credentials:'omit',redirect:'error',headers:{authorization:'Bearer '+data.token,'content-type':'application/json'},body:JSON.stringify({draft_id:draft,recipient,page:{id,...page}})}),plan=await response.json()
  if(!response.ok)throw Error(plan.error||'Fill refused.')
@@ -54,7 +54,7 @@ document.querySelector('#fill').addEventListener('click',run(async()=>{
   let encoded='';for(let i=0;i<bytes.length;i+=8192)encoded+=String.fromCharCode(...bytes.subarray(i,i+8192));field.bytes=btoa(encoded)
  }
  // Target the same top-level document even if the tab navigates while waiting.
- const [{result}]=await chrome.scripting.executeScript({target,func:plan=>applyPortalPlan(plan),args:[plan]})
+ const [{result}]=await chrome.scripting.executeScript({target,func:(plan,id)=>applyPortalPlan(plan,id),args:[plan,scanId]})
  if(!result.error){const reported=await fetch(data.installation+'/v1/questionnaires/'+encodeURIComponent(qid)+'/fill-reports',{method:'POST',credentials:'omit',redirect:'error',headers:{authorization:'Bearer '+data.token,'content-type':'application/json'},body:JSON.stringify({draft_id:plan.draft_id,snapshot_hash:plan.snapshot_hash,page_id:id,results:result.results})});if(!reported.ok)throw Error('Fields may have been filled, but history could not be retained. Inspect the page before retrying.')}
  status.textContent=result.error||(result.results.map(r=>r.id+': '+r.state+(r.reason?' — '+r.reason:'')).join('; ')+skipped(result.skippedFrames))
 }))

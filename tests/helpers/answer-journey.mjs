@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { runtime } from './runtime.mjs'
 import { xlsx,zipFixture } from './xlsx.mjs'
 import { socReport,pdfFixture } from './pdf-fixture.mjs'
+const outerFrameId='outer-'+'frame'.repeat(36),innerFrameName='inner-'+'frame'.repeat(36)
 export const questionRows=[['id','section','question','format','answer'],['Q1','Access','Describe quarterly access reviews','text',''],['Q2','Unknown','Describe submarine docking safeguards','text',''],['Q3','Access','Do you perform quarterly access reviews?','yes/no','']]
 export const csvQuestionnaire=()=>questionRows.map(r=>r.map(s=>'"'+s.replaceAll('"','""')+'"').join(',')).join('\r\n')
 export const docxQuestionnaire=()=>zipFixture({'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>','_rels/.rels':'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>','word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl>'+questionRows.map(r=>'<w:tr>'+r.map(c=>'<w:tc><w:p><w:r><w:t>'+c+'</w:t></w:r></w:p></w:tc>').join('')+'</w:tr>').join('')+'</w:tbl></w:body></w:document>','word/media/synthetic.bin':Buffer.from([0,255,1,254])})
@@ -167,10 +168,22 @@ export async function answerJourney(){const app=await runtime();try{
  const reported=await portalCall(captureToken.token,{draft_id:mappedPortal.id,snapshot_hash:mappedPortal.snapshot_hash,page_id:'access',results:[{id:'access-text',state:'filled'}]},'/v1/questionnaires/'+captured.id+'/fill-reports');assert.equal(reported.status,201)
  const fillHistory=(await app.db.prepare("SELECT action,revision FROM product_audit WHERE subject=? AND action LIKE 'questionnaire.portal-fill-%'").bind('questionnaire:'+captured.id).all()).results
  assert.ok(fillHistory.some(h=>h.action==='questionnaire.portal-fill-reported'&&h.revision===mappedPortal.snapshot_hash))
- await portalBrowser(app,program,reviewer,stableSource,currentQuote,post,get)
+ const embeddedCapture=await portalBrowser(app,program,reviewer,stableSource,currentQuote,post,get)
  const captureArchiveResponse=await app.fetch('/api/archive/export');assert.equal(captureArchiveResponse.status,200,await captureArchiveResponse.clone().text())
  const captureArchive=Buffer.from(await captureArchiveResponse.arrayBuffer()),portalDestination=await runtime()
- try{await portalDestination.signin();const restored=await portalDestination.fetch('/api/archive/restore',{method:'POST',headers:{origin:portalDestination.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:captureArchive});assert.equal(restored.status,200,await restored.clone().text());assert.deepEqual((await (await portalDestination.fetch('/api/questionnaires/'+captured.id)).json()).questions,portalView.questions);assert.equal((await portalDestination.fetch('/v1/questionnaires/captures',{method:'POST',headers:{authorization:'Bearer '+captureToken.token,'content-type':'application/json'},body:JSON.stringify(captureBody)})).status,401)}finally{await portalDestination.close()}
+ try{
+  await portalDestination.signin()
+  const restored=await portalDestination.fetch('/api/archive/restore',{method:'POST',headers:{origin:portalDestination.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:captureArchive})
+  assert.equal(restored.status,200,await restored.clone().text())
+  assert.deepEqual((await (await portalDestination.fetch('/api/questionnaires/'+captured.id)).json()).questions,portalView.questions)
+  const embedded=await portalDestination.fetch('/api/questionnaires/'+embeddedCapture.questionnaire.id)
+  assert.equal(embedded.status,200)
+  assert.deepEqual(await embedded.json(),embeddedCapture,'Restore preserves the framed capture and every draft revision')
+  const key=embeddedCapture.questionnaire.object_key
+  const originalBytes=async runtime=>(await (await (await runtime.mf.getR2Bucket('EXHIBITS')).get(key)).text())
+  assert.equal(await originalBytes(portalDestination),await originalBytes(app))
+  assert.equal((await portalDestination.fetch('/v1/questionnaires/captures',{method:'POST',headers:{authorization:'Bearer '+captureToken.token,'content-type':'application/json'},body:JSON.stringify(captureBody)})).status,401)
+ }finally{await portalDestination.close()}
  await app.clock('2026-12-02T15:00:00Z')
  assert.equal((await portalCall(captureToken.token,fillBody,fillPath)).status,401,'token expiry stops fill before answer release')
  await app.clock('2026-11-04T15:00:00Z')
@@ -202,16 +215,16 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
    res.end(`<title>Embedded questionnaire</title>
     <iframe id="primary" src="/portal/embedded?private=synthetic-query"></iframe>
     <iframe id="secondary" src="/portal/embedded"></iframe>
-    <iframe id="outer" src="/portal/nested"></iframe>
+    <iframe id="${outerFrameId}" src="/portal/nested"></iframe>
     <iframe id="foreign" src="${origin.replace('127.0.0.1','localhost')}/portal/embedded"></iframe>`)
    return
   }
   if(url.pathname==='/portal/nested'){
-   res.setHeader('content-type','text/html');res.end('<iframe name="inner" src="/portal/embedded"></iframe>');return
+   res.setHeader('content-type','text/html');res.end(`<iframe name="${innerFrameName}" src="/portal/embedded"></iframe>`);return
   }
   if(url.pathname==='/portal/embedded'){
    res.setHeader('content-type','text/html')
-   res.end('<form id="procurement" onsubmit="window.submitted=true;event.preventDefault()"><label>Review cadence<select id="cadence"><option value="">Choose</option><option value="monthly">Monthly</option><option value="annual">Annual</option></select></label><button>Submit</button></form>')
+   res.end('<form id="procurement-'+'form'.repeat(42)+'" onsubmit="window.submitted=true;event.preventDefault()"><label>Review cadence<select id="cadence"><option value="">Choose</option><option value="monthly">Monthly</option><option value="annual">Annual</option></select></label><button>Submit</button></form>')
    return
   }
   if(url.pathname==='/popup.html'){res.setHeader('content-type','text/html');res.setHeader('content-security-policy',"script-src 'none'");res.end(await readFile('public/portal-extension/popup.html'));return}
@@ -248,9 +261,9 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
    const fill=async(n,changed=false)=>{
     await page.goto(origin+'/portal/'+n);await page.addScriptTag({path:'public/portal-extension/scan.js'})
     if(changed)await page.evaluate(()=>document.querySelector('#cadence').add(new Option('Weekly','weekly')))
-    const scan=await page.evaluate(()=>scanPortalPage()),body={draft_id:draft.id,recipient:'buyer@customer.test',page:{id:'step-'+n,...scan}},plan=await (await v1(token.token,`/v1/questionnaires/${capture.id}/fill-plan`,body)).json()
+    const scan=await page.evaluate(()=>scanPortalPage('fill')),body={draft_id:draft.id,recipient:'buyer@customer.test',page:{id:'step-'+n,...scan}},plan=await (await v1(token.token,`/v1/questionnaires/${capture.id}/fill-plan`,body)).json()
     for(const field of plan.results.filter(r=>r.state==='ready'&&r.document)){const bytes=Buffer.from(await (await v1(token.token,`/v1/questionnaires/${capture.id}/document`,{...body,field_id:field.id})).arrayBuffer());assert.equal(bytes.toString(),'synthetic-evidence-document-'+width);field.bytes=bytes.toString('base64')}
-    const result=await page.evaluate(plan=>applyPortalPlan(plan),plan)
+    const result=await page.evaluate(plan=>applyPortalPlan(plan,'fill'),plan)
     assert.ok(!await page.evaluate(()=>window.submitted),'Extension never submits the form')
     await v1(token.token,`/v1/questionnaires/${capture.id}/fill-reports`,{draft_id:draft.id,snapshot_hash:draft.snapshot_hash,page_id:'step-'+n,results:result.results},201)
     return {plan,result}
@@ -259,21 +272,22 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
    const changed=await fill(2,true);assert.equal(changed.result.results[0].state,'refused');assert.deepEqual(await page.locator('#participants').evaluate(el=>[...el.selectedOptions].map(o=>o.value)),['security','legal']);await shot('changed-choice-refused');const recapturedPage={id:'step-2',...await page.evaluate(()=>scanPortalPage())}
    const files=await fill(3);assert.equal(files.result.results[0].state,'refused');assert.equal(await page.locator('#document').evaluate(el=>el.files[0].name),'synthetic-evidence-'+width+'.pdf');assert.equal(await page.locator('#document').evaluate(async el=>el.files[0].text()),'synthetic-evidence-document-'+width);await shot('document-filled-unapproved-refused')
    // A mutation after the server scan is independently refused in the content world.
-   await page.goto(origin+'/portal/1');await page.addScriptTag({path:'public/portal-extension/scan.js'});const scan=await page.evaluate(()=>scanPortalPage()),plan=await (await v1(token.token,`/v1/questionnaires/${capture.id}/fill-plan`,{draft_id:draft.id,recipient:'buyer@customer.test',page:{id:'step-1',...scan}})).json()
-   await page.locator('#access').evaluate(el=>el.id='changed-after-scan');const refused=await page.evaluate(plan=>applyPortalPlan(plan),plan);assert.equal(refused.results[0].state,'refused')
+   await page.goto(origin+'/portal/1');await page.addScriptTag({path:'public/portal-extension/scan.js'});const scan=await page.evaluate(()=>scanPortalPage('fill')),plan=await (await v1(token.token,`/v1/questionnaires/${capture.id}/fill-plan`,{draft_id:draft.id,recipient:'buyer@customer.test',page:{id:'step-1',...scan}})).json()
+   await page.locator('#access').evaluate(el=>el.id='changed-after-scan');const refused=await page.evaluate(plan=>applyPortalPlan(plan,'fill'),plan);assert.equal(refused.results[0].state,'refused')
    const recapture=await (await v1(token.token,'/v1/questionnaires/captures',{name:'Reviewed recapture '+width,program_id:program.id,previous_id:capture.id,pages:[pages[0],recapturedPage,pages[2]]},201)).json()
    let fresh=await post('/api/questionnaires/'+recapture.id+'/drafts',{})
    for(const [index,value,sourceId] of [[1,'monthly',source.id],[2,JSON.stringify(['security','legal']),source.id],[3,'true',source.id],[4,'',documentSource.id]])fresh=await post(`/api/questionnaires/${recapture.id}/drafts/${fresh.id}/edit`,{snapshot_hash:fresh.snapshot_hash,question_id:questions[index].id,source_id:sourceId,answer_value:value,mapping_confirm:'yes',reason:'Reviewed changed capture and exact source again'})
    await post(`/api/questionnaires/${recapture.id}/drafts/${fresh.id}/approve`,{snapshot_hash:fresh.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2026-12-01',reason:'Fresh exact decision after portal option change'},200)
    await page.goto(origin+'/portal/2');await page.addScriptTag({path:'public/portal-extension/scan.js'});await page.evaluate(()=>document.querySelector('#cadence').add(new Option('Weekly','weekly')))
-   const freshPlan=await (await v1(token.token,`/v1/questionnaires/${recapture.id}/fill-plan`,{draft_id:fresh.id,recipient:'buyer@customer.test',page:recapturedPage})).json(),freshResult=await page.evaluate(plan=>applyPortalPlan(plan),freshPlan)
+   const freshScan={id:'step-2',...await page.evaluate(()=>scanPortalPage('fill'))}
+   const freshPlan=await (await v1(token.token,`/v1/questionnaires/${recapture.id}/fill-plan`,{draft_id:fresh.id,recipient:'buyer@customer.test',page:freshScan})).json(),freshResult=await page.evaluate(plan=>applyPortalPlan(plan,'fill'),freshPlan)
    assert.ok(freshResult.results.every(r=>r.state==='filled'));assert.equal(await page.locator('#cadence').inputValue(),'monthly');assert.ok(!await page.evaluate(()=>window.submitted));await shot('recaptured-reapproved-filled')
    await page.goto(origin+'/app/questionnaires/'+recapture.id);await page.getByRole('link',{name:'Previous capture and decisions'}).waitFor();await shot('recapture-history')
    await page.goto(origin+'/app/questionnaires/'+capture.id);await shot('fill-history')
    await page.goto(origin+'/popup.html');await shot('extension-popup-layout')
    await context.close();console.log('PASS ANSWER-002 Chromium production scanner and applier: three pages, exact text, choices, document bytes, changed and unapproved refusal, no submission, history at '+width)
   }
-  await installedPortalBrowsers({app,program,reviewer,source,quote,post,get,origin,output})
+  return await installedPortalBrowsers({app,program,reviewer,source,quote,post,get,origin,output})
  }finally{await browser?.close();if(server)await new Promise(done=>server.close(done))}
 }
 
@@ -282,6 +296,7 @@ async function installedPortalBrowsers({app,program,reviewer,source,quote,post,g
  const {chromium}=await import('playwright'),{resolve,join}=await import('node:path')
  const extension=resolve('./public/portal-extension')
  const {createServer}=await import('node:net'),reservation=createServer();await new Promise(done=>reservation.listen(0,'127.0.0.1',done));const debugPort=reservation.address().port;await new Promise(done=>reservation.close(done))
+ let embeddedCapture
  for(const [name,executablePath] of [
   ['Chrome','/tmp/rer-browsers/latest/chrome-linux64/chrome'],
   ['Edge','/tmp/rer-browsers/edge-latest/opt/microsoft/msedge/msedge'],
@@ -371,11 +386,12 @@ async function installedPortalBrowsers({app,program,reviewer,source,quote,post,g
    assert.doesNotMatch(await fill(1),/filled/,'Revoked installation credential cannot fill')
    await popup.locator('#clear').click();await popup.waitForFunction(()=>document.querySelector('#status').textContent.includes('cleared'))
    assert.deepEqual(await popup.evaluate(()=>chrome.storage.session.get()),{})
-   await embeddedPortal({name,origin,program,reviewer,source,post,get,app,popup,portal,active})
+   embeddedCapture=await embeddedPortal({name,origin,program,reviewer,source,post,get,app,popup,portal,active})
    await context.close()
    console.log('PASS ANSWER-002 installed '+name+': permissions, session-only credential, typed three-page capture, exact approved fill and file bytes, changed and unapproved refusal, recapture and new approval, history, no submission, clear session')
   }finally{await browser.close()}
  }
+ return embeddedCapture
 }
 
 async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,popup,portal,active}){
@@ -386,7 +402,7 @@ async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,
  await popup.waitForFunction(()=>document.querySelector('#status').textContent.includes('Connected'))
  await portal.goto(origin+'/portal/frames')
  const primary=portal.frameLocator('#primary').locator('#cadence'),secondary=portal.frameLocator('#secondary').locator('#cadence')
- const nested=portal.frameLocator('#outer').frameLocator('iframe').locator('#cadence'),foreign=portal.frameLocator('#foreign').locator('#cadence')
+ const nested=portal.frameLocator('#'+outerFrameId).frameLocator('iframe').locator('#cadence'),foreign=portal.frameLocator('#foreign').locator('#cadence')
  await foreign.waitFor()
  await active();await popup.locator('#page-id').fill('embedded');await popup.locator('#capture').click()
  await popup.waitForFunction(()=>document.querySelector('#pages li')?.textContent.includes('3 fields'))
@@ -395,7 +411,7 @@ async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,
  await popup.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Imported.'))
  const qid=await popup.locator('#questionnaire-id').inputValue(),{questions}=await get('/api/questionnaires/'+qid)
  assert.equal(new Set(questions.map(q=>q.id)).size,3)
- assert.deepEqual(questions.map(q=>q.portal.frame.map(frame=>frame.key)),[['id:primary'],['id:secondary'],['id:outer','name:inner']])
+ assert.deepEqual(questions.map(q=>q.portal.frame.map(frame=>frame.key)),[['id:primary'],['id:secondary'],['id:'+outerFrameId,'name:'+innerFrameName]])
  assert.ok(!JSON.stringify(questions).includes('synthetic-query'))
  let draft=await post('/api/questionnaires/'+qid+'/drafts',{})
  for(const [question,value] of questions.map((q,i)=>[q,['monthly','annual','monthly'][i]])){
@@ -403,7 +419,7 @@ async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,
  }
  const review=await (await app.fetch(`/app/questionnaires/${qid}/drafts/${draft.id}`)).text()
  assert.match(review,/Embedded frame primary/)
- assert.match(review,/Embedded frame outer › inner/)
+ assert.ok(review.includes('Embedded frame '+outerFrameId+' › '+innerFrameName))
  await post(`/api/questionnaires/${qid}/drafts/${draft.id}/approve`,{snapshot_hash:draft.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2026-12-01',reason:'Exact embedded questionnaire approval'},200)
  await popup.locator('#draft-id').fill(draft.id);await popup.locator('#recipient').fill('buyer@customer.test')
  const fill=async()=>{
@@ -425,13 +441,25 @@ async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,
  await popup.route(planUrl,async route=>{
   const response=await route.fetch()
   await secondary.evaluate(el=>el.add(new Option('Weekly','weekly')))
+  await Promise.all([
+   portal.waitForEvent('framenavigated',{predicate:frame=>frame.url().endsWith('?step=updated')}),
+   portal.locator('#primary').evaluate(el=>el.src='/portal/embedded?step=updated'),
+  ])
+  await primary.waitFor()
   await route.fulfill({response})
  })
- assert.match(await fill(),/secondary.*refused.*changed after approval scan/i)
+ const result=await fill()
+ assert.match(result,/primary[^;]+refused[^;]+changed after approval scan/i)
+ assert.match(result,/secondary[^;]+refused[^;]+changed after approval scan/i)
  await popup.unroute(planUrl)
- assert.deepEqual(await Promise.all([primary,secondary,nested,foreign].map(el=>el.inputValue())),['monthly','','monthly',''])
+ assert.deepEqual(await Promise.all([primary,secondary,nested,foreign].map(el=>el.inputValue())),['','','monthly',''])
  for(const frame of portal.frames())assert.ok(!await frame.evaluate(()=>window.submitted),'No top-level or embedded form submission')
  const history=await (await app.fetch('/app/questionnaires/'+qid)).text()
  assert.equal((history.match(/questionnaire.portal-fill-reported/g)||[]).length,6)
- console.log('PASS ANSWER-002 installed '+name+' embedded forms: frame-qualified duplicates, changed-field refusals, foreign frame untouched, no submission')
+ assert.match(history,/Inaccessible embedded frames skipped: 1/)
+ const audit=await get('/api/audit?action=questionnaire.portal-fill-reported')
+ const reports=audit.entries.filter(entry=>entry.subject==='questionnaire:'+qid).map(entry=>JSON.parse(entry.detail))
+ assert.equal(reports.filter(report=>report.field===questions[2].field_id).length,2,'Long frame identifiers survive audit serialization')
+ console.log('PASS ANSWER-002 installed '+name+' embedded forms: frame-qualified duplicates, replaced frame and changed fields refused, foreign frame untouched, no submission')
+ return get('/api/questionnaires/'+qid)
 }
