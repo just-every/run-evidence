@@ -4372,7 +4372,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "6eb0c9aaefb5bbb7ae729b6d95d0eb432d8f6b6b7e9bd9a405a28f94315fcef1",
+      "sha256": "57c8d1eb6e92801060ee655c025733c4495757b8244fefc7a415324ea48714f7",
       "executable": false
     },
     "RELEASE.json": {
@@ -4576,7 +4576,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "a576368bbb6c8d8fc9d1ae289ccfa738d06050454ad83c411e0524d94d1c1a56",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4588,7 +4588,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "a6a0ad13712cd84f30fc30eab79f9ec7f05bc7a4865b177001416bf6907667bb",
+      "sha256": "36908fd6d43a8357ffa6d4a0278e2bbfe9578c8e56aa869c424eba60ebe7891d",
       "executable": false
     },
     "scripts/installer/seed.mjs": {

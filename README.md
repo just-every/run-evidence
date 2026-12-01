@@ -22,7 +22,28 @@ If you already have Node 22 or later, `npx -y @runeditrun/rer dev just-every/run
 
 To start it again later, run `cd run-evidence && rer dev`.
 
+If you already cloned or branched Evidence to adapt it, run `rer dev` from
+that checkout. The repository argument is for the one-command clone and start.
+
 `rer dev` installs the pinned dependencies, selects Node 22.20.0, applies the D1 migrations, prepares a local owner and starts the app. Open its private `RER_OPEN` link on this computer, then confirm first-run setup. The installed `/` is the Lobby; the desk is `/app`. The printed `RER_SITE` address opens the run site and on-site guides. Keep that link private. Local sign-in uses the private owner link and sends no email; no Cloudflare or model account is needed. To use your own mailbox locally, run `rer install just-every/run-evidence`, then `rer setup --owner-email you@example.com` from the checkout before the first launch. Stop with `rer dev --stop`.
+
+In a shell tool, `rer dev` normally returns when the server is ready. Keep
+`RER_OPEN` in that environment. It contains a local sign-in credential. Open
+it in a browser on the computer running Evidence, where the URL fragment can
+complete sign-in. See [Run it locally](RUN-LOCALLY.md) for port and setup details.
+
+If RER cannot download the pinned runtimes and your machine already has npm,
+install the same versions from the npm registry into a private tools directory.
+Run this in the shell you will use for RER:
+
+```sh
+evidence_tools="$HOME/.rer/evidence-tools"
+npm install --prefix "$evidence_tools" --no-save node@22.20.0 pnpm@10.12.4
+export PATH="$evidence_tools/node_modules/.bin:$HOME/.local/bin:$PATH"
+rer dev
+```
+
+Check `package.json` for the current Node and pnpm pins if using a newer checkout.
 
 ## Run site and guides
 
