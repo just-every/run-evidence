@@ -23,12 +23,20 @@ function restrictedRecord(env: Bindings, receipt: string, operator: { id: string
   env.DB.prepare("INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at) VALUES(?,'owner',?,?,'record.classified',?,'succeeded','sensitive at upload',?)").bind(crypto.randomUUID(), operator.id, operator.displayName, 'receipt:' + receipt, at),
  ]
 }
-export async function upload(request: Request, env: Bindings, requirement: string, operator: { id: string; displayName: string; email?: string }, now: Date, extra?: (receipt: string) => D1PreparedStatement[]) {
+export async function upload(request: Request, env: Bindings, requirement: string, operator: { id: string; displayName: string; email?: string }, now: Date, options: { allowPhoto?: boolean; extra?: (receipt: string) => D1PreparedStatement[] } = {}) {
+ const { allowPhoto, extra } = options
  if (!request.headers.get('content-type')?.startsWith('multipart/form-data;')) throw new Refusal('Use a file upload form.')
  const bytes = await boundedBody(request, MAX_FILE + 65536)
  let form: FormData
  try { form = await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type')! } }).formData() } catch { throw new Refusal('Invalid upload form.') }
- const file = form.get('file'), from = form.get('covered_from'), to = form.get('covered_to'), source = textField(form, 'source', 1000)
+ let file = form.get('file')
+ const photo = allowPhoto ? form.get('photo') : null
+ // Browsers send an empty file part for the unused picker.
+ if (photo instanceof File && photo.size > 0) {
+  if (file instanceof File && file.size > 0) throw new Refusal('Choose one file or take one photo for each receipt.')
+  file = photo
+ }
+ const from = form.get('covered_from'), to = form.get('covered_to'), source = textField(form, 'source', 1000)
  if (!(file instanceof File) || file.size === 0) throw new Refusal('Choose a nonempty file.')
  if (file.size > MAX_FILE) throw new Refusal('File exceeds 10 MiB.', 413)
  if (!validDate(from) || !validDate(to) || from > to) throw new Refusal('Covered period must be real UTC dates, from on or before to.')

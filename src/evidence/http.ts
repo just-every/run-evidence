@@ -61,7 +61,7 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
     try {
      const retained = await retainedMultipart(request, MAX_FILE + 1024 * 1024 + 65536, MAX_FILE + 65536)
      values = scalarValues(retained.form)
-     return redirect('/app/receipts/'+await upload(retained.request,env,uploading[1],operator,now))
+     return redirect('/app/receipts/'+await upload(retained.request,env,uploading[1],operator,now,{ allowPhoto: true }))
     } catch (error) {
      if (!(error instanceof Refusal) || error.status >= 500) throw error
      await auditFormRefusal({ env, actor: verdict.actor, request, url, now },error)

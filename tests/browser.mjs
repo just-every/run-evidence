@@ -9,6 +9,7 @@ import { join, resolve, basename } from 'node:path'
 import { createServer } from 'node:net'
 import { createHash } from 'node:crypto'
 import { chromium } from 'playwright'
+import { assertPhotoReceipt, retryCameraUpload } from './helpers/camera-browser.mjs'
 import { controlBrowserJourney } from './helpers/control-browser.mjs'
 import { frameworkBrowserJourney } from './helpers/framework-browser.mjs'
 import { readinessJourney } from './helpers/readiness-browser.mjs'
@@ -93,8 +94,11 @@ try {
  if(!['READINESS-001','CONTROL-001'].includes(process.env.EVIDENCE_BROWSER_CLAUSE)) for(const width of [1440,390]) {
   const context=await browser.newContext({viewport:{width,height:1000}})
   const page=await context.newPage()
+  let photoRefusalURL
   page.on('pageerror',error=>errors.push(error.message))
-  page.on('console',message=>{if(message.type()==='error')errors.push(message.text())})
+  page.on('console',message=>{
+   if(message.type()==='error' && !(message.location().url===photoRefusalURL && /status of 413\b/.test(message.text()))) errors.push(message.text())
+  })
   assert.equal((await page.goto(origin+'/')).status(),200)
   await capture(page,`${width}-lobby`)
   await page.goto(origin+'/signin')
@@ -108,6 +112,7 @@ try {
   }
   await page.waitForURL(url=>url.pathname==='/app')
   assert.equal((await context.request.get(origin+'/api/desk')).status(),200,'printed link opens the owner desk')
+  const ownerName=await page.locator('main .page-intro strong').textContent()
   await capture(page,`${width}-desk`)
   if(width===1440){
    await capture(page,'1440-desk-empty')
@@ -122,14 +127,26 @@ try {
   const requirementURL=page.url()
   await capture(page,`${width}-requirement`)
   const today=new Date().toISOString().slice(0,10),yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10)
-  const original=Buffer.from(`Owner supplied access review at ${width}px`)
-  await page.getByLabel('File',{exact:true}).setInputFiles({name:'access-review.html',mimeType:'text/html',buffer:original})
-  await page.getByLabel('Source',{exact:true}).fill('Local review by the business owner')
+  const original=width===390
+   ? Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAKUlEQVR4nGMwyZz68ct3CGL4+OU7nM8AoSB8xo9fvjMwMDAwMDiXzgMA0kAhhpFYMP8AAAAASUVORK5CYII=','base64')
+   : Buffer.from(`Owner supplied access review at ${width}px`)
+  const source=page.getByLabel('Source',{exact:true})
+  const sourceText=width===390?'Photo of the signed access review':'Local review by the business owner'
+  await source.fill(sourceText)
   await page.getByLabel('Covered from (UTC)',{exact:true}).fill(yesterday)
   await page.getByLabel('Covered through (UTC)',{exact:true}).fill(yesterday)
-  await page.getByRole('button',{name:'Store proof & issue receipt'}).click()
+  const storeProof=page.getByRole('button',{name:'Store proof & issue receipt'})
+  if(width===390){
+   photoRefusalURL=requirementURL+'/uploads'
+   await retryCameraUpload(page,requirementURL,yesterday,sourceText,original,capture)
+   photoRefusalURL=undefined
+  }else{
+   await page.getByLabel('File',{exact:true}).setInputFiles({name:'access-review.html',mimeType:'text/html',buffer:original})
+  }
+  await storeProof.click()
   await page.waitForURL('**/app/receipts/*')
   const firstURL=page.url(),firstId=new URL(firstURL).pathname.split('/').at(-1)
+  if(width===390) await assertPhotoReceipt(context,requirementURL,firstId,ownerName,sourceText)
   const fingerprint=await page.locator('.fingerprint').textContent()
   const download=await context.request.get(firstURL+'/download');assert.equal(download.status(),200);assert.deepEqual(await download.body(),original);assert.equal(createHash('sha256').update(await download.body()).digest('hex'),fingerprint)
   assert.match(download.headers()['content-disposition'],/^attachment;/)
@@ -137,6 +154,11 @@ try {
   assert.deepEqual(await readFile(await browserDownload.path()),original,'Browser attachment contains stored bytes')
   await capture(page,`${width}-receipt`)
   await page.goto(requirementURL)
+  if(width===390){
+   const receipts=page.locator('.receipt-row .receipt-title')
+   assert.equal(await receipts.count(),1,'A successful photo retry issues exactly one receipt')
+   assert.equal(await receipts.first().getAttribute('href'),new URL(firstURL).pathname)
+  }
   await page.getByLabel('File',{exact:true}).setInputFiles({name:'replacement.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><text>owner replacement</text></svg>')})
   await page.getByLabel('Source',{exact:true}).fill('Updated owner review')
   await page.getByLabel('Covered from (UTC)',{exact:true}).fill(today)

@@ -3418,6 +3418,7 @@
           "tests/helpers/bitbucket-fixture.mjs",
           "tests/helpers/bitbucket-journey.mjs",
           "tests/helpers/browser-bridge.mjs",
+          "tests/helpers/camera-browser.mjs",
           "tests/helpers/code-manifests-journey.mjs",
           "tests/helpers/collection-journey.mjs",
           "tests/helpers/collection-schedule-browser.mjs",

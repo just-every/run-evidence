@@ -58,7 +58,9 @@ const routes: V1Route[] = [
   const requirement = form.get('requirement_id'); if (typeof requirement !== 'string') throw new Refusal('Name the requirement_id.')
   const source = sourceOf(token).label + (typeof form.get('source') === 'string' && form.get('source') ? ': ' + String(form.get('source')).slice(0, 700) : '')
   const rebuilt = new FormData(); for (const [key, value] of form) if (key !== 'source') rebuilt.append(key, value); rebuilt.set('source', source)
-  const receipt = await upload(new Request(request.url, { method: 'POST', body: rebuilt }), env, requirement, { id: token.created_by, displayName: token.created_name }, now, id => [env.DB.prepare('INSERT INTO api_evidence(receipt_id,token_id,token_name,owner_name) VALUES(?,?,?,?)').bind(id, token.id, token.name, token.created_name)])
+  const receipt = await upload(new Request(request.url, { method: 'POST', body: rebuilt }), env, requirement, { id: token.created_by, displayName: token.created_name }, now, {
+   extra: id => [env.DB.prepare('INSERT INTO api_evidence(receipt_id,token_id,token_name,owner_name) VALUES(?,?,?,?)').bind(id, token.id, token.name, token.created_name)],
+  })
   return reply({ receipt, origin: 'manually-asserted', label: 'source-reported', source }, 201)
  } },
  { method: 'POST', pattern: /^\/v1\/tests$/, route: '/v1/tests', scope: 'test-write', run: async (request, env, _m, token, now) => {
