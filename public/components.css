@@ -1,7 +1,7 @@
 /* Shared panels, controls, chips, tables and facts for every owner and reviewer page. */
 /* The wordmark and the evidence caveat, on owner and reviewer pages alike. */
-.rer-themed .app-brand { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 26px 12px; color: var(--site-ink); font-family: var(--font-head); font-size: 25px; font-weight: 700; letter-spacing: -.035em; line-height: 1; text-decoration: none; }
-.rer-themed .app-brand span { min-width: 0; line-height: 1.05; }
+.rer-themed .app-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: calc(100% - 12px); margin: 0 0 26px 12px; color: var(--site-ink); font-family: var(--font-head); font-size: 22px; font-weight: 700; letter-spacing: -.035em; line-height: 1; text-decoration: none; }
+.rer-themed .app-brand span { min-width: 0; line-height: 1.05; overflow-wrap: anywhere; }
 .evidence-mark { width: 36px; height: 36px; flex: none; display: block; }
 .rer-themed .app-caveat { margin: 40px 0 0; padding: 18px 0 0; border-top: 1px solid var(--app-hairline); color: var(--app-label); font-size: 13px; line-height: 1.5; }
 .rer-themed .panel { position: relative; min-width: 0; padding: 20px 22px; border: 1px solid var(--app-hairline); border-radius: 12px; background: var(--app-panel); box-shadow: var(--app-shadow); }

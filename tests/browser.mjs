@@ -21,6 +21,8 @@ import { readDevKey, signInAs } from '../src/modules/operator-auth/dev/sign-in-a
 const root = process.cwd(), scratch = await mkdtemp(join(tmpdir(),'evidence-browser-'))
 const output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT || '.cache/browser')
 await mkdir(output,{recursive:true})
+const brandName = 'Ashgrove Compliance & Assurance'
+const brandingOnly = process.env.EVIDENCE_BROWSER_CLAUSE === 'BRANDING'
 const queueArgs = process.env.EVIDENCE_NO_QUEUE === '1' ? ['--no-queue'] : []
 const env = {...process.env,RER_SERVER_JOURNEY:'1',WRANGLER_SEND_METRICS:'false'}
 // The parent verify token owns its checkout's lock. This independent checkout
@@ -53,7 +55,11 @@ try {
  const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve))
  const origin=`http://127.0.0.1:${port}`
  console.log('OPS-001: documented rer setup/dev lifecycle in disposable checkout')
- await run(['setup','--owner-email','owner@example.test','--port',String(port),'--non-interactive'])
+ const answers = join(scratch,'browser-answers.json')
+ await writeFile(answers,JSON.stringify({APP_NAME:brandName,PRIMARY_COLOR:'#16181d',OWNER_EMAIL:'owner@example.test'}),{mode:0o600})
+ try { await run(['setup','--answers','browser-answers.json','--port',String(port),'--non-interactive']) }
+ finally { await rm(answers,{force:true}) }
+ if (brandingOnly) await run(['build'])
  server=spawn('pnpm',['exec','rer','dev','--foreground','--port',String(port),...queueArgs],{cwd:scratch,env,stdio:['ignore','pipe','pipe']})
  for(const stream of [server.stdout,server.stderr])stream.on('data',chunk=>{serverOutput+=chunk})
  for(let attempt=0;attempt<720 && !serverOutput.includes('RER_READY');attempt++){if(server.exitCode!==null)throw Error('rer dev exited before ready: '+await safeLog(serverOutput));await wait(250)}
@@ -98,6 +104,7 @@ try {
   assert.equal((await page.goto(origin+'/')).status(),200)
   await capture(page,`${width}-lobby`)
   await page.goto(origin+'/signin')
+  const signInBrand = await page.locator('main [data-rer-name]').textContent()
   await capture(page,`${width}-signin`)
   await page.goto(open)
   await page.waitForURL(url=>url.pathname==='/setup'||url.pathname==='/app')
@@ -108,6 +115,9 @@ try {
   }
   await page.waitForURL(url=>url.pathname==='/app')
   assert.equal((await context.request.get(origin+'/api/desk')).status(),200,'printed link opens the owner desk')
+  assert.deepEqual([signInBrand, await page.locator('.app-brand [data-rer-name]').textContent(),
+   await page.locator('.app-nav').getAttribute('aria-label'), (await page.title()).split(' · ').at(-1)],
+  Array(4).fill(brandName))
   await capture(page,`${width}-desk`)
   if(width===1440){
    await capture(page,'1440-desk-empty')
@@ -119,6 +129,20 @@ try {
   await page.getByLabel('Cadence',{exact:true}).selectOption('daily')
   await page.getByRole('button',{name:'Add control',exact:true}).click()
   await page.waitForURL('**/app/requirements/*')
+  if (brandingOnly) {
+   await page.goto(origin+'/app')
+   await capture(page,`evidence-signed-in-${width}`)
+   if (width === 1440) assert.equal((await context.request.post(origin+'/api/people',{
+    headers:{origin},data:{name:'Morgan Lee',email:'member@dev.localhost',kind:'employee'},
+   })).status(),201)
+   const member = await signInAs({origin,key:await readDevKey(scratch),as:'member'})
+   await context.clearCookies()
+   await context.addCookies(member.cookies.map(cookie => ({...cookie,url:origin})))
+   assert.equal((await page.goto(origin+'/me')).status(),200)
+   await capture(page,`evidence-member-${width}`)
+   await context.close()
+   continue
+  }
   const requirementURL=page.url()
   await capture(page,`${width}-requirement`)
   const today=new Date().toISOString().slice(0,10),yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10)
@@ -161,8 +185,9 @@ try {
   await context.close()
  }
  assert.deepEqual(errors,[],'No browser runtime or console errors')
- await writeFile(join(output,'report.json'),JSON.stringify(process.env.EVIDENCE_BROWSER_CLAUSE === 'READINESS-001' ? {journeys:2,viewports:[1440,390],errors,measurements,clause:'READINESS-001'} : {journeys:2,viewports:[1440,390],errors,measurements,privatePaths:'all refused 403/404',downloadDigest:'independently matched',supersession:'facts and bytes retained'},null,2)+'\n')
- console.log(process.env.EVIDENCE_BROWSER_CLAUSE === 'CONTROL-001' ? 'PASS CONTROL-001 browser owner journeys at 1440 and 390: definitions, exact observations, reviewed imports, history and readiness.' : process.env.EVIDENCE_BROWSER_CLAUSE === 'READINESS-001' ? 'PASS READINESS-001 browser owner journeys: 1440 and 390; readiness, denominator, sources, filters and CSV; no errors or horizontal overflow.' : 'PASS browser owner journeys: 1440 and 390; downloads, replacement, history, gaps, no errors or horizontal overflow; private dev paths refused.')
+ if (brandingOnly) console.log('PASS signed-in setup branding at 1440 and 390')
+ else await writeFile(join(output,'report.json'),JSON.stringify(process.env.EVIDENCE_BROWSER_CLAUSE === 'READINESS-001' ? {journeys:2,viewports:[1440,390],errors,measurements,clause:'READINESS-001'} : {journeys:2,viewports:[1440,390],errors,measurements,privatePaths:'all refused 403/404',downloadDigest:'independently matched',supersession:'facts and bytes retained'},null,2)+'\n')
+ if (!brandingOnly) console.log(process.env.EVIDENCE_BROWSER_CLAUSE === 'CONTROL-001' ? 'PASS CONTROL-001 browser owner journeys at 1440 and 390: definitions, exact observations, reviewed imports, history and readiness.' : process.env.EVIDENCE_BROWSER_CLAUSE === 'READINESS-001' ? 'PASS READINESS-001 browser owner journeys: 1440 and 390; readiness, denominator, sources, filters and CSV; no errors or horizontal overflow.' : 'PASS browser owner journeys: 1440 and 390; downloads, replacement, history, gaps, no errors or horizontal overflow; private dev paths refused.')
 } catch(error) {
  // Navigation failures can include the credential-bearing printed URL.
  const sanitized=await safeLog(error.stack ?? error.message)

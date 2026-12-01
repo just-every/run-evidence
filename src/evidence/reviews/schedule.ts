@@ -1,3 +1,4 @@
+import branding from '../../branding.json'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
 import { auditStatement, oneOf, text, type Actor, type Input } from '../door'
@@ -91,7 +92,7 @@ export async function reviewReminders(env: Bindings, now: Date) {
   if (!['due soon', 'overdue'].includes(s.review.state) || !s.review.due) continue
   const ownerId = s.review.schedule.owner_person_id ?? s.owner_person_id, email = ownerId ? (await env.DB.prepare('SELECT email FROM people WHERE id=?').bind(ownerId).first<{ email: string }>())?.email : null
   const overdue = s.review.state === 'overdue', link = `${env.AUTH_ORIGIN}/app/reviews`
-  if (sent(await sendFollowup(env, { kind: overdue ? 'review-deadline' : 'review-lead', subject: `${s.kind}:${s.id}`, cycle: s.review.due, recipient: email ?? env.OWNER_EMAIL, title: `${overdue ? 'Review overdue' : 'Review due soon'}: ${s.name}`, text: `The ${s.kind} review of ${s.name} ${overdue ? 'was' : 'is'} due ${s.review.due} (${s.review.schedule.cadence}, ${s.review.schedule.anchor} anchor).\n\nRecord the review in Evidence: ${link}`, link }, now))) count++
+  if (sent(await sendFollowup(env, { kind: overdue ? 'review-deadline' : 'review-lead', subject: `${s.kind}:${s.id}`, cycle: s.review.due, recipient: email ?? env.OWNER_EMAIL, title: `${overdue ? 'Review overdue' : 'Review due soon'}: ${s.name}`, text: `The ${s.kind} review of ${s.name} ${overdue ? 'was' : 'is'} due ${s.review.due} (${s.review.schedule.cadence}, ${s.review.schedule.anchor} anchor).\n\nRecord the review in ${branding.name}: ${link}`, link }, now))) count++
  }
  return count
 }
