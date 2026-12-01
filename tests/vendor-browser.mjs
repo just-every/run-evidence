@@ -7,6 +7,8 @@ import { readFile, mkdir } from 'node:fs/promises'
 import { resolve, extname, join } from 'node:path'
 import { chromium } from 'playwright'
 import { runtime } from './helpers/runtime.mjs'
+import { vendorOcrAssets, vendorOcrContentType } from '../scripts/vendor-ocr-assets.mjs'
+import { vendorOcrBrowser } from './helpers/vendor-ocr-browser.mjs'
 const app = await runtime(), output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT ?? '.cache/browser/vendor')
 let browser, server, origin
 const api = async (path, body) => { const r = await app.fetch(path, { method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify(body) }); const text = await r.text(); assert.ok(r.status < 300, path + text); return JSON.parse(text) }
@@ -58,6 +60,11 @@ try {
  server = createServer(async (req, res) => {
   try {
    const url = new URL(req.url, origin), path = resolve('public', '.' + url.pathname)
+   const asset = url.pathname.slice(1)
+   if (Object.hasOwn(vendorOcrAssets, asset)) {
+    res.writeHead(200, { 'content-type': vendorOcrContentType(asset) })
+    res.end(await readFile(vendorOcrAssets[asset])); return
+   }
    if (path.startsWith(resolve('public') + '/') && /\.(css|woff2?|svg|png|js)$/.test(path)) { res.writeHead(200, { 'content-type': ({ '.css': 'text/css', '.woff2': 'font/woff2', '.woff': 'font/woff', '.svg': 'image/svg+xml', '.png': 'image/png', '.js': 'text/javascript' })[extname(path)] }); res.end(await readFile(path)); return }
    const chunks = []; for await (const chunk of req) chunks.push(chunk)
    const headers = { ...req.headers, host: new URL(app.origin).host }; if (headers.origin === origin) headers.origin = app.origin
@@ -204,6 +211,7 @@ try {
   assert.match(await page.locator('pre').innerText(),/opérators/)
   await page.getByRole('link',{name:'Download original text report',exact:true}).waitFor()
   await capture('vendor-text-source')
+  await vendorOcrBrowser({ page, context, origin, person: person.id, capture })
   // ERASE-001: privacy requests, hold review and the confirmed receipt use the
   // existing application shell at both required widths.
   await page.goto(origin + '/app/privacy')

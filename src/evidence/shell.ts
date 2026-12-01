@@ -16,6 +16,7 @@ export interface PageOptions {
  className?: string
  styles?: string[]
  scripts?: string[]
+ workers?: boolean
 }
 // The daily program work, then custody: review folders, the agent, move-in and export.
 const work: [NavKey, string, string, IconName][] = [

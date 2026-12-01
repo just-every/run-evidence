@@ -1,21 +1,27 @@
-import { extractText } from 'unpdf'
+import { extractText, getDocumentProxy } from 'unpdf'
 import { Refusal } from '../upload'
 export const fieldKinds=['report-type','period','auditor','opinion','exception','subservice','cuec','finding','detail'] as const
 export interface Field {id:string;kind:typeof fieldKinds[number];value:string;page:number;quote:string}
-export interface Extraction {document_id:string;document_sha256:string;pages:string[];source_format?:'pdf'|'utf8-text'|'questionnaire';fields:Field[];unresolved:string[]}
-// Local PDF.js text extraction only. No document leaves this installation and
-// no text is executable instruction. Unreadable/encrypted/scanned material is
-// explicitly refused, never treated as a clean report.
-export async function readPages(bytes:ArrayBuffer):Promise<string[]> {
+export interface Extraction {document_id:string;document_sha256:string;pages:string[];source_format?:'pdf'|'utf8-text'|'questionnaire';ocr_pages?:number[];fields:Field[];unresolved:string[]}
+export const maxPdfPages = 250
+export const maxSourceCharacters = 500000
+export const isPdf = (bytes: ArrayBuffer) => new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-'
+
+// Inspect the text layer before browser OCR so its output can fill only pages
+// without native text and retain the original physical page order.
+export async function readPdfText(bytes: ArrayBuffer): Promise<string[]> {
+ if (!isPdf(bytes)) throw new Refusal('Select an original PDF for OCR.', 422)
  try {
-  const parsed=await extractText(new Uint8Array(bytes),{mergePages:false})
-  if(!parsed.totalPages||parsed.totalPages>250||parsed.text.join('').length>500000||!parsed.text.some(p=>p.trim()))throw Error()
-  return parsed.text
- }catch{throw new Refusal('This PDF has no readable text or exceeds 250 pages / 500,000 text characters. Upload a text-readable report; no clean review is claimed.',422)}
+  const pdf = await getDocumentProxy(new Uint8Array(bytes))
+  try {
+   if (!pdf.numPages || pdf.numPages > maxPdfPages) throw Error()
+   const { text } = await extractText(pdf, { mergePages: false })
+   if (text.join('').length > maxSourceCharacters) throw Error()
+   return text
+  } finally { await pdf.loadingTask.destroy() }
+ } catch { throw new Refusal('This PDF could not be read or exceeds 250 pages / 500,000 text characters.', 422) }
 }
-// Plain text retains explicit form-feed page boundaries. It never pretends
-// to have PDF layout, images or OCR. Binary/encrypted/scanned sources still
-// require a readable copy and remain outside this reader's claimed coverage.
+// Plain text retains explicit form-feed page boundaries.
 export async function readDocumentPages(bytes:ArrayBuffer,filename:string,mediaType:string){
  if(filename.toLowerCase().endsWith('.txt')&&['text/plain','application/octet-stream'].includes(mediaType)){
   let text:string
@@ -25,8 +31,10 @@ export async function readDocumentPages(bytes:ArrayBuffer,filename:string,mediaT
   if(pages.length>250||!pages.some(p=>p.trim()))throw new Refusal('Text reports require nonempty text and at most 250 form-feed pages.',422)
   return {pages,source_format:'utf8-text' as const}
  }
- if(new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw new Refusal('Automatic review supports text-readable PDFs and UTF-8 .txt reports. This format is unsupported; no review was prepared.',422)
- return {pages:await readPages(bytes),source_format:'pdf' as const}
+ if(!isPdf(bytes))throw new Refusal('Automatic review supports PDFs and UTF-8 .txt reports. This format is unsupported; no review was prepared.',422)
+ const pages = await readPdfText(bytes)
+ if (!pages.some(p => p.trim())) throw new Refusal('This PDF has no readable text. For a scanned SOC 2 PDF, prepare the review with on-device OCR.', 422)
+ return {pages,source_format:'pdf' as const}
 }
 export function extractFields(id:string,digest:string,pages:string[],kind:string):Extraction {
  const fields:Field[]=[]
@@ -61,6 +69,9 @@ export function extractFields(id:string,digest:string,pages:string[],kind:string
 export function validateExtraction(value:Extraction) {
  if(value?.source_format!==undefined&&!['pdf','utf8-text','questionnaire'].includes(value.source_format))throw new Refusal('Invalid source format.')
  if(!value||!Array.isArray(value.pages)||value.pages.length>500||!Array.isArray(value.fields)||value.fields.length>2000||!Array.isArray(value.unresolved))throw new Refusal('Invalid review proposal.')
+ if (value.ocr_pages !== undefined && (value.source_format !== 'pdf' || !Array.isArray(value.ocr_pages) ||
+  value.ocr_pages.some((page, i) => !Number.isInteger(page) || page <= (value.ocr_pages![i - 1] ?? 0) ||
+   typeof value.pages[page - 1] !== 'string' || !value.pages[page - 1].trim()))) throw new Refusal('Invalid OCR page references.')
  for(const f of value.fields)if(!fieldKinds.includes(f.kind)||!Number.isInteger(f.page)||f.page<1||f.page>value.pages.length||typeof f.value!=='string'||!f.value.trim()||f.value.length>4000||typeof f.quote!=='string'||!f.quote.trim()||!value.pages[f.page-1].includes(f.quote))throw new Refusal('Each field must cite a real passage on its exact source page.')
  if(new Set(value.fields.map(f=>f.id)).size!==value.fields.length)throw new Refusal('Duplicate review field.')
 }
