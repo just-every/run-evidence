@@ -3,19 +3,24 @@ import { classIds } from '../import/bundle/classes'
 import { validateFeatureRecords } from './feature-records'
 import { validatePeriodInvestigations } from '../agent/period-archive'
 import { fail,columns,type Row } from './format'
+import { uuid } from '../door'
 import { groups,cadences,validDate } from '../model'
 import { validateAgentArchive } from '../agent/archive'
 import { staged,pages,type Store } from './registry'
 import { fileQuery } from './files'
 import { validatePlans } from './plan-stream'
 const nullable=new Set(['receipts.supersedes','review_folders.closed_at','review_events.folder_id','review_events.exhibit_id'])
+const onboardingId=new RegExp('^'+uuid+'$')
 const timestamp=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().replace('.000Z','Z')===v.replace('.000Z','Z')
 export function baseRow(table:string,row:Record<string,any>) {
  if(table==='promise_dependencies'){
   let source:any;try{source=JSON.parse(row.source_json)}catch{fail('Invalid promise source snapshot.')}
   if(!['answer','trust'].includes(row.subject_kind)||!source||typeof source.kind!=='string'||typeof source.source_id!=='string'||typeof source.quote!=='string'||typeof source.href!=='string'||!/^\/app\//.test(source.href)||! /^[a-f0-9]{64}$/.test(source.fingerprint))fail('Invalid promise dependency.')
  }
- if(table==='onboarding_checklists'&&(!validDate(row.start_date)||!timestamp(row.opened_at)))fail('Invalid onboarding dates.')
+ if(table==='onboarding_checklists'){
+  if(typeof row.id!=='string'||!onboardingId.test(row.id))fail('Invalid onboarding checklist identity.')
+  if(!validDate(row.start_date)||!timestamp(row.opened_at))fail('Invalid onboarding dates.')
+ }
  if(!Object.hasOwn(columns,table))return
  for(const c of columns[table as keyof typeof columns]){const v=row[c];if(v===null&&nullable.has(table+'.'+c))continue;if(table==='exhibits'&&c==='size'){if(!Number.isSafeInteger(v)||v<1||v>10*1024*1024)fail('Invalid exhibit size.');continue}if(typeof v!=='string'||!v||v.length>(c==='source'?1000:1024))fail('Invalid custody field.');if((c==='id'||c.endsWith('_id')||['added_by','supersedes'].includes(c))&&!/^[A-Za-z0-9_-]{1,128}$/.test(v))fail('Invalid record identity.');if(c.endsWith('_at')&&!timestamp(v))fail('Invalid custody timestamp.')}
  if(table==='controls'&&!(groups as readonly unknown[]).includes(row.group_name))fail('Unknown control group.')

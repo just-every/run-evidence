@@ -802,7 +802,7 @@ Every capability claim on the homepage (`src/site/landing/`, rebuilt on the owne
 | 22 | Day one | Scan row: GitHub "No branch protection on 3 repos" | CODE-001 | partial | partly: `src/evidence/connect/github.ts` |
 | 23 | Day one | Scan row: Jamf "4 laptops unencrypted" | DEVICE-001 | missing | contract, not yet in code |
 | 24 | Day one | Scan row: Policies "Not yet written" | POLICY-001 | done | `src/evidence/policy/templates.ts` |
-| 25 | Day one | Scan row: Rippling "3 leavers still active in Okta" | HRIS-001, LIFECYCLE-001 | partial | Manual day-one policy and training checklists ship. The Rippling leaver workflow remains pending. |
+| 25 | Day one | Scan row: Rippling "3 leavers still active in Okta" | HRIS-001, LIFECYCLE-001 | missing | Rippling leaver events and their Okta account readback remain pending. |
 | 26 | Day one | "Connected in 11 minutes: AWS, GitHub, Okta, Jamf, Rippling, Google Workspace" | CONNECT-001, CLOUD-001, CODE-001, IDENTITY-001, DEVICE-001, HRIS-001 | partial | partly: `src/evidence/connect/` |
 | 27 | Fixing | "Each failing test becomes a task for the person who can fix it, in Slack or Jira" (owner and due date in #security) | WORK-001, FOLLOWUP-001, FOLLOWUP-002, REMEDY-001 | partial | partly: `src/evidence/work/`, `src/evidence/followup/channels.ts`, `src/evidence/remedy/` |
 | 28 | Fixing | "When the fix lands, Evidence runs the test again" ("Re-tested Mar 11 · 14 of 14 protected"; gaps 31 → 0) | REMEDY-001, REMEDY-002 | done | `src/evidence/remedy/`, `src/evidence/tests/engine.ts` |
@@ -822,7 +822,7 @@ Every capability claim on the homepage (`src/site/landing/`, rebuilt on the owne
 | 42 | Fieldwork | "Each request links to tested proof with its source and time" (121 of 121 provided) | AUDIT-001, AUDIT-002 | partial | partly: `src/evidence/review/`, `src/evidence/model.ts` |
 | 43 | Fieldwork | Requests from Okta, GitHub (25-PR sample) and the CC7.2 failure record | IDENTITY-001, CODE-001, AUDIT-002, PROOF-001 | partial | partly: `src/evidence/identity/okta.ts`, `src/evidence/connect/github.ts` |
 | 44 | Fieldwork | Requests from Rippling (period-end employee list) and Jamf (183 daily results) | HRIS-001, DEVICE-001, POPULATION-001 | partial | partly: `src/evidence/population/` (CSV roster) |
-| 45 | Fieldwork | Background checks from Checkr ("6 of 6 cleared") | LIFECYCLE-001 | partial | Manual day-one policy and training checklists ship. Checkr evidence remains pending. |
+| 45 | Fieldwork | Background checks from Checkr ("6 of 6 cleared") | LIFECYCLE-001 | missing | Checkr completion status and date are pending. |
 | 46 | Fieldwork | Uploaded board minutes and penetration-test report as PDF | PROOF-001, VULN-002 | done | `src/evidence/upload.ts`, `src/evidence/vuln/` |
 | 47 | Trust center | "Publish your report in a trust center" (Larkspur Trust Center) | TRUST-001 | partial | partly: `src/evidence/review/` (scoped expiring downloads) |
 | 48 | Trust center | "Evidence answers security questionnaires from verified proof, and every answer cites its source"; "Every answer cites its proof." | ANSWER-001 | partial | Exact cited excerpts and explicit flags implemented; full benchmark remains pending. |

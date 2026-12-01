@@ -83,8 +83,9 @@ function campaignAssignment(env: Bindings, c: Campaign, person: string, cycle: s
  return env.DB.prepare(`
   INSERT INTO training_assignments(id,campaign_id,course_id,revision,person_id,cycle,assigned_at,due_date,state)
   SELECT ?,?,?,?,?,?,?,?,'assigned' WHERE ? IS NULL OR EXISTS(SELECT 1 FROM onboarding_checklists WHERE id=?)
-  ON CONFLICT(campaign_id,person_id,cycle) DO NOTHING
- `).bind(crypto.randomUUID(), c.id, c.course_id, c.revision, person, cycle, at, due, checklist, checklist)
+  ON CONFLICT(campaign_id,person_id,cycle) DO UPDATE SET due_date=excluded.due_date
+  WHERE ? IS NOT NULL AND training_assignments.state='assigned' AND training_assignments.due_date<>excluded.due_date
+ `).bind(crypto.randomUUID(), c.id, c.course_id, c.revision, person, cycle, at, due, checklist, checklist, checklist)
 }
 export async function onboardingTraining(env: Bindings) {
  const list = (await campaigns(env)).filter(c => c.kind === 'onboarding')
@@ -114,8 +115,8 @@ export async function assignedCourse(env: Bindings, person: string, courseId: st
  return c
 }
 // External and approved internal completions can replace a course; native passes settle only their assessed revision.
-async function settle(env: Bindings, person: string, courseId: string, completion: string, at: string, revision: number | null = null) {
- await env.DB.prepare("UPDATE training_assignments SET state='completed',completed_at=?,completion_id=? WHERE person_id=? AND course_id=? AND state='assigned' AND assigned_at<=? AND (? IS NULL OR revision=?)").bind(at, completion, person, courseId, at, revision, revision).run()
+function settle(env: Bindings, person: string, courseId: string, completion: string, at: string, revision: number | null = null) {
+ return env.DB.prepare("UPDATE training_assignments SET state='completed',completed_at=?,completion_id=? WHERE person_id=? AND course_id=? AND state='assigned' AND assigned_at<=? AND (? IS NULL OR revision=?)").bind(at, completion, person, courseId, at, revision, revision)
 }
 export async function attempt(env: Bindings, person: { id: string; email: string }, courseId: string, input: Input, now: Date) {
  const c = await assignedCourse(env, person.id, courseId, input.revision)
@@ -127,9 +128,11 @@ export async function attempt(env: Bindings, person: { id: string; email: string
  const id = crypto.randomUUID(), at = now.toISOString()
  const statements = [env.DB.prepare('INSERT INTO training_attempts(id,person_id,course_id,revision,answers_json,score,passed,operator_email,at) VALUES(?,?,?,?,?,?,?,?,?)').bind(id, person.id, c.id, c.revision, JSON.stringify(answers), result.score, result.passed ? 1 : 0, person.email, at)]
  const completion = crypto.randomUUID()
- if (result.passed) statements.push(env.DB.prepare("INSERT INTO training_completions(id,person_id,course_id,course_title,revision,source,provenance,score,attempt_id,recorded_by,completed_at,recorded_at) VALUES(?,?,?,?,?,'evidence','assessment graded in Evidence',?,?,?,?,?)").bind(completion, person.id, c.id, c.title, c.revision, result.score, id, person.email, at, at))
+ if (result.passed) statements.push(
+  env.DB.prepare("INSERT INTO training_completions(id,person_id,course_id,course_title,revision,source,provenance,score,attempt_id,recorded_by,completed_at,recorded_at) VALUES(?,?,?,?,?,'evidence','assessment graded in Evidence',?,?,?,?,?)").bind(completion, person.id, c.id, c.title, c.revision, result.score, id, person.email, at, at),
+  settle(env, person.id, c.id, completion, at, c.revision),
+ )
  await env.DB.batch(statements)
- if (result.passed) await settle(env, person.id, c.id, completion, at, c.revision)
  await syncTraining(env, now)
  return { ...result, attempt: id }
 }
@@ -149,7 +152,7 @@ export async function recordInternal(env: Bindings, actor: Actor, internalId: st
  if (!validDate(on) || on > today(now)) throw new Refusal('The completion date must be today or earlier.')
  const id = crypto.randomUUID(), at = on + 'T12:00:00.000Z'
  await env.DB.batch([env.DB.prepare("INSERT INTO training_completions(id,person_id,course_id,course_title,revision,source,provenance,score,attempt_id,external_ref,recorded_by,completed_at,recorded_at) VALUES(?,?,?,?,NULL,'internal',?,NULL,NULL,NULL,?,?,?)").bind(id, person, ic.counts_as, ic.title, `manual: approved internal course recorded by ${actor.name}`, actor.name, at, now.toISOString()), auditStatement(env, actor, 'training.internal-recorded', 'person:' + person, now, 'succeeded', ic.title)])
- if (ic.counts_as) await settle(env, person, ic.counts_as, id, at)
+ if (ic.counts_as) await settle(env, person, ic.counts_as, id, at).run()
  await syncTraining(env, now)
 }
 // KnowBe4 completions arrive source-reported, mapped to a shipped course by module name.
@@ -160,7 +163,7 @@ export async function importKnowBe4(env: Bindings, rows: { enrollment_id: string
   if (!person) continue
   const courseId = moduleMap[r.module.toLowerCase()] ?? null, id = crypto.randomUUID()
   const done = await env.DB.prepare("INSERT INTO training_completions(id,person_id,course_id,course_title,revision,source,provenance,score,attempt_id,external_ref,recorded_by,completed_at,recorded_at) VALUES(?,?,?,?,NULL,'knowbe4',?,NULL,NULL,?,?,?,?) ON CONFLICT DO NOTHING").bind(id, person.id, courseId, r.module, `source-reported by KnowBe4 (${r.status})`, `${connection}:${r.enrollment_id}`, 'KnowBe4', r.completed, now.toISOString()).run()
-  if (done.meta.changes) { added++; if (courseId) await settle(env, person.id, courseId, id, r.completed) }
+  if (done.meta.changes) { added++; if (courseId) await settle(env, person.id, courseId, id, r.completed).run() }
  }
  await syncTraining(env, now)
  return added

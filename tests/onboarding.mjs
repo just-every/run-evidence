@@ -6,7 +6,6 @@ const require = createRequire(import.meta.url)
 const { build } = createRequire(require.resolve('wrangler/package.json'))('esbuild')
 const bundled = await build({ entryPoints: ['src/evidence/training/courses.ts'], bundle: true, write: false, format: 'esm', platform: 'neutral' })
 const { course } = await import('data:text/javascript;base64,' + Buffer.from(bundled.outputFiles[0].text).toString('base64'))
-
 const app = await runtime()
 const get = async (path, expected = 200) => {
  const response = await app.fetch(path)
@@ -56,6 +55,7 @@ try {
  await post('/api/followups/settings', { timezone: 'America/New_York', business_days: ['1', '2', '3', '4', '5'], digest_enabled: 'off' })
  await post('/api/training/courses/security-awareness/adopt', {})
  await post('/api/training/campaigns', { name: 'Employee onboarding', course_id: 'security-awareness', kind: 'onboarding', audience: 'employees', due_days: '14' }, 201)
+ await post('/api/training/campaigns', { name: 'Contractor onboarding', course_id: 'security-awareness', kind: 'onboarding', audience: 'contractors', due_days: '14' }, 201)
  await post('/api/training/campaigns', { name: 'Engineering onboarding', course_id: 'security-awareness', kind: 'onboarding', audience: 'engineering' }, 201)
  const required = await publish('Incident reporting')
  const contractor = await publish('Contractor working practices')
@@ -78,7 +78,6 @@ try {
  app.setCookie(owner)
  const leeSession = await invite(lee, 'lee@northstar.test')
  app.setCookie(owner)
-
  await app.clock('2026-10-12T03:55:00Z')
  await app.tick()
  assert.deepEqual(await checklists(), [])
@@ -100,7 +99,8 @@ try {
  assert.match(await get('/app/people'), /Day-one onboarding · Pat Reed[\s\S]*Manual roster from[\s\S]*0 of 2 tasks complete/)
  const { assignments } = await get('/api/training')
  assert.equal(assignments.filter(a => a.email === 'pat@northstar.test').length, 1)
-
+ const existingTraining = assignments.find(a => a.email === 'lee@northstar.test')
+ assert.equal(existingTraining.due_date, '2026-10-25')
  app.setCookie(leeSession)
  assert.equal((await get('/api/me')).onboarding, null)
  await get('/api/me/assignments/' + opened.tasks[0].assignment_id, 404)
@@ -141,7 +141,6 @@ try {
 
  const lateAt = '2026-10-13T14:00:00Z'
  await app.clock(lateAt)
- await post('/api/training/campaigns', { name: 'Contractor onboarding', course_id: 'security-awareness', kind: 'onboarding', audience: 'contractors', due_days: '14' }, 201)
  const missedPath = `/api/populations/rows/${leeRow.id}/open-onboarding`
  await post(missedPath, {}, 409)
  await post(`/api/populations/rows/${leeRow.id}/match`, { decision: 'approved' })
@@ -163,6 +162,7 @@ try {
   ['policy', 'Incident reporting', '2026-11-11'],
   ['training', 'Security awareness', '2026-10-26'],
  ])
+ assert.equal(late.tasks[2].assignment_id, existingTraining.id)
  await post(missedPath, {}, 409)
  await app.clock('2026-10-13T14:05:00Z')
  await app.tick()
@@ -179,7 +179,17 @@ try {
  const destination = await runtime()
  try {
   await destination.signin()
-  const restored = await destination.fetch('/api/archive/restore', { method: 'POST', headers: { origin: destination.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: archiveBytes })
+  assert.deepEqual((await (await destination.fetch('/api/people')).json()).onboarding, [])
+  assert.equal((await destination.fetch('/api/me', { headers: { cookie: patSession } })).status, 401)
+  const restore = body => destination.fetch('/api/archive/restore', { method: 'POST', headers: { origin: destination.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body })
+  const bytes = Buffer.from(archiveBytes), magicLength = Buffer.byteLength('EVIDENCE-ARCHIVE\n')
+  const header = JSON.parse(bytes.subarray(magicLength + 4, magicLength + 4 + bytes.readUInt32BE(magicLength)))
+  delete header.tables.onboarding_tasks
+  const payload = Buffer.from(JSON.stringify(header)), prefix = Buffer.alloc(4); prefix.writeUInt32BE(payload.length)
+  const incomplete = await restore(Buffer.concat([bytes.subarray(0, magicLength), prefix, payload]))
+  assert.equal(incomplete.status, 400)
+  assert.match(await incomplete.text(), /incomplete portable archive registry/)
+  const restored = await restore(archiveBytes)
   assert.equal(restored.status, 200, await restored.clone().text())
   const people = await destination.fetch('/api/people')
   assert.equal(people.status, 200)

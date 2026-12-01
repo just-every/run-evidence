@@ -3618,7 +3618,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c2497c2b5e484bd863e5e084707bf5c77d6afb9ad0ee3067e32e244737ea2699",
+      "sha256": "0f3568dcb530a121211d05f1ce8173f08906f1fcbe31c4a71e13cf79b645f7e3",
       "executable": false
     },
     "DEMO.md": {
@@ -4974,7 +4974,7 @@
       "executable": false
     },
     "src/evidence/archive/portable-restore.ts": {
-      "sha256": "f1c6b948c5fe70296c28f0b075a9a914f8062c8234af73c4565eac7f161e8308",
+      "sha256": "b758a0edd00d4fc984f0a934100719a121b2565259bac0e8ddc4fc3fed59b1f3",
       "executable": false
     },
     "src/evidence/archive/program.ts": {
@@ -4986,7 +4986,7 @@
       "executable": false
     },
     "src/evidence/archive/relationships.ts": {
-      "sha256": "cd13906f6f2ada202bc64b2cc0e7931f99c2cb74d1bc0a7b38e54fe3b5f4a97c",
+      "sha256": "db26ca0f70e3df213d3134788d1ef7286cb064bacafcb975b422534a84038081",
       "executable": false
     },
     "src/evidence/archive/restore.ts": {
@@ -6374,7 +6374,7 @@
       "executable": false
     },
     "src/evidence/population/onboarding-view.ts": {
-      "sha256": "b769bf6be26c975faabceacddacd54f2583b26a43778673f8b23293a68bee79b",
+      "sha256": "5184b3e8371472e5fbd34bb00d8cf1886ed9210477fe390e669ad20545b60f62",
       "executable": false
     },
     "src/evidence/population/onboarding.ts": {
@@ -6786,7 +6786,7 @@
       "executable": false
     },
     "src/evidence/training/storage.ts": {
-      "sha256": "0f7562a060bee26885a41b775e73a4da100ceca07491d7b0adad59f7736b3c8d",
+      "sha256": "bf9cb3a95e9c8f925b30778cf80853a09cef1155515069cfcba32fb97c3a0d42",
       "executable": false
     },
     "src/evidence/trust/archive.ts": {
@@ -8386,7 +8386,7 @@
       "executable": false
     },
     "tests/helpers/portable-format.mjs": {
-      "sha256": "482ad62bb60fe0cc5e560aa07af0ae83cf8830659908b5b189a95ebcf27545db",
+      "sha256": "7be2d6c964ae793602aadd5c1db201cfe7cef28ffd6d58ba2135d6c31d5aeea8",
       "executable": false
     },
     "tests/helpers/portable-journey.mjs": {
@@ -8570,7 +8570,7 @@
       "executable": false
     },
     "tests/onboarding.mjs": {
-      "sha256": "ec357bddda9659d98fd7fa2a5ce59350b8259316aac12d6b6d713a6523e551d1",
+      "sha256": "050eb45f779b24ba946a8443cd5f008e53c69e37a8734fc5a4681abf8d81a75a",
       "executable": false
     },
     "tests/open.mjs": {
