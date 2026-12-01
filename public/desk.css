@@ -2,8 +2,9 @@
 .desk-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: 16px; }
 .desk-requirements { display: grid; gap: 10px; min-width: 0; }
 .rer-themed .period-slab { padding: 14px 18px; }
-.rer-themed .period { display: grid; grid-template-columns: auto minmax(150px, 260px) auto; justify-content: start; align-items: center; gap: 14px; }
-.rer-themed .period label { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.rer-themed .period { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 260px); justify-content: start; align-items: center; gap: 10px 14px; }
+.rer-themed .period label { font-size: 15px; font-weight: 600; }
+.rer-themed .period button { grid-column: 1 / -1; }
 .rer-themed .requirement-slab { padding: 14px 18px; }
 .requirement-card { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 14px; }
 .rer-themed .requirement-summary h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em; }

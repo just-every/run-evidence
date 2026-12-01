@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "37803e741271e7993fdb3fa7d9ac8de9cd09c7a7378813a8862b4d47446b242b",
+  "manifest": "c5b9a1667edc474a95169366dde31297d48fd36e36b5be94b30fab5c95dc6bda",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2756,6 +2756,7 @@
           "deploy-site.json",
           "deploy.json",
           "docs/ACCESS.md",
+          "docs/ADAPT-EVIDENCE.md",
           "docs/AGENT-COMMANDS.md",
           "docs/API.md",
           "docs/AUDITOR-API.md",
@@ -2777,6 +2778,9 @@
           "docs/TRACKERS.md",
           "docs/TRUST-UPDATES.md",
           "docs/USDP-CITATIONS.md",
+          "examples/harbour-and-vine/README.md",
+          "examples/harbour-and-vine/branding.json",
+          "examples/harbour-and-vine/evidence-profile.json",
           "management/integration/deployment-spec.json",
           "migrations/core/0001_owner.sql",
           "migrations/core/0002_outbox.sql",
@@ -2964,6 +2968,8 @@
           "src/demo-data.ts",
           "src/demo-tests.ts",
           "src/demo.ts",
+          "src/evidence-profile.json",
+          "src/evidence-profile.ts",
           "src/evidence/access/evidence-view.ts",
           "src/evidence/access/exhibit.ts",
           "src/evidence/access/http.ts",
@@ -3416,6 +3422,7 @@
           "src/site/styles/timeline.css",
           "src/site/styles/trust.css",
           "tests/access.mjs",
+          "tests/adaptation.mjs",
           "tests/agent.mjs",
           "tests/api.mjs",
           "tests/archive.mjs",
@@ -3606,7 +3613,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "2c8c3e8045f8ddbdfc783f22f4bc5bc1a58bfd9b3608be8c4486434bc1a487d3",
+      "sha256": "28e8f8c6d3263f45d9f9000c3722495e652b3893543b5e56ef5121a68f8d65ac",
       "executable": false
     },
     "CHANGELOG.md": {
@@ -3637,6 +3644,10 @@
       "sha256": "88739edfb558a0c487f809b501562bfa97294ce4c264ffca51551d07c9112f87",
       "executable": false
     },
+    "docs/ADAPT-EVIDENCE.md": {
+      "sha256": "97b7886f899ac02b2d7e05d2f9e2ee3e488ddea5bf244c375a570e49b0849842",
+      "executable": false
+    },
     "docs/AGENT-COMMANDS.md": {
       "sha256": "96d8a772973706b1b9ef9c7b9b423ddbdda03238d33c19a27cd8eae55e0e1bb1",
       "executable": false
@@ -3650,7 +3661,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "e753f46a4fed9e199ab103df4e28248234336e9940bdc1ab9f7fdc721a5e5ef2",
+      "sha256": "0ea5c83fc2d07799ef24e6841c72a1f50b238952f30111848eb042fe23756d9c",
       "executable": false
     },
     "docs/CODE-MANIFESTS.md": {
@@ -3722,7 +3733,19 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "37803e741271e7993fdb3fa7d9ac8de9cd09c7a7378813a8862b4d47446b242b",
+      "sha256": "c5b9a1667edc474a95169366dde31297d48fd36e36b5be94b30fab5c95dc6bda",
+      "executable": false
+    },
+    "examples/harbour-and-vine/branding.json": {
+      "sha256": "a4173e53476140d3ed9e7b3991cb9f899f168d2a77115764763de72f18bb5078",
+      "executable": false
+    },
+    "examples/harbour-and-vine/evidence-profile.json": {
+      "sha256": "9e6a5e28a1de620a92a937818df2c0993976d07d53616919d0364f5727f3ee70",
+      "executable": false
+    },
+    "examples/harbour-and-vine/README.md": {
+      "sha256": "9383902f8172f741af612ef29a33ba310feb3c91eca4a316b69aae707703c130",
       "executable": false
     },
     "LICENSE": {
@@ -4038,7 +4061,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "8b90b374c4df3f2d51bf1d9a99cae1939773c65fa248cd1c3d507861faaa1363",
+      "sha256": "e2f6de101e8b6b6e8cf2e3a028b5f06bed458585c8a8af617a89699df3d68f01",
       "executable": false
     },
     "package.json": {
@@ -4094,11 +4117,11 @@
       "executable": false
     },
     "public/components.css": {
-      "sha256": "5cce733634a745a6969ed0489a5ab348f754662fc2a789526f878cb98b7251c6",
+      "sha256": "54af5a55daa1d6db1a098fa50bd899fcaecc98e207ef9a2ebd7be17bfc455117",
       "executable": false
     },
     "public/desk.css": {
-      "sha256": "a08ad186d346d669437f8ddf58347ee035859bed9dde8394b8d6e898a295f2f3",
+      "sha256": "bc89a7af89ed6ec91ab47681aa10998a73b26065e3b2028f28c129fa7ccf9e99",
       "executable": false
     },
     "public/favicon.ico": {
@@ -4394,7 +4417,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "a48b2014b05842595a5050ed8ec04fc2fc8c3713b0bd0915739600a358cb7547",
+      "sha256": "d36102fea02bbbef2bc69b202637e03120431559a147de383a76ff60be85ede4",
       "executable": false
     },
     "RELEASE.json": {
@@ -4402,19 +4425,19 @@
       "executable": false
     },
     "rer-project.json": {
-      "sha256": "1d33f4f4cd246623618c7bec671ea24739632958b157e3d20f89f13149ac5242",
+      "sha256": "0616f47b98659acc1bfe7fcaeb2ee4412cd58a4015b6f8d71bbde89bf7b25aaf",
       "executable": false
     },
     "rer-setup.json": {
-      "sha256": "28bfebf4e54f161ddf83829a4a5724b489a3fde3c14db9e7aa01a1f6056e0173",
+      "sha256": "7c0ffffb2f542390a6fc76d4a164b3b444a4c2aa8946e6343b43c03f72d19192",
       "executable": false
     },
     "RUN-LOCALLY.md": {
-      "sha256": "55459fbdfbb1431e50124fe02265dfde62b962213f282fc841c09bf37b6fc54b",
+      "sha256": "3a5403eef61eb762c2b68eeb12408f8a2679cea6ad8e16d90deffbee29b194fd",
       "executable": false
     },
     "scripts/archive.mjs": {
-      "sha256": "39e1d17b5934e03ada9f62c1590d5645b73228d8a6798215f86a889511342967",
+      "sha256": "87d64d04232bee20fddb91dba45c9f12f0b8d94c62f89aef21d07d5cb30a8558",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -4610,7 +4633,7 @@
       "executable": false
     },
     "scripts/installer/local.mjs": {
-      "sha256": "a6a0ad13712cd84f30fc30eab79f9ec7f05bc7a4865b177001416bf6907667bb",
+      "sha256": "c80843fbef6acea6b38ac27457f5b5059400e27080533187fd69fda35461aa78",
       "executable": false
     },
     "scripts/installer/seed.mjs": {
@@ -4642,7 +4665,7 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "e21379a9d4a914ebc20f9a60fcfe09bfafa8047064d5cac1566fffdca4b05671",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -4714,7 +4737,7 @@
       "executable": false
     },
     "src/base/lobby.ts": {
-      "sha256": "ca827c50f357a110153d94d5afa5116c99303abf2c2b5a292d4467636f134b07",
+      "sha256": "f346b2db5bf16d7c07d8659f04bc450adb8f29bc592568a5022663ba18fe815e",
       "executable": false
     },
     "src/base/page-style.ts": {
@@ -4775,6 +4798,14 @@
     },
     "src/dev-personas.ts": {
       "sha256": "7d24cb83de4302472d944adeb1b0467a54cd1f50112223fded8302c34163fdf6",
+      "executable": false
+    },
+    "src/evidence-profile.json": {
+      "sha256": "2513b8909b9424e7f04ced33683be873ff78777352703b454e7af260db34c600",
+      "executable": false
+    },
+    "src/evidence-profile.ts": {
+      "sha256": "013ba1df6e21c8eeb336d05a9a9a829e16ffb8bf3171e13725e77392805e2c2f",
       "executable": false
     },
     "src/evidence/access/evidence-view.ts": {
@@ -5406,7 +5437,7 @@
       "executable": false
     },
     "src/evidence/http.ts": {
-      "sha256": "2d22fa1a6adbee21272d434b637c167fab92b6e3608660f8d1fd744f9357fc8e",
+      "sha256": "d78d2b23be842dadbc1cbd9f017610cebb276052784d5d8f8cdb482d4766b9b0",
       "executable": false
     },
     "src/evidence/identity/catalogue.ts": {
@@ -6390,7 +6421,7 @@
       "executable": false
     },
     "src/evidence/program/control.ts": {
-      "sha256": "5af52a5870a9a1f84030858f0654001bf8e4f91242819b88fa0d101beb7607e5",
+      "sha256": "d1dcc23026867f2a2ca9a7d53d909d01d5916dbb4ed3ab9a1a1d8741ac357c05",
       "executable": false
     },
     "src/evidence/program/denominator-view.ts": {
@@ -6486,7 +6517,7 @@
       "executable": false
     },
     "src/evidence/program/http.ts": {
-      "sha256": "d891bf44a044ade6fe83a54fb6a28f5f329f1e752fda3572651fbea92f42c475",
+      "sha256": "d524b1747574f038d4cd6de316ec9d8471afaa61b2be9b9b9d4fa50b25a53810",
       "executable": false
     },
     "src/evidence/program/labels.ts": {
@@ -6706,11 +6737,11 @@
       "executable": false
     },
     "src/evidence/shell.ts": {
-      "sha256": "f181b373662726fa767bd0cbc632d1d34779cc94aad302f6c9a70098bb2c94bb",
+      "sha256": "8476e560a04597f0452f4368a2c7e37d69f28637cb26e1634a59344d2f70f717",
       "executable": false
     },
     "src/evidence/storage.ts": {
-      "sha256": "304a5ee3f4286ed6286dd8a040ee85bc65023a283d9889da5bb1dec89a010ba8",
+      "sha256": "b90d92595c11c1b93d53a5540eccdd3df943402f252d6a58d80ee5187c73e8a4",
       "executable": false
     },
     "src/evidence/tabular.ts": {
@@ -6890,7 +6921,7 @@
       "executable": false
     },
     "src/evidence/view.ts": {
-      "sha256": "2a149f88ced2c6f1d992c79d6d4ce62a033afc18befadd225389eec7f6e53e18",
+      "sha256": "10368e53f44c9cc4d966e2e3a243c6e8c623d265e04cb99c722d8d33e2e99910",
       "executable": false
     },
     "src/evidence/visibility.ts": {
@@ -7038,7 +7069,7 @@
       "executable": false
     },
     "src/identity.ts": {
-      "sha256": "81fcdbedee2120065d256ca8cfc9d7300c6fc80996048695f283e22868216c77",
+      "sha256": "1cf53742e3ca2606b3e480182b7fa6445fa4a2bcb80496111c4b2ba28c5c3800",
       "executable": false
     },
     "src/mail.server.d.mts": {
@@ -8065,6 +8096,10 @@
       "sha256": "7b2974a5b196cb6039cad30ba43b3cc19e9b5e20b4d926d6a472768951d30e93",
       "executable": false
     },
+    "tests/adaptation.mjs": {
+      "sha256": "ffbaf4c53491c3e9915249e4954f311771fd904ab9c7ba42f6bd2850c2e69e6a",
+      "executable": false
+    },
     "tests/agent.mjs": {
       "sha256": "4741b5e7084f601b775e78d194f5d47edc6333d1feebe2d2af5bdc7011f081bc",
       "executable": false
@@ -8426,7 +8461,7 @@
       "executable": false
     },
     "tests/helpers/runtime.mjs": {
-      "sha256": "1d2a4bd0c31fc1a1c283989c6d44f96ddbe9b1d6f2e93d30e4c474a778de7353",
+      "sha256": "18c9aaf9b3d01facd7c4f9666d60e1094ecfda7c64dafa1521332b54f2dc1576",
       "executable": false
     },
     "tests/helpers/shortcut-webhook-journey.mjs": {

@@ -9,6 +9,7 @@ import { authorize } from './authz/gate'
 import { scopedControls, unrestricted } from './authz/roles'
 import { guardRead, recordState, sensitiveIds } from './secure/records'
 import { deskPage, requirementPage, receiptPage, page, headers, escape, signedOutPage } from './view'
+import { evidenceProfile } from '../evidence-profile'
 const redirect = (location: string) => new Response(null, { status: 303, headers: { ...headers, location } })
 // Only the harness supplies a clock function. No header, URL or runtime binding sets time.
 export function evidenceHandler(clock: () => Date = () => new Date()) {
@@ -51,7 +52,9 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
     const fields = new FormData(); for (const [key,value] of form) fields.append(key,value)
     const name = textField(fields,'name'), proof = textField(fields,'proof'), group = textField(fields,'group'), cadence = textField(fields,'cadence')
     if (!(groups as readonly string[]).includes(group) || !(cadences as readonly string[]).includes(cadence)) throw new Refusal('Choose a listed group and cadence.')
-    const result = await createControl(env,name,group,proof,cadence,now)
+    const asset = form.get('initial_scope')
+    if (form.getAll('initial_scope').length > 1 || (asset && !evidenceProfile.initialScope?.choices.includes(asset))) throw new Refusal('Choose a listed scope value.')
+    const result = await createControl(env,name,group,proof,cadence,now,asset ? { asset, actor: verdict.actor } : undefined)
     return redirect('/app/requirements/'+result.requirement)
    }
    const uploading = /^\/app\/requirements\/([a-f0-9-]+)\/uploads$/.exec(path)
@@ -69,7 +72,17 @@ export function evidenceHandler(clock: () => Date = () => new Date()) {
     }
    }
    if (!['GET','HEAD'].includes(request.method)) return json({ error:'Method not allowed.' },405)
-   if (path === '/app' || path === '/api/desk') { const data = await desk(env,selected,now); if (reach) data.requirements = data.requirements.filter(x => reach.has(x.control_id)); data.requirements = await hideSensitive(data.requirements); const overdue = verdict.delegate ? [] : await overdueHolds(env,now); return isApi ? json({...data,overdue_holds:overdue}) : deskPage(data,session.operator.displayName,overdue) }
+   if (path === '/app' || path === '/api/desk') {
+    const query = (url.searchParams.get('q') ?? '').trim()
+    if (query.length > 200) throw new Refusal('Search with at most 200 characters.')
+    const data = await desk(env,selected,now), term = query.toLowerCase()
+    if (reach) data.requirements = data.requirements.filter(row => reach.has(row.control_id))
+    if (term) data.requirements = data.requirements.filter(row =>
+     [row.control_name, row.name, row.group_name, ...row.scope].some(value => value.toLowerCase().includes(term)))
+    data.requirements = await hideSensitive(data.requirements)
+    const overdue = verdict.delegate ? [] : await overdueHolds(env,now)
+    return isApi ? json({...data,overdue_holds:overdue}) : deskPage(data,session.operator.displayName,overdue,query)
+   }
    const requirement = /^\/app\/requirements\/([a-f0-9-]+)$/.exec(path)
    if (requirement) { if (!await reaches(requirement[1])) return json({ error:'Requirement not found.' },404); return renderRequirement(requirement[1]) }
    const match = /^\/(?:app|api)\/receipts\/([a-f0-9-]+)(\/download)?$/.exec(path)

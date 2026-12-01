@@ -15,4 +15,8 @@ Use the Evidence archive UI or `node scripts/archive.mjs` for complete custody t
 
 After intentional source changes: stage files, run `node scripts/generate-edition.mjs`, then `node scripts/edition-authoring/cli.mjs lock` and `check`. Commit the recipe, lock and retained origins. Do not edit lock hashes by hand. Publication scans run on the exact committed tree before push.
 
+After changing installer answers in `rer-setup.json`, use
+`sha256sum rer-setup.json` to update `setup.sha256` in `rer-project.json`
+before regenerating the source lock. `rer check` validates the declaration.
+
 Hosted packaging uses the seed-owned `packaging.json`. Run `pnpm run build`, then `pnpm delivery:spec` to generate the committed deployment specification. `pnpm check:deployment-spec` refuses a stale projection after a real build. Package with `node scripts/delivery/base/cli.mjs package --config packaging.json --output rer-package`; generated packages and delivery artifacts are ignored. The Managed workflow is dispatch only and uses the pinned trusted delivery workflow. Hosted setup declares the selected mail provider and sender as public inputs and the provider credential as a required private input. RER managed mail additionally uses its assigned relay URL. See README.md for direct deployment inputs.

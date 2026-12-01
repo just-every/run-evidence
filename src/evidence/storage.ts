@@ -2,6 +2,8 @@ import { activeControl, activeReceipt } from './visibility'
 import type { Bindings } from '../auth.server'
 import { day, type Receipt, type Requirement } from './model'
 import { renewal, scheduleAt, type Override, type ScheduleRow } from './cadence'
+import { scopeStatements } from './program/control'
+import type { Actor } from './door'
 const receiptSelect = `SELECT r.*, e.object_key,e.filename,e.size,e.media_type, (SELECT n.id FROM receipts n WHERE n.supersedes=r.id) AS superseded_by, (SELECT d.effective_date FROM receipt_effective_dates d WHERE d.receipt_id=r.id) AS effective_date, (SELECT a.token_name FROM api_evidence a WHERE a.receipt_id=r.id) AS pushed_by_token FROM receipts r JOIN exhibits e ON e.id=r.exhibit_id`
 export async function storedBytes(env: Bindings, row: Receipt): Promise<ArrayBuffer | null> {
  // Older migration snapshots remain readable during the upgrade journey.
@@ -23,17 +25,27 @@ export async function history(env: Bindings, requirement?: string): Promise<Rece
 // Each requirement's state at the selected date under the schedule in force
 // then; calendar anchors on the four desk periods keep the GAP-001 logic.
 export async function desk(env: Bindings, selected: string, now: Date) {
- const [requirements, schedules, overrides, adoptions, controlsHistory, requirementHistory] = await env.DB.batch([
+ const instant = selected === day(now) ? now.getTime() : Math.min(now.getTime(), Date.parse(selected + 'T00:00:00Z') + 86399999)
+ const [requirements, schedules, overrides, adoptions, controlsHistory, requirementHistory, scopes] = await env.DB.batch([
   env.DB.prepare('SELECT r.*,c.name AS control_name,c.group_name FROM requirements r JOIN controls c ON c.id=r.control_id WHERE '+activeControl('c')+' ORDER BY c.created_at,c.id'),
   env.DB.prepare('SELECT * FROM requirement_schedules ORDER BY effective_from,rowid'),
   env.DB.prepare('SELECT requirement_id,cycle_due,due_date,reason,actor_name FROM renewal_overrides ORDER BY at,rowid'),
   env.DB.prepare('SELECT control_id,library_id FROM library_adoptions'),
   env.DB.prepare('SELECT control_id,name,group_name,effective_at FROM control_revisions ORDER BY revision'),
   env.DB.prepare('SELECT requirement_id,name,effective_at FROM requirement_revisions ORDER BY revision'),
+  env.DB.prepare(`SELECT control_id,asset FROM (
+   SELECT control_id,asset,action,row_number() OVER (PARTITION BY control_id,asset ORDER BY effective_at DESC,rowid DESC) AS position
+   FROM control_scope WHERE effective_at<=?
+  ) WHERE position=1 AND action='added' ORDER BY asset`).bind(new Date(instant).toISOString()),
  ])
  const receipts = await history(env)
- const instant = selected === day(now) ? now.getTime() : Math.min(now.getTime(), Date.parse(selected + 'T00:00:00Z') + 86399999)
  const library = new Map((adoptions.results as { control_id: string; library_id: string }[]).map(a => [a.control_id, a.library_id]))
+ const controlScopes = new Map<string, string[]>()
+ for (const { control_id, asset } of scopes.results as { control_id: string; asset: string }[]) {
+  const assets = controlScopes.get(control_id) ?? []
+  assets.push(asset)
+  controlScopes.set(control_id, assets)
+ }
  return { selected, requirements: (requirements.results as Requirement[]).map(original => {
   const r={...original}
   const priorControl=(controlsHistory.results as {control_id:string;name:string;group_name:string;effective_at:string}[]).filter(d=>d.control_id===r.control_id&&Date.parse(d.effective_at)<=instant).at(-1)
@@ -43,17 +55,18 @@ export async function desk(env: Bindings, selected: string, now: Date) {
   const rows = receipts.filter(row => row.requirement_id === r.id)
   const schedule = scheduleAt(r.cadence, (schedules.results as ScheduleRow[]).filter(s => s.requirement_id === r.id), instant)
   const state = renewal(schedule, selected, rows, (overrides.results as (Override & { requirement_id: string })[]).filter(o => o.requirement_id === r.id), now)
-  return { ...r, library_id: library.get(r.control_id) ?? null, gap: state.gap, renewal: state, receipts: rows }
+  return { ...r, library_id: library.get(r.control_id) ?? null, scope: controlScopes.get(r.control_id) ?? [], gap: state.gap, renewal: state, receipts: rows }
  }) }
 }
 export async function receipt(env: Bindings, id: string) {
  return env.DB.prepare(receiptSelect + ' WHERE r.id=?').bind(id).first<Receipt>()
 }
-export async function createControl(env: Bindings, name: string, group: string, proof: string, cadence: string, now: Date) {
+export async function createControl(env: Bindings, name: string, group: string, proof: string, cadence: string, now: Date, initialScope?: { asset: string; actor: Actor }) {
  const id = crypto.randomUUID(), requirement = crypto.randomUUID(), created = now.toISOString()
  await env.DB.batch([
   env.DB.prepare('INSERT INTO controls(id,name,group_name,created_at) VALUES(?,?,?,?)').bind(id,name,group,created),
   env.DB.prepare('INSERT INTO requirements(id,control_id,name,cadence,created_at) VALUES(?,?,?,?,?)').bind(requirement,id,proof,cadence,created),
+  ...(initialScope ? scopeStatements(env, initialScope.actor, id, initialScope.asset, 'added', 'Selected when creating the control.', now) : []),
  ])
  return { id, requirement }
 }

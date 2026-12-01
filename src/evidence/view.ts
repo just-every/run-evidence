@@ -3,6 +3,7 @@ import type { RefusedForm } from './form-state'
 import { themeFrame } from '../base/theme-frame'
 import { fontHead } from '../base/font-head'
 import branding from '../branding.json'
+import { evidenceProfile } from '../evidence-profile'
 import { cadences, groups, period, type Receipt } from './model'
 import type { desk } from './storage'
 import { appShell, shellFacts, type PageOptions } from './shell'
@@ -13,34 +14,39 @@ export type { PageOptions } from './shell'
 export const headers = { 'cache-control': 'no-store', 'referrer-policy': 'strict-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' }
 
 export async function page(title: string, body: string, status = 200, options: PageOptions = {}) {
- const frame = await themeFrame({ href: '/rer-theme.css', productName: 'Evidence', accentColor: '#16181d' })
+ const frame = await themeFrame({ href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor === '#16181d' ? undefined : branding.primaryColor })
  const styles = ['/shell.css', '/components.css', '/desk.css', ...(options.styles ?? [])].map(href=>`<link rel="stylesheet" href="${escape(href)}">`).join('')
  const scripts = (options.scripts ?? []).map(src=>`<script src="${escape(src)}" defer></script>`).join('')
- return new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · Evidence</title>${fontHead}${frame.head}${styles}${scripts}</head><body class="evidence-app">${appShell(title, body, options, options.member ? null : await shellFacts())}</body></html>`, { status, headers: { ...headers, 'content-type':'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${scripts ? "script-src 'self'; connect-src 'self'; " : ''}${frame.policy}` } })
+ return new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · ${escape(branding.name)}</title>${fontHead}${frame.head}${styles}${scripts}</head><body class="evidence-app">${appShell(title, body, options, options.member ? null : await shellFacts())}</body></html>`, { status, headers: { ...headers, 'content-type':'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${scripts ? "script-src 'self'; connect-src 'self'; " : ''}${frame.policy}` } })
 }
 // Signed out: the sign-in frame Base draws for /setup and local sign-in, never the owner chrome.
 export async function signedOutPage(request: Request) {
  const frame = await themeFrame({ href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor }), url = new URL(request.url)
- const body = `<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in required · Evidence</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>Owner sign-in required</h1><p>This page belongs to the owner of this Evidence installation. Sign in to open it.</p><p><a href="/signin?returnTo=${encodeURIComponent(url.pathname + url.search)}">Sign in to Evidence</a></p></main></body></html>`
+ const body = `<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in required · ${escape(branding.name)}</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>Owner sign-in required</h1><p>This page belongs to the owner of this ${escape(branding.name)} installation. Sign in to open it.</p><p><a href="/signin?returnTo=${encodeURIComponent(url.pathname + url.search)}">Sign in to ${escape(branding.name)}</a></p></main></body></html>`
  return new Response(request.method === 'HEAD' ? null : body, { status: 401, headers: { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${frame.policy}` } })
 }
-const options = (values: readonly string[]) => values.map(value => `<option>${escape(value)}</option>`).join('')
+const options = (values: readonly string[], selected?: string) =>
+ values.map(value => `<option${value === selected ? ' selected' : ''}>${escape(value)}</option>`).join('')
+const scopeLabel = evidenceProfile.initialScope?.label ?? 'Scope'
 const groupIcon = (group: string): IconName => group === 'Data' ? 'database' : group === 'People' ? 'people' : group === 'Change' ? 'change' : 'document'
 type DeskRequirement = Awaited<ReturnType<typeof desk>>['requirements'][number]
 
 const renewalLine = (r: DeskRequirement) => r.renewal.expired_on ? `Prior proof expired ${when(r.renewal.expired_on)}` : r.renewal.anchor === 'effective-date' ? (r.renewal.due ? `Effective ${when(r.renewal.effective_date)} · due ${when(r.renewal.due)}` : 'No effective-dated proof yet') : r.renewal.period ? `Selected period: ${span(r.renewal.period.from, r.renewal.period.to)}` : ''
 function requirementCard(r: DeskRequirement, selected: string) {
- return slab(`<article class="requirement-card">${iconTile(groupIcon(r.group_name))}<div class="requirement-summary"><h2>${escape(r.control_name)}</h2><p>${escape(r.group_name)} · ${escape(r.renewal.cadence)} · ${escape(r.name)}</p><p>${renewalLine(r)}</p><a class="control-definition-link" href="/app/controls/${r.control_id}">Control definition &amp; mappings</a><br><a class="requirement-link" href="/app/requirements/${r.id}?date=${selected}">Upload proof &amp; view history (${r.receipts.length})</a></div><div class="requirement-state">${stateChip(r.gap)}${icon('chevron')}</div></article>`, 'requirement-slab')
+ return slab(`<article class="requirement-card">${iconTile(groupIcon(r.group_name))}<div class="requirement-summary"><h2>${escape(r.control_name)}</h2><p>${escape(r.group_name)} · ${escape(r.renewal.cadence)} · ${escape(r.name)}</p><p>${renewalLine(r)}</p>${r.scope.length ? `<p>${escape(scopeLabel)}: ${escape(r.scope.join(', '))}</p>` : ''}<a class="control-definition-link" href="/app/controls/${r.control_id}">Control definition &amp; mappings</a><br><a class="requirement-link" href="/app/requirements/${r.id}?date=${selected}">Upload proof &amp; view history (${r.receipts.length})</a></div><div class="requirement-state">${stateChip(r.gap)}${icon('chevron')}</div></article>`, 'requirement-slab')
 }
 function addControl() {
- return slab(`<section class="add-control" aria-labelledby="add-control-title"><h2 id="add-control-title">Add a control</h2><form method="post" action="/app/controls"><label>Control in plain words<input name="name" maxlength="300" required placeholder="Review who can access customer data"></label><label>Group<select name="group" aria-label="Group">${options(groups)}</select></label><label>Named proof<input name="proof" maxlength="300" required placeholder="Dated access review screenshot"></label><label>Cadence<select name="cadence" aria-label="Cadence">${options(cadences)}</select></label><button>Add control</button></form></section>`, 'control-slab')
+ const scope = evidenceProfile.initialScope
+ const scopeField = scope ? `<label>${escape(scope.label)}<select name="initial_scope"><option value="">Unspecified</option>${options(scope.choices)}</select></label>` : ''
+ return slab(`<section class="add-control" aria-labelledby="add-control-title"><h2 id="add-control-title">Add a control</h2><form method="post" action="/app/controls"><label>Control in plain words<input name="name" maxlength="300" required placeholder="Review who can access customer data"></label><label>Group<select name="group" aria-label="Group">${options(groups)}</select></label>${scopeField}<label>Named proof<input name="proof" maxlength="300" required placeholder="Dated access review screenshot"></label><label>Cadence<select name="cadence" aria-label="Cadence">${options(cadences, evidenceProfile.defaultCadence)}</select></label><button>Add control</button></form></section>`, 'control-slab')
 }
-export async function deskPage(data: Awaited<ReturnType<typeof desk>>, owner: string, overdue: OverdueHold[] = []) {
- const dateForm = slab(`<form method="get" class="period"><label for="review-date">Review a date</label><input id="review-date" type="date" name="date" value="${data.selected}" required><button>Show period</button></form>`, 'period-slab')
+export async function deskPage(data: Awaited<ReturnType<typeof desk>>, owner: string, overdue: OverdueHold[] = [], query = '') {
+ const dateForm = slab(`<form method="get" class="period"><label for="review-date">Review a date</label><input id="review-date" type="date" name="date" value="${data.selected}" required><label for="desk-search">Search controls and scope</label><input id="desk-search" type="search" name="q" maxlength="200" value="${escape(query)}"><button>Apply filters</button></form>`, 'period-slab')
+ const noMatches = slab('<section class="empty-state"><h2>No matching controls.</h2><p><a href="/app?date=' + data.selected + '">Clear search</a></p></section>', 'empty-slab')
  const empty = slab(`<section class="empty-state">${iconTile('document')}<h2>No controls yet.</h2><p>Add the first control and the proof you want to keep.</p></section>`, 'empty-slab')
  const holds = overdue.length ? slab(`<section aria-labelledby="hold-review-title"><h2 id="hold-review-title">Legal hold reviews overdue</h2><p>These holds remain active until explicitly released.</p><ul>${overdue.map(h=>`<li>${escape(h.kind)} · ${escape(h.subject_id)} · review ${escape(h.review_on)} · authorized by ${escape(h.authorized_name)}</li>`).join('')}</ul><a href="/app/privacy">Review legal holds</a></section>`) : ''
  const rows = data.requirements.map(r=>requirementCard(r,data.selected)).join('')
- return page('Proof desk', `<p class="page-intro">Signed in as <strong>${escape(owner)}</strong>. One business, owner-written controls and manual proof.</p>${holds}<div class="desk-columns"><div class="desk-requirements">${dateForm}${rows || empty}</div>${addControl()}</div>`, 200, { owner, active: 'desk', className: 'desk-page' })
+ return page('Proof desk', `<p class="page-intro">Signed in as <strong>${escape(owner)}</strong>. ${escape(evidenceProfile.deskIntro)}</p>${holds}<div class="desk-columns"><div class="desk-requirements">${dateForm}${rows || (query ? noMatches : empty)}</div>${addControl()}</div>`, 200, { owner, active: 'desk', className: 'desk-page' })
 }
 function receiptHistory(receipts: Receipt[]) {
  return receipts.map(x=>`<article class="receipt-row">${iconTile('document')}<div><h3><a class="receipt-title" href="/app/receipts/${x.id}">${escape(x.filename)}</a></h3><p>${span(x.covered_from, x.covered_to)} · ${x.superseded_by ? 'superseded' : 'current'} · ${x.available ? 'bytes available' : 'unavailable bytes'}</p><p>Added ${when(x.added_at)} by ${escape(x.added_by_name)}</p><a class="receipt-download" href="/app/receipts/${x.id}/download">Download retained file</a></div><span class="receipt-chevron">${icon('chevron')}</span></article>`).join('') || '<p class="empty-copy">No receipts yet.</p>'

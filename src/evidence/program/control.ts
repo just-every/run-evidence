@@ -56,7 +56,13 @@ export async function changeScope(env: Bindings, actor: Actor, id: string, input
  const inScope = (await scopeAt(env, id, now.toISOString())).includes(asset)
  if (action === 'added' && inScope) throw new Refusal('That asset is already in scope.', 409)
  if (action === 'removed' && !inScope) throw new Refusal('That asset is not in scope.', 409)
- await env.DB.batch([env.DB.prepare('INSERT INTO control_scope(id,control_id,asset,action,reason,effective_at,actor_id,actor_name) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), id, asset, action, reason, now.toISOString(), actor.id, actor.name), auditStatement(env, actor, 'control.scope-' + action, 'control:' + id, now, 'succeeded', `${asset}: ${reason}`, { reason })])
+ await env.DB.batch(scopeStatements(env, actor, id, asset, action, reason, now))
+}
+export function scopeStatements(env: Bindings, actor: Actor, id: string, asset: string, action: 'added' | 'removed', reason: string, now: Date) {
+ return [
+  env.DB.prepare('INSERT INTO control_scope(id,control_id,asset,action,reason,effective_at,actor_id,actor_name) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), id, asset, action, reason, now.toISOString(), actor.id, actor.name),
+  auditStatement(env, actor, 'control.scope-' + action, 'control:' + id, now, 'succeeded', `${asset}: ${reason}`, { reason }),
+ ]
 }
 const scopeRows = async (env: Bindings, id: string) => (await env.DB.prepare('SELECT asset,action,reason,effective_at,actor_name FROM control_scope WHERE control_id=? ORDER BY effective_at,rowid').bind(id).all<{ asset: string; action: 'added' | 'removed'; reason: string; effective_at: string; actor_name: string }>()).results
 export async function scopeAt(env: Bindings, id: string, at: string) {

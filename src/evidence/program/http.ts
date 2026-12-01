@@ -94,7 +94,10 @@ export function programHandler(clock: () => Date) {
   { method: 'POST', pattern: both(`/controls/${id}/revisions`), run: async (c,m) => done(c,'/app/controls/'+m[1],await reviseControl(c.env,c.actor,m[1],await readInput(c.request),c.now)) },
   { method: 'POST', pattern: both(`/controls/${id}/requirements`), run: async (c,m) => { const result=await addRequirement(c.env,c.actor,m[1],await readInput(c.request),c.now); return done(c,'/app/requirements/'+result.id,result,201) } },
   { method: 'POST', pattern: both(`/requirements/${id}/revisions`), run: async (c,m) => { await reviseRequirement(c.env,c.actor,m[1],await readInput(c.request),c.now); return done(c,'/app/requirements/'+m[1],{revised:true}) } },
-  { method: 'GET', pattern: both(`/controls/${id}/export`), run: async (c,m) => { const control=await requireControl(c.env,m[1]); return json({control,revisions:await definitions(c.env,m[1]),mappings:await controlMappings(c.env,m[1],control.library_id)}) } },
+  { method: 'GET', pattern: both(`/controls/${id}/export`), run: async (c,m) => {
+   const control = await requireControl(c.env,m[1])
+   return json({control,revisions:await definitions(c.env,m[1]),mappings:await controlMappings(c.env,m[1],control.library_id),scope:await scopeAt(c.env,m[1],c.now.toISOString())})
+  } },
   { method: 'POST', pattern: both(`/controls/${id}/owners`), run: async (c, m) => { await assignOwner(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/controls/' + m[1], { assigned: true }) } },
   { method: 'POST', pattern: both(`/controls/${id}/mappings`), run: async (c, m) => {
    const input = await readInput(c.request)

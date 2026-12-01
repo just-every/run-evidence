@@ -10,6 +10,10 @@ Keep these together in a private backup location:
 
 - The latest complete `.evidence` archive and the latest source-lineage erasure journal. Keep later journals even when retaining older archives.
 - The matching Evidence checkout, its lockfile and migrations, Node 22 and its installed frozen dependencies. Retain these before an outage so recovery does not require a package registry or the original hosted service.
+- For an adapted installation, retain its exact Git commit, including
+  `src/branding.json` and `src/evidence-profile.json`. The archive carries
+  your recorded data and scope history. The checkout carries presentation
+  settings, form choices and defaults. [Adaptation and upgrade guide](ADAPT-EVIDENCE.md)
 - Installation and local-storage instructions, and the recovery owner’s separately held access material. Do not put secrets in the archive or repository.
 
 An archive from before an erasure cannot reveal an erasure performed afterward. Evidence refuses that old archive when the receiving installation or a supplied later journal knows about the erasure. A fresh destination given no later journal labels the result **erasure history unverified**, asks for the latest journal, and requires explicit acknowledgement before proceeding without it. That acknowledgement does not establish that no later erasures exist. Actual erasure, retention holds and audit anonymization are ERASE-001’s obligations; archive recovery never invents them.

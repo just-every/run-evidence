@@ -151,6 +151,15 @@
       },
       "modes": {
         "RUN-LOCALLY.md": "100644"
+      },
+      "adapted": {
+        "RUN-LOCALLY.md": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "RUN-LOCALLY.md": {
+          "sha256": "3a5403eef61eb762c2b68eeb12408f8a2679cea6ad8e16d90deffbee29b194fd",
+          "mode": "100644"
+        }
       }
     },
     {
@@ -605,6 +614,15 @@
       },
       "modes": {
         "src/base/lobby.ts": "100644"
+      },
+      "adapted": {
+        "src/base/lobby.ts": "11f94fec479228d71ba6d7dd6ea7796c0d42c544"
+      },
+      "acknowledged": {
+        "src/base/lobby.ts": {
+          "sha256": "f346b2db5bf16d7c07d8659f04bc450adb8f29bc592568a5022663ba18fe815e",
+          "mode": "100644"
+        }
       }
     },
     {
