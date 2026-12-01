@@ -21,7 +21,12 @@ export const vectorIssueColumns = {
  vector_issue_sources: ['id','api_base','workspace_id','workspace_name','revision','project_id','project_name','label_id','label_name','read_id','read_at'],
  vector_security_issues: ['source_id','id','identifier','title','created_at','severity','status','category','resolved_at','sla_policy_id','sla_days','due_at','history_json','read_id'],
 }
-export const registry:Record<string,readonly string[]> = {...columns,...promiseColumns,...agentColumns,...importTableColumns,...programColumns,...libraryColumns,period_investigations:['id','control_id','period_from','period_to','snapshot_json','snapshot_hash','created_by','created_name','created_at'],period_investigation_decisions:['investigation_id','action','snapshot_hash','reason','actor_id','actor_name','decided_at'],...vendorColumns,...documentColumns,...privacyColumns,...vendorReviewColumns,...answerColumns,...tailoringColumns,...codeManifestColumns,...auditColumns,...trustColumns,tests:[...programColumns.tests,'remediation'],product_audit:[...programColumns.product_audit,'reason','revision'],operation_steps:['id','step','scheduled_at','lease_until','finished_at','outcome','processed_count','detail'],...vectorIssueColumns}
+export const onboardingColumns = {
+ policy_onboarding_audiences: ['policy_id','audience'],
+ onboarding_checklists: ['id','person_id','population_row_id','start_date','opened_at'],
+ onboarding_tasks: ['checklist_id','policy_assignment_id','training_assignment_id'],
+} as const
+export const registry:Record<string,readonly string[]> = {...columns,...promiseColumns,...agentColumns,...importTableColumns,...programColumns,...libraryColumns,period_investigations:['id','control_id','period_from','period_to','snapshot_json','snapshot_hash','created_by','created_name','created_at'],period_investigation_decisions:['investigation_id','action','snapshot_hash','reason','actor_id','actor_name','decided_at'],...vendorColumns,...documentColumns,...privacyColumns,...vendorReviewColumns,...answerColumns,...tailoringColumns,...codeManifestColumns,...auditColumns,...trustColumns,tests:[...programColumns.tests,'remediation'],product_audit:[...programColumns.product_audit,'reason','revision'],operation_steps:['id','step','scheduled_at','lease_until','finished_at','outcome','processed_count','detail'],...vectorIssueColumns,...onboardingColumns}
 // LOG-001: v10 archives written before audit reasons and revisions list
 // product_audit without them; their entries restore with both empty.
 export const auditColumnsBefore:readonly string[] = programColumns.product_audit

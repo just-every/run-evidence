@@ -7,7 +7,7 @@ import { tailoringTables } from '../agent/tailoring-archive'
 import { answerTables } from '../answer/archive'
 import { privacyTables } from '../erase/archive'
 import { fail,pathOK,Reader } from './format'
-import { assertSchema,auditColumnsBefore,businessRows,portableTables,registry,vectorIssueColumns,quote,staged,type Store } from './registry'
+import { assertSchema,auditColumnsBefore,businessRows,onboardingColumns,portableTables,registry,vectorIssueColumns,quote,staged,type Store } from './registry'
 import { backfillRunLibraryRevisions,libraryTables } from './program'
 import { vendorTables,vendorReviewTables } from '../vendor/archive'
 import { documentTables } from '../program/documents/archive'
@@ -21,10 +21,47 @@ import { barrierStatements } from './capabilities'
 import { importRestoreTriggers } from '../import/archive-schema'
 import { fileQuery,assertBucket } from './files'
 export interface RestoreOptions {journal?:unknown;acceptUnverifiedHistory?:boolean}
+// Each historical addition travels as a complete group, with the two
+// incremental additions to privacy and trust checked independently.
+const inventoryTables = ['inventory_decisions','inventory_group_events']
+const trustGrantTables = ['trust_grant_records','trust_submissions']
+const originalTrustTables = trustTables.filter(t => !trustGrantTables.includes(t))
+const originalPrivacyTables = privacyTables.filter(t => t !== 'privacy_exhibit_scopes')
+const optionalTableGroups = [
+ libraryTables, inventoryTables, ['operation_steps'],
+ ['period_investigations','period_investigation_decisions'],
+ vendorTables, documentTables, originalPrivacyTables,
+ ['privacy_exhibit_scopes'], vendorReviewTables, answerTables, tailoringTables,
+ codeManifestTables, auditTables, sharingTables, evidenceDecisionTables,
+ originalTrustTables, trustGrantTables, Object.keys(onboardingColumns),
+  Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'],
+]
+
+function matchesPortableRegistry(value: unknown) {
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+ const tables = value as Record<string, unknown>
+ const has = (table:string) => Object.hasOwn(tables,table)
+ const omitted = new Set<string>()
+ for (const group of optionalTableGroups) {
+  const present = group.filter(has).length
+  if (present === 0) group.forEach(t => omitted.add(t))
+  else if (present !== group.length) return false
+ }
+ // The pre-inventory registry also predates the library tables.
+ if (omitted.has(inventoryTables[0]) && !omitted.has(libraryTables[0])) return false
+ if (omitted.has(originalPrivacyTables[0]) && has('privacy_exhibit_scopes')) return false
+ if (omitted.has(originalTrustTables[0]) && has(trustGrantTables[0])) return false
+ if (!has('promise_dependencies') && !has('promise_reviews')) {
+  for (const table of ['promise_dependencies','promise_reviews','promise_revisions']) omitted.add(table)
+ }
+ const expected = Object.fromEntries(Object.entries(registry).filter(([table]) => !omitted.has(table)))
+ if (JSON.stringify(tables.product_audit) === JSON.stringify(auditColumnsBefore)) expected.product_audit = auditColumnsBefore
+ return JSON.stringify(tables) === JSON.stringify(expected)
+}
+
 export async function decodePortable(env:Store,session:Session,reader:Reader,first:{data:any;bytes:Uint8Array;prefix:Uint8Array},options:RestoreOptions={}) {
  const head=first.data
- const hasVectorTables=Object.keys(vectorIssueColumns).some(t=>Object.hasOwn(head?.tables??{},t))
- if(head?.format!=='evidence-custody'||head.version!==10||!head.source||typeof head.source.lineage!=='string'||! /^[a-zA-Z0-9_-]{16,128}$/.test(head.source.lineage)||!Number.isSafeInteger(head.source.sequence)||head.source.sequence<0||!Number.isSafeInteger(head.source.generation)||!Number.isFinite(Date.parse(head.created_at))||![[],libraryTables,[...libraryTables,'inventory_decisions','inventory_group_events']].flatMap(absent => [absent,[...absent,'operation_steps']].flatMap(prior=>[prior,[...prior,'period_investigations','period_investigation_decisions']]).flatMap(prior=>[prior,[...prior,...vendorTables]]).flatMap(prior=>[prior,[...prior,...documentTables]])).flatMap(prior=>[prior,[...prior,...privacyTables]]).flatMap(prior=>[prior,[...prior,...vendorReviewTables]]).flatMap(prior=>[prior,[...prior,...answerTables]]).flatMap(prior=>[prior,[...prior,...tailoringTables]]).flatMap(prior=>[prior,[...prior,...codeManifestTables]]).flatMap(prior=>[prior,[...prior,...auditTables]]).flatMap(prior=>[prior,[...prior,...sharingTables]]).flatMap(prior=>[prior,[...prior,...evidenceDecisionTables]]).flatMap(prior=>[prior,[...prior,...trustTables]]).flatMap(prior=>[prior,[...prior,'trust_grant_records','trust_submissions']]).flatMap(prior=>[prior,[...prior,...accessSamplingTables]]).some(absent => [registry.product_audit,auditColumnsBefore].some(audit => JSON.stringify(head.tables)===JSON.stringify(Object.fromEntries(Object.entries(registry).filter(([t]) => !absent.includes(t)&&(hasVectorTables||!Object.hasOwn(vectorIssueColumns,t))&&(!['privacy_exhibit_scopes','questionnaire_assignments'].includes(t)||Object.hasOwn(head.tables,t))&&(!['promise_dependencies','promise_reviews','promise_revisions'].includes(t)||Object.hasOwn(head.tables,'promise_dependencies')||Object.hasOwn(head.tables,'promise_reviews'))).map(([t,c]) => [t,t==='product_audit'?audit:c]))))))fail('Unsupported or incomplete portable archive registry.')
+ if(head?.format!=='evidence-custody'||head.version!==10||!head.source||typeof head.source.lineage!=='string'||! /^[a-zA-Z0-9_-]{16,128}$/.test(head.source.lineage)||!Number.isSafeInteger(head.source.sequence)||head.source.sequence<0||!Number.isSafeInteger(head.source.generation)||!Number.isFinite(Date.parse(head.created_at))||!matchesPortableRegistry(head.tables))fail('Unsupported or incomplete portable archive registry.')
  const sourceTables=Object.keys(head.tables)
  await checkHistory(env,head.source,options.journal,options.acceptUnverifiedHistory)
  await env.DB.prepare("UPDATE portable_sessions SET state='validating',header=?,error=NULL WHERE id=?").bind(JSON.stringify(head),session.id).run()

@@ -85,11 +85,15 @@ export async function admit(env: Bindings, actor: Actor, upload: Upload, now: Da
  ])
  return { id, rows: rows.length }
 }
-export async function decide(env: Bindings, actor: Actor, rowId: string, input: Record<string, unknown>, now: Date) {
- const row = await env.DB.prepare('SELECT id,upload_id FROM population_rows WHERE id=?').bind(rowId).first<{ id: string; upload_id: string }>()
+export async function decide(env: Bindings, actor: Actor, rowId: string, input: Record<string, unknown>, now: Date, owner: boolean) {
+ const row = await env.DB.prepare(`
+  SELECT r.upload_id,u.kind,json_extract(r.attributes_json,'$.start_date') AS start_date
+  FROM population_rows r JOIN population_uploads u ON u.id=r.upload_id WHERE r.id=?
+ `).bind(rowId).first<{ upload_id: string; kind: Kind; start_date: string | null }>()
  if (!row) throw new Refusal('Row not found.', 404)
  const decision = String(input.decision), person = typeof input.person_id === 'string' && input.person_id ? input.person_id : null
  if (!['approved', 'rejected'].includes(decision)) throw new Refusal('Approve or reject the match.')
+ if (decision === 'approved' && !owner && row.kind === 'roster' && row.start_date) throw new Refusal('Only the owner can approve a roster match with an onboarding start date.', 403)
  const existing = await env.DB.prepare('SELECT person_id FROM population_matches WHERE row_id=?').bind(rowId).first<{ person_id: string | null }>()
  const chosen = decision === 'approved' ? person ?? existing?.person_id ?? null : existing?.person_id ?? null
  if (decision === 'approved' && !chosen) throw new Refusal('Choose the person this row belongs to.')
@@ -132,4 +136,30 @@ export async function populationMemberships(env: Bindings, now: Date) {
   memberships.set(id, [...(memberships.get(id) ?? []), `${u.source_system} ${u.kind} (manual, uploaded ${u.uploaded_at.slice(0, 10)}; ${u.state})`])
  }
  return memberships
+}
+
+// Use the latest admitted upload per roster source, and the latest approved
+// match if more than one current source names the same person.
+export async function rosterStarts(env: Bindings, unopened = false) {
+ const { results } = await env.DB.prepare(`
+  WITH current_rosters AS (
+   SELECT id, source_system, row_number() OVER (PARTITION BY source_system ORDER BY uploaded_at DESC,rowid DESC) AS latest
+   FROM population_uploads WHERE kind='roster'
+  ), reviewed AS (
+   SELECT m.person_id,r.id AS row_id,m.decided_at,p.kind,p.role,
+          json_extract(r.attributes_json,'$.start_date') AS start_date,
+          json_extract(r.attributes_json,'$.termination_date') AS termination_date,
+          row_number() OVER (PARTITION BY m.person_id ORDER BY m.decided_at DESC,r.id) AS latest
+   FROM current_rosters u
+   JOIN population_rows r ON r.upload_id=u.id
+   JOIN population_matches m ON m.row_id=r.id AND m.state='approved'
+   JOIN people p ON p.id=m.person_id AND p.kind IN ('employee','contractor')
+   WHERE u.latest=1 AND m.decided_at IS NOT NULL
+     AND NOT EXISTS(SELECT 1 FROM people_departures d WHERE d.person_id=p.id)
+  )
+  SELECT person_id,row_id,decided_at,kind,role,start_date,termination_date FROM reviewed
+  WHERE latest=1 AND start_date IS NOT NULL
+    AND (?=0 OR NOT EXISTS(SELECT 1 FROM onboarding_checklists o WHERE o.person_id=reviewed.person_id OR o.population_row_id=reviewed.row_id))
+ `).bind(Number(unopened)).all<{ person_id: string; row_id: string; decided_at: string; kind: string; role: string | null; start_date: string; termination_date: string | null }>()
+ return results
 }

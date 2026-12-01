@@ -3,12 +3,14 @@ import { classIds } from '../import/bundle/classes'
 import { validateFeatureRecords } from './feature-records'
 import { validatePeriodInvestigations } from '../agent/period-archive'
 import { fail,columns,type Row } from './format'
+import { uuid } from '../door'
 import { groups,cadences,validDate } from '../model'
 import { validateAgentArchive } from '../agent/archive'
 import { staged,pages,type Store } from './registry'
 import { fileQuery } from './files'
 import { validatePlans } from './plan-stream'
 const nullable=new Set(['receipts.supersedes','review_folders.closed_at','review_events.folder_id','review_events.exhibit_id'])
+const onboardingId=new RegExp('^'+uuid+'$')
 const timestamp=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().replace('.000Z','Z')===v.replace('.000Z','Z')
 export function baseRow(table:string,row:Record<string,any>) {
  if(table==='promise_dependencies'){
@@ -19,6 +21,10 @@ export function baseRow(table:string,row:Record<string,any>) {
   if(typeof row.id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(row.id)||!validDate(row.due_date)||!timestamp(row.assigned_at)||
     row.due_date<row.assigned_at.slice(0,10)||(row.submitted_at!==null&&(!timestamp(row.submitted_at)||Date.parse(row.submitted_at)<Date.parse(row.assigned_at)))||
     (row.response===null)!==(row.submitted_at===null)||(row.response!==null&&(typeof row.response!=='string'||!row.response.trim()||row.response.includes('\0')||row.response.length>10000)))fail('Invalid questionnaire assignment.')
+ }
+ if(table==='onboarding_checklists'){
+  if(typeof row.id!=='string'||!onboardingId.test(row.id))fail('Invalid onboarding checklist identity.')
+  if(!validDate(row.start_date)||!timestamp(row.opened_at))fail('Invalid onboarding dates.')
  }
  if(!Object.hasOwn(columns,table))return
  for(const c of columns[table as keyof typeof columns]){const v=row[c];if(v===null&&nullable.has(table+'.'+c))continue;if(table==='exhibits'&&c==='size'){if(!Number.isSafeInteger(v)||v<1||v>10*1024*1024)fail('Invalid exhibit size.');continue}if(typeof v!=='string'||!v||v.length>(c==='source'?1000:1024))fail('Invalid custody field.');if((c==='id'||c.endsWith('_id')||['added_by','supersedes'].includes(c))&&!/^[A-Za-z0-9_-]{1,128}$/.test(v))fail('Invalid record identity.');if(c.endsWith('_at')&&!timestamp(v))fail('Invalid custody timestamp.')}
@@ -54,6 +60,8 @@ export async function validateRelationships(env:Store,id:string) {
  invalid(`SELECT 1 FROM ${t('import_additions')} a LEFT JOIN ${t('controls')} c ON c.id=a.id LEFT JOIN ${t('requirements')} r ON r.id=json_extract(a.value_json,'$.requirement_id') WHERE a.kind='control' AND (c.id IS NULL OR r.id IS NULL OR c.name IS NOT json_extract(a.value_json,'$.name') OR c.group_name IS NOT json_extract(a.value_json,'$.group') OR r.control_id IS NOT c.id OR r.name IS NOT json_extract(a.value_json,'$.proof') OR r.cadence IS NOT json_extract(a.value_json,'$.cadence')) LIMIT 1`,'Import control custody contradicts native records.')
  invalid(`SELECT 1 FROM ${t('import_additions')} a LEFT JOIN ${t('receipts')} r ON r.id=a.id LEFT JOIN ${t('exhibits')} e ON e.id=json_extract(a.value_json,'$.exhibit_id') WHERE a.kind='receipt' AND (r.id IS NULL OR e.id IS NULL OR r.origin<>'imported' OR r.sha256 IS NOT json_extract(a.value_json,'$.sha256') OR r.requirement_id IS NOT json_extract(a.value_json,'$.requirement_id') OR r.exhibit_id IS NOT e.id OR e.object_key IS NOT json_extract(a.value_json,'$.object_key') OR e.size IS NOT json_extract(a.value_json,'$.size')) LIMIT 1`,'Import receipt custody contradicts native records.')
  invalid(`SELECT 1 FROM ${t('resources')} WHERE source_kind='source-reported' GROUP BY type,unique_id HAVING count(*)>1 LIMIT 1`,'Duplicate public API resource identity.')
+ invalid(`SELECT 1 FROM ${t('onboarding_checklists')} o JOIN ${t('population_rows')} r ON r.id=o.population_row_id JOIN ${t('population_uploads')} u ON u.id=r.upload_id WHERE u.kind<>'roster' OR json_extract(r.attributes_json,'$.start_date') IS NOT o.start_date LIMIT 1`,'Onboarding checklist has no matching roster start.')
+ invalid(`SELECT 1 FROM ${t('onboarding_tasks')} t JOIN ${t('onboarding_checklists')} o ON o.id=t.checklist_id LEFT JOIN ${t('policy_assignments')} p ON p.id=t.policy_assignment_id LEFT JOIN ${t('training_assignments')} a ON a.id=t.training_assignment_id WHERE COALESCE(p.person_id,a.person_id) IS NOT o.person_id OR (a.id IS NOT NULL AND a.cycle<>'onboarding') LIMIT 1`,'Onboarding task has no matching assignment.')
  for(let offset=0;offset<checks.length;offset+=100){
   const group=checks.slice(offset,offset+100)
   const results=await env.DB.batch(group.map(check=>check.statement))
