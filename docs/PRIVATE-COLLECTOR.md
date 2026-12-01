@@ -15,7 +15,9 @@ run at least hourly even with the browser closed. `--help` documents the exact
 command. HTTPS is required except on loopback. Redirects are refused.
 
 By default the collector reads local Git metadata: repository label, local branch
-count, distinct branch-head count, HEAD commit ID/time and bare state. It never
+count, distinct branch-head count, HEAD commit ID/time and bare state. An
+explicit branch-request retest also reports whether the approved ref points to
+the approved commit. The collector never
 fetches, writes, or runs hooks. Authors, remote URLs, local paths and credentials
 stay on the collector computer. An empty repository can report null HEAD/time. Git's
 optional locks, fsmonitor and lazy fetching are disabled. Missing/unreadable
@@ -56,6 +58,30 @@ Tests use the existing observation cadence: a source read older than 1.5 times
 the test cadence plus one hour becomes unknown (2½ hours for hourly tests).
 Missing collection does not remove the repository or refresh a previous pass.
 Collection history distinguishes failure, successful recovery and missing reads.
+
+## Investigate a failed branch count
+
+Register a local test repository with a commit and two branches, then run the
+collector. In **Tests**, define a test for `private.git.repository` with the
+criterion `[{"attribute":"branches","op":"min","value":3}]` and run it. Open
+the failed result's **Remediate** link. Choose an assignee from **People** and
+select **Investigate Git drift**. This option appears when a fresh result is
+exactly one local branch below its minimum.
+
+Review the failed observation, commit, new ref and assignee. **Reject request**
+records a decision without issuing work. **Approve exact branch request**
+assigns the work and displays the local Git command for you to give to the
+assignee. They run it in the registered repository using their own Git access.
+Enter the assignee's outcome in **Git drift investigation** and select
+**Record work for re-test**.
+
+After recording the outcome, use the current collector script and append the
+investigation's `--verify-request` argument to your usual command. A failed
+re-test leaves the obligation open. Closure requires a fresh read showing both
+the exact approved branch at the approved commit and a passing count under the
+original test revision. The investigation keeps the original failure, decision,
+assignee outcome and linked re-tests together. If the request becomes inactive,
+withdraw it and investigate a fresh failure before issuing another request.
 
 The receiving credential is stored as SHA-256 only and is never recoverable
 from lists, history or exports. Rotate to invalidate a lost token immediately;

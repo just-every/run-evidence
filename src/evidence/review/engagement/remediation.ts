@@ -78,7 +78,7 @@ export async function sharedRemediation(env:Bindings,e:Engagement,test:string,po
    FROM obligation_events v JOIN obligations b ON b.id=v.obligation_id JOIN tests t ON t.id=b.test_id
    LEFT JOIN observations o ON o.id=v.observation_id AND o.test_id=b.test_id AND o.resource_id=b.resource_id
    LEFT JOIN sla_policies p ON p.rowid=(SELECT sp.rowid FROM sla_policies sp WHERE sp.category=t.category AND sp.severity=t.severity AND sp.effective_at<=o.observed_at ORDER BY sp.effective_at DESC,sp.rowid DESC LIMIT 1)
-   WHERE b.test_id=? AND v.at<? AND v.at<=? ORDER BY v.at,v.rowid LIMIT 5001`).bind(test,to,clock),
+   WHERE b.test_id=? AND v.kind NOT LIKE 'git fix %' AND v.at<? AND v.at<=? ORDER BY v.at,v.rowid LIMIT 5001`).bind(test,to,clock),
   env.DB.prepare('SELECT id,resource_id,reason,approved_by,approved_name,approved_at,expires_at,revoked_at FROM test_exceptions WHERE test_id=? AND approved_at<? AND approved_at<=? ORDER BY approved_at,rowid LIMIT 5001').bind(test,to,clock),
   env.DB.prepare(`SELECT v.id,v.ticket_id,t.obligation_id,b.resource_id,v.kind,v.remote_value,v.local_value,v.detail,v.trigger,v.at
    FROM ticket_events v JOIN tickets t ON t.id=v.ticket_id JOIN obligations b ON b.id=t.obligation_id

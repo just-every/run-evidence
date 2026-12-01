@@ -4,7 +4,7 @@ import { auditStatement, type Actor } from '../door'
 import { hash } from '../framework/model'
 import { validDate, type Cadence, type Receipt } from '../model'
 import { Refusal } from '../upload'
-import { readPages } from '../vendor/review-model'
+import { readPdfText } from '../vendor/review-model'
 
 const accessReview = /\baccess[\s-]+reviews?\b/i
 const dateLabel = /^(?:(?:access )?review date|reviewed on|review completed(?: on|(?=\s*[:–-])))\b\s*[:–-]?\s*(.*)$/i
@@ -66,7 +66,7 @@ export async function uploadReview(env: Bindings, row: Receipt, bytes: ArrayBuff
  if (!bytes) return { unavailable: 'The original PDF is unavailable for review.' }
  if (!pdf) return { unavailable: 'The retained file could not be read as a PDF.' }
  let pages: string[]
- try { pages = await readPages(bytes) }
+ try { pages = await readPdfText(bytes) }
  catch (error) {
   if (!(error instanceof Refusal)) throw error
   return { unavailable: 'The PDF needs readable text and must be within the reader’s page and text limits.' }

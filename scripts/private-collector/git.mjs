@@ -20,7 +20,11 @@ function gitEnvironment() {
   }
 }
 
-export async function collectGit(repository, scanAiSdks) {
+export async function collectGit(repository) {
+  return (await collectGitReport(repository)).attributes
+}
+
+export async function collectGitReport(repository, verification, scanAiSdks = false) {
   try {
     const cwd = await realpath(repository)
     const options = { cwd, env: gitEnvironment(), encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
@@ -61,7 +65,11 @@ export async function collectGit(repository, scanAiSdks) {
     }
 
     const attributes = { branches: branches.length, heads: new Set(branches.map(({ sha }) => sha)).size, head, latest_commit_at: latestCommitAt, bare }
-    return { attributes, ...(scanAiSdks ? { aiSdkScan: await scanManifest(git, head) } : {}) }
+    const aiSdkScan = scanAiSdks ? await scanManifest(git, head) : undefined
+    if (!verification) return { attributes, aiSdkScan }
+    const ref = 'refs/heads/evidence-fix-' + verification.request
+    const matches = branches.some(branch => branch.ref === ref && branch.sha === verification.commit)
+    return { attributes, aiSdkScan, verification: { ...verification, matches } }
   } catch {
     // Git diagnostics can contain local paths, remote URLs and other private data.
     throw new Error('repository_unreadable')

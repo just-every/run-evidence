@@ -16,12 +16,24 @@ export function reportTime(value: unknown, now: Date): string {
  if (!Number.isFinite(observed) || new Date(observed).toISOString() !== value || observed > now.getTime() + 5 * 60000 || observed < now.getTime() - 3600000) throw new Refusal('The source read must be within the last hour, with at most five minutes of clock skew.')
  return value as string
 }
+export interface GitRefVerification { request: string; commit: string; matches: boolean }
+
+function validateVerification(input: unknown): GitRefVerification {
+ if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Refusal('Invalid Git request verification.')
+ const v = input as Record<string, unknown>
+ if (!exact(v, ['request', 'commit', 'matches']) || typeof v.request !== 'string' ||
+  !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v.request) || typeof v.commit !== 'string' ||
+  !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(v.commit) || typeof v.matches !== 'boolean') throw new Refusal('Invalid Git request verification.')
+ return { request: v.request, commit: v.commit, matches: v.matches }
+}
+
 export function validateReport(body: unknown, label: string, now: Date, reviewedRevision: string) {
  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Refusal('Send one collector report.')
  const b = body as Record<string, unknown>, complete = b.outcome === 'complete', failed = b.outcome === 'failed'
  const scanning = reviewedRevision === sdkRevision
  const keys = ['revision', 'outcome', 'observedAt', complete ? 'resource' : 'error']
  if (complete && scanning) keys.push('aiSdkScan')
+ if (complete && Object.hasOwn(b, 'verification')) keys.push('verification')
  if ((!complete && !failed) || !exact(b, keys) || b.revision !== reviewedRevision) throw new Refusal('Unknown collector report revision or fields.')
  const observed = typeof b.observedAt === 'string' ? Date.parse(b.observedAt) : NaN
  if (!Number.isFinite(observed) || new Date(observed).toISOString() !== b.observedAt || observed > now.getTime() + 5 * 60000 || observed < now.getTime() - 3600000) throw new Refusal('The source read must be within the last hour, with at most five minutes of clock skew.')
@@ -36,5 +48,5 @@ export function validateReport(body: unknown, label: string, now: Date, reviewed
   if (exact(scan, ['packages']) && Array.isArray(scan.packages) && scan.packages.every(name => recognizedSdks.includes(name)) && new Set(scan.packages).size === scan.packages.length && (a.head !== null || scan.packages.length === 0)) packages = scan.packages
   else if (!exact(scan, ['error']) || scan.error !== 'manifest_unreadable' || a.head === null) throw new Refusal('Send only recognized AI SDK names from the committed package.json or the declared read error.')
  }
- return { complete: true as const, observedAt: b.observedAt as string, attributes: a, packages }
+ return { complete: true as const, observedAt: b.observedAt as string, attributes: a, packages, verification: Object.hasOwn(b, 'verification') ? validateVerification(b.verification) : undefined }
 }

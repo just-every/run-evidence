@@ -5,6 +5,7 @@ import { auditStatement, type Actor } from '../door'
 import { sendFollowup, sent as delivered } from '../followup/send'
 import { settings } from '../followup/settings'
 import type { Observation, TestRow } from '../tests/storage'
+import { gitFixEvent, gitFixKinds, gitFixRetest, gitFixState, gitFixWork, liveGitFixSource, type PrivateGitRead } from './git-fix'
 // REMEDY-001/002. Each failing item gets one durable obligation with its own SLA
 // clock from its first failing observation. Only a later passing observation
 // from the item's source closes it; a ticket or a person marking it done does not.
@@ -26,15 +27,46 @@ export async function slaForCreatedItems(env: Bindings, category: string, items:
  return new Map(results.map(row => [row.item_id, { id: row.id, days: row.days ?? defaultSla[row.severity] ?? 30 }]))
 }
 export const event = (env: Bindings, obligation: string, kind: string, actor: Actor, at: string, body = '', observation: string | null = null) => env.DB.prepare('INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), obligation, kind, actor.id, actor.name, body, observation, at)
+const observedTransition = (env: Bindings, obligation: string, kind: 'verified' | 'retest failed', at: string, body: string, observation: string) =>
+ env.DB.prepare(`INSERT INTO obligation_events(id,obligation_id,kind,actor_id,actor_name,body,observation_id,at)
+  SELECT ?,?,?,?,?,?,?,? WHERE changes()=1
+   AND (?='verified' OR EXISTS (SELECT 1 FROM obligations WHERE id=? AND state='open'))`)
+  .bind(crypto.randomUUID(), obligation, kind, system.id, system.name, body, observation, at, kind, obligation)
 
 // Statements that move obligations after a run's observations are appended.
-export async function remediationStatements(env: Bindings, test: TestRow, observations: Observation[], now: Date) {
+export async function remediationStatements(env: Bindings, test: TestRow, observations: Observation[], now: Date, gitRead?: PrivateGitRead) {
  const statements: D1PreparedStatement[] = [], at = now.toISOString()
  if (!observations.length) return statements
  const existing = new Map((await env.DB.prepare('SELECT * FROM obligations WHERE test_id=?').bind(test.id).all<Obligation>()).results.map(o => [o.resource_id, o]))
  const sla = await slaFor(env, test.category, test.severity, now)
  for (const o of observations) {
   const ob = existing.get(o.resource_id), label = o.source_kind === 'source-reported' ? 'source-reported data' : 'a fresh source read'
+  if (ob && ob.state !== 'verified' && o.source_ref.startsWith('private-git:') && (o.result === 'pass' || o.result === 'fail')) {
+   const { approval, proof, snapshot } = await gitFixRetest(env, ob, o, at, gitRead)
+   if (approval) {
+    if (proof && gitRead && snapshot) {
+     const status = proof.result === 'pass' ? "state='verified',closed_at=?,verified_observation_id=?" : "state=CASE WHEN state='awaiting verification' THEN 'open' ELSE state END"
+     statements.push(env.DB.prepare(`UPDATE obligations SET ${status} WHERE id=? AND state<>'verified' AND (${gitFixState})=? AND (${gitFixWork})=?
+      AND owner_person_id=? AND NOT EXISTS (SELECT 1 FROM people_departures WHERE person_id=obligations.owner_person_id)
+      AND EXISTS (SELECT 1 FROM tests t JOIN resources r ON r.id=obligations.resource_id JOIN connections s ON r.source_ref='private-git:'||s.id
+       WHERE t.id=obligations.test_id AND t.enabled=1 AND t.revision=? AND r.removed_at IS NULL AND r.observed_at=? AND s.last_success_at=r.observed_at AND ${liveGitFixSource}
+        AND (s.rotated_at IS NULL OR s.rotated_at<=r.observed_at))`)
+      .bind(...(proof.result === 'pass' ? [at, o.id] : []), ob.id, approval, proof.proposal, proof.work, snapshot.assignee.id, o.revision, gitRead.at, snapshot.source_generation),
+     gitFixEvent(env, crypto.randomUUID(), ob.id, gitFixKinds.retest, system, at, proof, o.id, 'changes()=1'),
+     proof.result === 'pass'
+      ? observedTransition(env, ob.id, 'verified', at, 'Passed on a fresh private Git collector read.', o.id)
+      : observedTransition(env, ob.id, 'retest failed', at, proof.ref_matches ? 'The branch count still fails. ' + o.reason : 'The approved ref does not point to the approved commit.', o.id))
+    }
+    continue
+   }
+   if (o.result === 'pass') {
+    // Approval can arrive while this evaluation is in flight.
+    statements.push(env.DB.prepare(`UPDATE obligations SET state='verified',closed_at=?,verified_observation_id=? WHERE id=? AND state<>'verified'
+     AND NOT EXISTS (SELECT 1 FROM obligation_events WHERE id=(${gitFixState}) AND kind=?)`).bind(at, o.id, ob.id, gitFixKinds.approved),
+    observedTransition(env, ob.id, 'verified', at, 'Passed on ' + label + '.', o.id))
+    continue
+   }
+  }
   if (o.result === 'fail') {
    if (!ob) {
     const id = crypto.randomUUID()

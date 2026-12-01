@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { collectGit } from './private-collector/git.mjs'
+import { collectGitReport } from './private-collector/git.mjs'
 import { collectSemgrep } from './private-collector/semgrep.mjs'
 
-const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--scan-ai-sdks | --rules LOCAL.yml]
+const help = `Usage: node scripts/private-collector.mjs --origin URL --connection UUID --label LABEL --repository PATH [--scan-ai-sdks] [--verify-request UUID:COMMIT] [--rules LOCAL.yml]
 
 Requires Node.js 22+ and Git. Copy private-collector.mjs and the adjacent
 private-collector/ directory together to install; no npm dependencies are needed.
@@ -28,6 +28,11 @@ With --scan-ai-sdks, use a connection registered for AI SDK discovery
 commit and adds aiSdkScan with recognized dependency names or a fixed read
 error. No file contents, version strings, repository path, authors, remote
 URLs or Git diagnostics are sent. Git never fetches or writes.
+For an approved branch request, add the verifier argument provided by Evidence.
+The report then includes the request ID, expected commit and whether the exact
+requested ref points to it. No other ref details are sent.
+No repository path, author, remote URL, file names, file contents or Git
+diagnostics leave the machine. Git never fetches or writes.
 
 Unreadable repositories send outcome=failed, error=repository_unreadable,
 revision and observedAt, with no resource. Source failures and delivery failures
@@ -54,7 +59,7 @@ function parseOptions(args) {
       continue
     }
     const value = args[++i]
-    if (!['--origin', '--connection', '--label', '--repository', '--rules'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
+    if (!['--origin', '--connection', '--label', '--repository', '--rules', '--verify-request'].includes(key) || !value || value.startsWith('--') || Object.hasOwn(options, key)) throw new Error('arguments')
     options[key] = value
   }
   if (['--origin', '--connection', '--label', '--repository'].some(key => !options[key])) throw new Error('arguments')
@@ -63,8 +68,14 @@ function parseOptions(args) {
   const origin = new URL(options['--origin'])
   const loopback = origin.hostname === 'localhost' || origin.hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(origin.hostname)
   if (!['http:', 'https:'].includes(origin.protocol) || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash || (origin.protocol === 'http:' && !loopback)) throw new Error('arguments')
-  if (scanAiSdks && options['--rules']) throw new Error('arguments')
-  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], scanAiSdks, rules: options['--rules'] }
+  let verification
+  if (options['--verify-request']) {
+    const match = /^([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}):([a-f0-9]{40}|[a-f0-9]{64})$/.exec(options['--verify-request'])
+    if (!match) throw new Error('arguments')
+    verification = { request: match[1], commit: match[2] }
+  }
+  if (options['--rules'] && (scanAiSdks || verification)) throw new Error('arguments')
+  return { origin, connection: options['--connection'], label: options['--label'], repository: options['--repository'], scanAiSdks, verification, rules: options['--rules'] }
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -88,8 +99,8 @@ export async function main(args = process.argv.slice(2)) {
   try {
     if (options.rules) observation = await collectSemgrep(options.repository, options.rules, options.label)
     else {
-    const { attributes, aiSdkScan } = await collectGit(options.repository, options.scanAiSdks)
-    observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}) }
+      const { attributes, aiSdkScan, verification } = await collectGitReport(options.repository, options.verification, options.scanAiSdks)
+      observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}), ...(verification ? { verification } : {}) }
     }
   } catch {
     observation = { revision, outcome: 'failed', observedAt: new Date().toISOString(), error: 'repository_unreadable' }

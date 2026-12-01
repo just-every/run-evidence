@@ -63,7 +63,7 @@ export function Hero() {
       <SiteHeader />
       <div className="hero-copy">
         <h1 id="hero-title">Ready for the audit, <span className="accent">any&nbsp;day.</span></h1>
-        <p className="hero-sub">Evidence tests your controls around the clock, collects the proof, fixes what drifts, and hands your auditor everything they ask for.</p>
+        <p className="hero-sub">Evidence tests your controls around the clock, collects the proof, helps fix drift, and hands your auditor everything they ask for.</p>
         <p className="hero-alt">100% free, open source alternative to <strong>Vanta</strong>, <strong>Drata</strong> and <strong>Secureframe</strong></p>
         <Actions />
       </div>

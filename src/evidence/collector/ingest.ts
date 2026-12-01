@@ -54,10 +54,12 @@ export function collectorHandler(clock: () => Date) {
    const sourceWrites = [...repository.statements, ...(sdks?.statements ?? []), observed(resourceType, report.observedAt)]
    if (scanning) sourceWrites.push(observed(sdkType, sdks ? report.observedAt : null))
    const gap = scanning && !sdks ? 'manifest_unreadable' : ''
-   const coverage = { resources_expected: 1, resources_read: 1, source_read_at: report.observedAt, received_at: now.toISOString(), unsupported, ...(scanning ? { ai_sdk_scan: { manifest_path: manifestPath, commit: report.attributes.head, count: report.packages?.length ?? null } } : {}) }
+   const coverage = { resources_expected: 1, resources_read: 1, source_read_at: report.observedAt, received_at: now.toISOString(), unsupported, ...(report.verification ? { git_verification: report.verification } : {}), ...(scanning ? { ai_sdk_scan: { manifest_path: manifestPath, commit: report.attributes.head, count: report.packages?.length ?? null } } : {}) }
    const connectionUpdate = env.DB.prepare('UPDATE connections SET last_attempt_at=?,last_success_at=?,last_error=? WHERE id=?').bind(now.toISOString(), report.observedAt, gap ? 'AI SDK inventory is unknown. Check the committed root package.json and run the collector again.' : '', row.id)
    const result = await started.finish(gap ? 'partial' : 'complete', coverage, gap, connectionUpdate, sourceWrites)
-   await runForType(env, resourceType, now)
+   const resource = repository.results[0]?.id
+   await runForType(env, resourceType, now, resource && result.outcome === 'complete'
+    ? { resource, at: report.observedAt, receivedAt: now.toISOString(), collection: result.run, attributes: report.attributes, verification: report.verification } : undefined)
    if (scanning) await runForType(env, sdkType, now)
    return json(result, 201)
   } catch (e) { return json({ error: e instanceof Refusal ? e.message : 'Collector storage unavailable; no completed read is claimed.' }, e instanceof Refusal ? e.status : 503) }
