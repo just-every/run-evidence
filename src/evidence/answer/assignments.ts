@@ -84,6 +84,7 @@ export async function submitAssignedAnswer(env: Bindings, personId: string, id: 
  const [assignment] = await memberAssignments(env, personId, now, id)
  if (!assignment) throw new Refusal('Question assignment not found.', 404)
  const response = text(input, 'response', 10000)
+ if (response.includes('\0')) throw new Refusal('Enter a text response.')
  const saved = await env.DB.prepare(`
   UPDATE questionnaire_assignments SET response=?,submitted_at=?
   WHERE id=? AND person_id=? AND submitted_at IS NULL

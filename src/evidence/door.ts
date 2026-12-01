@@ -80,6 +80,7 @@ export const oneOf = <T extends string>(input: Input, key: string, values: reado
 // action produced or acted on. Both stay empty where neither exists.
 export interface AuditContext { reason?: string; revision?: string | number; ifChanged?: boolean }
 export function auditStatement(env: Bindings, actor: Actor & { kind?: 'owner' | 'token' | 'system' }, action: string, subject: string, at: Date, outcome: 'succeeded' | 'refused' | 'failed' | 'uncertain' = 'succeeded', detail = '', context: AuditContext = {}) {
+ // Guard an audit entry in the same batch when the preceding write is conditional.
  const values = context.ifChanged ? 'SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE changes()=1' : 'VALUES(?,?,?,?,?,?,?,?,?,?,?)'
  return env.DB.prepare('INSERT INTO product_audit(id,actor_kind,actor_id,actor_name,action,subject,outcome,detail,at,reason,revision) ' + values).bind(crypto.randomUUID(), actor.kind ?? 'owner', actor.id, actor.name, action, subject, outcome, detail.slice(0, 500), at.toISOString(), (context.reason ?? '').slice(0, 1000), String(context.revision ?? '').slice(0, 100))
 }

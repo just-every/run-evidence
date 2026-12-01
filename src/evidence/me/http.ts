@@ -12,9 +12,7 @@ import { assignedCourse, attempt } from '../training/storage'
 import { course } from '../training/courses'
 import { policyMarkdown } from '../policy/markdown'
 import { memberAssignments, submitAssignedAnswer } from '../answer/assignments'
-// The employee and contractor door (ATTEST-001): a signed-in person sees only
-// their own assignments and acknowledges the exact published text. It is
-// matched to People by sign-in email; it opens no owner page or record.
+// Match the signed-in teammate to People by email before reading or changing their own tasks.
 export function memberHandler(clock: () => Date) {
  return async (request: Request, original: Bindings): Promise<Response | null> => {
   const url = new URL(request.url)
@@ -37,8 +35,9 @@ export function memberHandler(clock: () => Date) {
     return page(c.title, slab(`<section aria-labelledby="course-title"><h2 id="course-title">${escape(c.title)}</h2>${c.lessons.map(l => `<h3>${escape(l.title)}</h3><p>${escape(l.text)}</p>`).join('')}<h3>Assessment</h3><form method="post" action="/me/training/${c.id}/attempts"><input type="hidden" name="revision" value="${c.revision}">${c.quiz.map((q, i) => `<fieldset><legend>${escape(`${i + 1}. ${q.q}`)}</legend>${q.options.map((o, j) => `<label class="check"><input type="radio" name="answers[${i}]" value="${j}" required> ${escape(o)}</label>`).join('')}</fieldset>`).join('')}<button>Submit answers</button></form></section>`), 200, { member: true, owner: person.name, className: 'course-page' })
    }
    const question = /^\/(?:api\/)?me\/questionnaire-assignments\/([a-f0-9-]{36})$/.exec(url.pathname)
+   if (!question && /^\/(?:api\/)?me\/questionnaire-assignments(?:\/|$)/.test(url.pathname)) return json({ error: 'Question assignment not found.' }, 404)
    if (question && request.method === 'POST') {
-    const result = await submitAssignedAnswer(env, person.id, question[1], await readInput(request), now)
+    const result = await submitAssignedAnswer(env, person.id, question[1], await readInput(request, 100000), now)
     return isApi ? json(result, 201) : new Response(null, { status: 303, headers: { ...headers, location: url.pathname } })
    }
    if (question && ['GET', 'HEAD'].includes(request.method)) {
