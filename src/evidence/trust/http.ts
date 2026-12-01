@@ -23,7 +23,7 @@ export function trustHandler(clock:()=>Date=()=>new Date()) {
   {method:'POST',pattern:both(`/report-requests/${id}/revoke`),errorReturn:reportPage,run:async(c,m)=>done(c,reportPage,await revokeReportRequest(c.env,c.actor,m[1],c.now))},
   {method:'POST',pattern:both(`/report-requests/${id}/approve`),errorReturn:reportPage,run:async(c,m)=>{
    const result=await approveReportRequest(c.env,c.actor,m[1],await readInput(c.request),c.now)
-   return c.isApi?json(result,201):reviewFrame('Report access approved',`<h1>Report access approved</h1><p>Send this private link to ${escape(result.email)} after verifying the address. The link is shown once and expires ${escape(result.expires_at)}.</p><p><a href="${escape(result.url)}">${escape(result.url)}</a></p><p><a href="${reportPage}">Restricted reports</a></p>`,true,c.actor.name)
+   return c.isApi?json(result,201):reviewFrame('Report access approved',`<h1>Report access approved</h1><p>Send this private link only to ${escape(result.email)}. It is shown once and expires ${escape(result.expires_at)}. Anyone who receives it can use it, so ask the recipient to keep it private.</p><p><a href="${escape(result.url)}">${escape(result.url)}</a></p><p><a href="${reportPage}">Restricted reports</a></p>`,true,c.actor.name)
   }},
   {method:'GET',pattern:both('/nda/acceptances/export'),run:async c=>{
    const result=json(await exportNdaAcceptances(c.env,c.actor,c.now))

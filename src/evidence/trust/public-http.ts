@@ -15,7 +15,9 @@ import { confirmationPage,trustMessage,trustPublicPage } from './public-view'
 const requestPath=new RegExp(`^/trust/reports/(${uuid})$`)
 const accessPath=/^\/trust\/report-access\/([a-f0-9]{64})(?:\/(accept|download))?$/
 const requireSameOrigin=(request:Request,env:Bindings)=>{
- if(![env.AUTH_ORIGIN,'null'].includes(request.headers.get('origin')??'')||request.headers.get('sec-fetch-site')==='cross-site')throw new Refusal('Same-origin request required.',403)
+ const origin=request.headers.get('origin'),site=request.headers.get('sec-fetch-site')
+ // The public pages use no-referrer, which can produce Origin: null on a form POST.
+ if(site==='cross-site'||(origin!==env.AUTH_ORIGIN&&!(origin==='null'&&site==='same-origin')))throw new Refusal('Same-origin request required.',403)
 }
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:safeHeaders})
 export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
@@ -64,7 +66,7 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     if(action==='accept') {
      if(request.method!=='POST')throw new Refusal('Method not allowed.',405)
      requireSameOrigin(request,env)
-     const result=await acceptReportNda(env,token,await readInput(request),request,now)
+     const result=await acceptReportNda(env,token,await readInput(request),request,clock)
      return wantsJson?json(result,201):new Response(null,{status:303,headers:{...safeHeaders,location:base}})
     }
     if(!['GET','HEAD'].includes(request.method))throw new Refusal('Method not allowed.',405)
@@ -116,7 +118,7 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
    const reports=await publicReports(env)
    return wantsJson?json({updates,subprocessors,categories:categoryRows,permissions,submissions,reports}):trustPublicPage(updates,subprocessors,categoryRows,customer?.[1],!!rules.confirmations_enabled,permissions,submissions,legalEntities,reports)
   }catch(error) {
-   if(error instanceof Refusal&&reportLink&&!wantsJson&&[400,403,409].includes(error.status))return reportAccessProblem('/trust/report-access/'+reportLink[1],error.message,error.status)
+   if(error instanceof Refusal&&reportLink&&!wantsJson&&[400,403,409,503].includes(error.status))return reportAccessProblem('/trust/report-access/'+reportLink[1],error.message,error.status)
    if(error instanceof Refusal)return wantsJson?json({error:error.message},error.status):new Response(error.message+'\n',{status:error.status,headers:{...safeHeaders,'content-type':'text'+'/'+'plain; charset=utf-8'}})
    return json({error:'Trust storage unavailable; no result is claimed.'},503)
   }

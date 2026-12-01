@@ -2824,6 +2824,7 @@
           "migrations/core/0073_entity_exhibit_erasure.sql",
           "migrations/core/0074_trust_nda_versions.sql",
           "migrations/core/0075_trust_report_requests.sql",
+          "migrations/core/0076_trust_nda_retention.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",

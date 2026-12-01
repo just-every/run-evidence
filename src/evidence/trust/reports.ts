@@ -10,6 +10,7 @@ import { emailOf } from './model'
 
 const eligible = `r.origin='manually-asserted' AND ${activeReceipt('r')}
  AND NOT EXISTS (SELECT 1 FROM record_classes WHERE receipt_id=r.id)
+ AND NOT EXISTS (SELECT 1 FROM privacy_exhibit_scopes WHERE exhibit_id=r.exhibit_id)
  AND NOT EXISTS (SELECT 1 FROM privacy_erased_exhibits WHERE exhibit_id=r.exhibit_id)`
 const publicEnabled = `EXISTS (SELECT 1 FROM trust_settings WHERE singleton=1 AND public_enabled=1)
  AND NOT EXISTS (SELECT 1 FROM portable_capabilities WHERE capability='shares' AND subject='*' AND authorized_at IS NULL)`
@@ -30,7 +31,7 @@ interface ReportRequest {
  approved_at: string | null
  expires_at: string | null
  revoked_at: string | null
- withdrawn_at: string | null
+ report_available: number
 }
 interface Access {
  request_id: string
@@ -45,8 +46,8 @@ export async function ownerReports(env: Bindings) {
  const [uploads, reports, requests] = await Promise.all([
   env.DB.prepare(`SELECT r.id,e.filename,r.added_at FROM receipts r JOIN exhibits e ON e.id=r.exhibit_id WHERE ${eligible} ORDER BY r.added_at DESC,r.id`).all<{id:string;filename:string;added_at:string}>(),
   env.DB.prepare('SELECT id,title,receipt_id,withdrawn_at FROM trust_reports ORDER BY published_at DESC,id').all<Report>(),
-  env.DB.prepare(`SELECT q.id,q.report_id,q.name,q.email,q.company,q.requested_at,q.approved_at,q.expires_at,q.revoked_at,p.title,p.withdrawn_at
-   FROM trust_report_requests q JOIN trust_reports p ON p.id=q.report_id ORDER BY q.requested_at DESC,q.id`).all<ReportRequest>(),
+  env.DB.prepare(`SELECT q.id,q.report_id,q.name,q.email,q.company,q.requested_at,q.approved_at,q.expires_at,q.revoked_at,p.title,(${available}) AS report_available
+   ${reportJoin} JOIN trust_report_requests q ON q.report_id=p.id ORDER BY q.requested_at DESC,q.id`).all<ReportRequest>(),
  ])
  return { uploads: uploads.results, reports: reports.results, requests: requests.results }
 }
@@ -82,9 +83,10 @@ export async function requestReport(env: Bindings, report: string, input: Input,
  return { received: true }
 }
 
-// The owner sends the one-time display link to the independently verified address.
+// The owner verifies the address and delivers the one-time display link.
 export async function approveReportRequest(env: Bindings, actor: Actor, id: string, input: Input, now: Date) {
  await requireCapability(env, 'shares')
+ if (input.email_verified !== 'yes') throw new Refusal('Confirm that you verified the requester’s email address.')
  const reason = text(input, 'reason', 1000), raw = text(input, 'expires_at', 30)
  const when = new Date(raw.length === 10 ? raw + 'T23:59:59.999Z' : raw)
  if (!Number.isFinite(when.getTime()) || when <= now || (raw.length === 10 && when.toISOString().slice(0,10) !== raw)) throw new Refusal('Give a real future expiry date.')
@@ -93,7 +95,7 @@ export async function approveReportRequest(env: Bindings, actor: Actor, id: stri
  const [approved] = await env.DB.batch<{email:string}>([
   env.DB.prepare(`UPDATE trust_report_requests SET approved_at=?,approved_by=?,approval_reason=?,expires_at=?
    WHERE id=? AND approved_at IS NULL AND revoked_at IS NULL AND EXISTS (SELECT 1 ${reportJoin}
-    WHERE p.id=trust_report_requests.report_id AND ${available}) RETURNING email`).bind(at, actor.id, reason, expires, id),
+    WHERE p.id=trust_report_requests.report_id AND ${available} AND ${publicEnabled}) RETURNING email`).bind(at, actor.id, reason, expires, id),
   env.DB.prepare('INSERT INTO trust_report_links(request_id,token_hash) SELECT ?,? WHERE changes()=1').bind(id, await tokenDigest(token)),
   reportDecision(env, actor, 'trust.report-request-approved', id, now, reason),
  ])
@@ -130,26 +132,30 @@ const access = (env: Bindings, hash: string, now: Date) =>
 
 export const reportAccess = async (env: Bindings, token: string, now: Date) => access(env, await tokenDigest(token), now)
 
-export async function acceptReportNda(env: Bindings, token: string, input: Input, request: Request, now: Date) {
- const hash = await tokenDigest(token), row = await access(env, hash, now)
+export async function acceptReportNda(env: Bindings, token: string, input: Input, request: Request, clock: () => Date) {
+ const hash = await tokenDigest(token), row = await access(env, hash, clock())
  if (!row) throw new Refusal('Report access is unavailable.', 404)
  const refuse = async (message: string, status: number) => {
-  await auditStatement(env, requester(row.request_id), 'trust.nda-accepted', row.request_id, now, 'refused', message, {revision:row.version}).run()
+  await auditStatement(env, requester(row.request_id), 'trust.nda-accepted', row.request_id, clock(), 'refused', message, {revision:row.version}).run()
   throw new Refusal(message, status)
  }
  if (input.version !== String(row.version)) return refuse('Review the current NDA version before accepting.', 409)
  if (input.assent !== 'yes') return refuse('Explicit agreement to the NDA is required.', 400)
- const ip = request.headers.get('cf-connecting-ip')
+ if (row.accepted_at) return {version: row.version, accepted_at: row.accepted_at}
+ const edgeIp = request.headers.get('cf-connecting-ip')
+ const ip = edgeIp && isIP(edgeIp) ? edgeIp : null
+ if (!ip && env.AUTH_LOCAL !== 'true') return refuse('Your connection address could not be recorded. Try again or contact the report owner.', 503)
+ const now = clock()
  const [inserted] = await env.DB.batch<{accepted_at:string}>([
   env.DB.prepare(`INSERT INTO trust_nda_acceptances(request_id,version,ip_address,accepted_at,assent)
    SELECT q.id,v.version,?,?,1 ${accessJoin} WHERE ${accessWhere} AND v.version=?
    ON CONFLICT(request_id,version) DO NOTHING RETURNING accepted_at`)
-   .bind(ip && isIP(ip) ? ip : null, now.toISOString(), hash, now.toISOString(), row.version),
+   .bind(ip, now.toISOString(), hash, now.toISOString(), row.version),
   reportDecision(env, requester(row.request_id), 'trust.nda-accepted', row.request_id, now, '', row.version),
  ])
  const accepted = inserted.results[0]
  if (accepted) return {version: row.version, accepted_at: accepted.accepted_at}
- const latest = await access(env, hash, now)
+ const latest = await access(env, hash, clock())
  if (!latest) return refuse('Report access is unavailable.', 404)
  if (latest.version !== row.version || !latest.accepted_at) return refuse('Review the current NDA version before accepting.', 409)
  return {version: latest.version, accepted_at: latest.accepted_at}

@@ -20,7 +20,7 @@ export async function trustNdaJourney(app) {
   return response.json()
  }
  const exportPath = '/nda/acceptances/export'
- let report, access, request, firstAcceptance, finalExport
+ let report, otherReport, access, otherAccess, request, firstAcceptance, finalExport
  await app.clock(firstAt)
  await app.signin()
 
@@ -46,6 +46,7 @@ export async function trustNdaJourney(app) {
   assert.equal(approved.approved_name,'Evidence owner')
   await owner('/reports',{receipt_id:sensitive,title:'Sensitive proof'},409)
   report = await owner('/reports',{receipt_id,title:'Assurance report'},201)
+  otherReport = await owner('/reports',{receipt_id:await upload('standard'),title:'Separate report'},201)
   assert.equal((await visitor('/trust/reports/'+report.id)).status,404)
   await owner('/settings',{postal_address:'80 Test Street',notice_days:30,public_enabled:true},200)
   assert.match(await (await visitor('/trust')).text(),/Request access to Assurance report/)
@@ -55,7 +56,7 @@ export async function trustNdaJourney(app) {
  await step('TRUST-002: an owner must approve the individual request and the requester must explicitly assent', async()=>{
   const path='/trust/reports/'+report.id
   assert.match(await (await visitor(path)).text(),/Request report access/)
-  const response=await app.fetch(path,{method:'POST',headers:{cookie:'',origin:'null','content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(identity)})
+  const response=await app.fetch(path,{method:'POST',headers:{cookie:'',origin:'null','sec-fetch-site':'same-origin','content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams(identity)})
   assert.equal(response.status,202,await response.clone().text())
   assert.match(await response.text(),/Report access requested/)
   request=(await get('/reports')).requests[0]
@@ -63,10 +64,18 @@ export async function trustNdaJourney(app) {
   assert.equal(request.approved_at,null)
   assert.equal((await visitor('/trust/report-access/'+request.id+'/download')).status,404)
   assert.equal((await send('/api/trust/report-requests/'+request.id+'/approve',{reason:'No owner'},{cookie:''})).status,401)
-  const issued=await owner('/report-requests/'+request.id+'/approve',{reason:'Verified the requester address',expires_at:'2026-12-01'},201)
+  const approval={reason:'Verified the requester address',expires_at:'2026-12-01'}
+  await owner('/report-requests/'+request.id+'/approve',approval,400)
+  const issued=await owner('/report-requests/'+request.id+'/approve',{...approval,email_verified:'yes'},201)
   access=new URL(issued.url).pathname
   assert.equal(issued.email,identity.email)
   assert.doesNotMatch(JSON.stringify(await get('/reports')),new RegExp(access.split('/').at(-1)))
+  const otherIdentity={name:'Morgan Tester',email:'morgan@another.test',company:'Another Customer'}
+  assert.equal((await send('/trust/reports/'+otherReport.id,otherIdentity,{cookie:''})).status,202)
+  const otherRequest=(await get('/reports')).requests.find(row=>row.report_id===otherReport.id)
+  const otherIssued=await owner('/report-requests/'+otherRequest.id+'/approve',{...approval,expires_at:'2026-10-31T12:00:00.000Z',email_verified:'yes'},201)
+  otherAccess=new URL(otherIssued.url).pathname
+  assert.equal(otherIssued.email,otherIdentity.email)
   const page=await (await visitor(access)).text()
   assert.match(page,/NDA version 1/)
   assert.ok(page.includes(agreement))
@@ -74,9 +83,15 @@ export async function trustNdaJourney(app) {
   assert.equal((await visitor(access+'/download')).status,403)
   assert.equal((await send(access+'/accept',{version:1},{cookie:''})).status,400)
   assert.equal((await send(access+'/accept',{version:1,assent:'yes'},{cookie:'',origin:'https://foreign.test'})).status,403)
+  assert.equal((await send(access+'/accept',{version:1,assent:'yes'},{cookie:'',origin:'null','sec-fetch-site':'cross-site'})).status,403)
   assert.equal((await visitor(access+'/download')).status,403)
   assert.deepEqual((await get(exportPath)).acceptances,[])
-  const accepted=await app.fetch(access+'/accept',{method:'POST',headers:{cookie:'',origin:'null','content-type':'application/x-www-form-urlencoded','cf-connecting-ip':'203.0.113.7','x-forwarded-for':'198.51.100.2'},body:'version=1&assent=yes'})
+  await app.setSettings({AUTH_LOCAL:'false'})
+  try {
+   assert.equal((await send(access+'/accept',{version:1,assent:'yes'},{cookie:'','x-forwarded-for':'198.51.100.2'})).status,503)
+   assert.equal((await visitor(access+'/download')).status,403)
+  } finally { await app.setSettings({AUTH_LOCAL:'true'}) }
+  const accepted=await app.fetch(access+'/accept',{method:'POST',headers:{cookie:'',origin:'null','sec-fetch-site':'same-origin','content-type':'application/x-www-form-urlencoded','cf-connecting-ip':'203.0.113.7','x-forwarded-for':'198.51.100.2'},body:'version=1&assent=yes'})
   assert.equal(accepted.status,303,await accepted.clone().text())
   assert.equal(accepted.headers.get('location'),access)
   assert.match(await (await visitor(access)).text(),/Download report/)
@@ -84,12 +99,16 @@ export async function trustNdaJourney(app) {
   assert.equal(bytes.status,200)
   assert.match(bytes.headers.get('content-disposition'),/^attachment;/)
   assert.equal(await bytes.text(),'%PDF-1.7 restricted report test bytes')
+  assert.equal((await visitor(otherAccess+'/download')).status,403,'assent is scoped to the approved request')
+  assert.equal((await visitor(access+'/download/'+otherReport.id)).status,404)
+  assert.doesNotMatch(await (await visitor(otherAccess)).text(),/Avery Tester|Example Customer|Assurance report/)
   firstAcceptance=(await get(exportPath)).acceptances[0]
   assert.deepEqual(firstAcceptance,{request_id:request.id,report_id:report.id,...identity,ip_address:'203.0.113.7',accepted_at:firstAt,version:1,assent:1})
  })
 
  await step('TRUST-002: superseding terms block downloads and retain each exact version and acceptance', async()=>{
   await app.clock(secondAt)
+  assert.equal((await visitor(otherAccess+'/download')).status,404,'the second link expires at its exact deadline')
   const draft=await owner('/nda',{body:revised},201)
   assert.equal(draft.version,2)
   assert.equal((await visitor(access+'/download')).status,200,'draft terms have no effect')
@@ -115,6 +134,8 @@ export async function trustNdaJourney(app) {
   const cookie=joined.headers.getSetCookie().map(value=>value.split(';')[0]).join('; ')
   assert.equal((await app.fetch('/api/trust'+exportPath,{headers:{cookie}})).status,403)
   assert.equal((await send('/api/trust/nda/2/approve',{reason:'Admin approval'},{cookie})).status,403)
+  await assert.rejects(app.db.prepare('DELETE FROM trust_nda_acceptances').run(),/retained_trust_nda_acceptance/)
+  await assert.rejects(app.db.prepare('DELETE FROM trust_nda_versions').run(),/retained_trust_nda_version/)
  })
 
  await step('TRUST-002: custody restore keeps the NDA records and invalidates previously approved links', async()=>{
@@ -133,6 +154,15 @@ export async function trustNdaJourney(app) {
    assert.equal(reauthorize.status,200)
    assert.equal((await target.fetch(access+'/download',{headers:{cookie:''}})).status,404)
   } finally { await target.close() }
+  const rows=await get('/reports'), upload=rows.reports.find(row=>row.id===report.id)
+  const source=await (await app.fetch('/api/receipts/'+upload.receipt_id)).json()
+  const person=await send('/api/people',{name:'Report subject',email:'subject@company.test',kind:'employee'})
+  assert.equal(person.status,201)
+  const result=await send('/api/privacy/classifications',{kind:'person',subject_id:(await person.json()).id,exhibit_id:source.exhibit_id,reason:'Contains personnel records'})
+  assert.equal(result.status,201,await result.clone().text())
+  assert.equal((await visitor('/trust/reports/'+report.id)).status,404)
+  assert.equal((await visitor(access+'/download')).status,404)
+  await owner('/reports',{receipt_id:upload.receipt_id,title:'Classified report'},409)
   await owner('/report-requests/'+request.id+'/revoke',{},200)
   assert.equal((await visitor(access+'/download')).status,404)
   assert.deepEqual(await get(exportPath),finalExport)
