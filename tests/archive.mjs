@@ -118,7 +118,7 @@ try{
   console.log(JSON.stringify({round_trip:Object.fromEntries(tableNames.map(t=>[t,before[t].length])),receipt_differences:0,present_file_digest_differences:0,auth_operator_differences:0}))
  })
  await scenario('Public local CLI exports and restores the same portable file with complete comparison',async()=>{
-  const help=await cli(['--help']);assert.equal(help.code,0,help.error);assert.match(help.output,/archive journal --output FILE/);assert.match(help.output,/restore --input FILE --journal FILE --yes/)
+  const help=await cli(['--help']);assert.equal(help.code,0,help.error);assert.match(help.output,/archive journal --output FILE/);assert.match(help.output,/restore --input FILE --journal FILE --yes/);assert.match(help.output,/rer setup --owner-email EMAIL/)
   const sourceState=app.persistencePath,targetState=target.persistencePath
   assert.ok(sourceState && targetState,'harness exposes local store path')
   // Release workerd locks before the public offline CLI opens each local store.

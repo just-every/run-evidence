@@ -26,7 +26,7 @@ Never reset the only installation to test a backup. Prepare a separate Evidence 
 
 For an online preparation, start a separate installation with `rer dev just-every/run-evidence --dir evidence-restore`, open its private local owner link and complete setup. For an outage recovery, use the already prepared checkout and dependencies in the recovery set; the local archive command opens only local D1/R2 bindings and does not contact the lost hosted installation.
 
-A separate clone or worktree needs its own `rer setup` before offline restore. That prepares the database schema and its local owner. Run `rer dev --stop` in each checkout before using the offline archive command against that checkout. Keep the source stopped across the archive and journal exports so the recovery pair describes the same installation.
+A separate clone or worktree needs its own setup before offline restore. Run `rer setup --owner-email recovery-owner@example.test` with the recovery owner's address to prepare the database schema and local owner. Run `rer dev --stop` in each checkout before using the offline archive command against that checkout. Keep the source stopped across the archive and journal exports so the recovery pair describes the same installation.
 
 ## Review and restore in the console
 

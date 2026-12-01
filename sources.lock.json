@@ -3620,7 +3620,7 @@
       "executable": false
     },
     "docs/ADAPTING-EVIDENCE.md": {
-      "sha256": "7bc9aad2ed0cbb8a7bd83dd2e0e8879fb96218ac9ca959a5ae39054a4d24cbd4",
+      "sha256": "80960b32382fff4e37954b459cf44cab46344155eb952aa899e64cdb95d6cb4b",
       "executable": false
     },
     "docs/AGENT-COMMANDS.md": {
@@ -3636,7 +3636,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "e900032bd4db62f8b76db74827a7f8ffac90a9e03e102c51e45488638f4f8846",
+      "sha256": "384d7e6ac5291430c2f43ea0fd6570febc74d04a83cc5a9c49f6bc36993830a9",
       "executable": false
     },
     "docs/CODE-MANIFESTS.md": {
@@ -4408,7 +4408,7 @@
       "executable": false
     },
     "scripts/archive.mjs": {
-      "sha256": "3a12a84711adf7e305599b5aafe07dbaf57fdcfaeeb5f6682d94e9ee1987eb0f",
+      "sha256": "d006a1e037d7392421db17edf14ca643074a6c53fbfff49a45d372f5f1551dae",
       "executable": false
     },
     "scripts/build-deployment-spec.mjs": {
@@ -8072,7 +8072,7 @@
       "executable": false
     },
     "tests/archive.mjs": {
-      "sha256": "30401a4025b43d89aef144491b01971941f3c0179c7f8dc0a692eef6aa466be0",
+      "sha256": "396da9e1a7a9f5c69904bd9c236fc3785e02d99ed2e055190500b9203b837903",
       "executable": false
     },
     "tests/browser.mjs": {

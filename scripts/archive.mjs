@@ -15,7 +15,7 @@ const usage = `Run in the checkout with dev stopped.
   rer run archive restore --input FILE --journal FILE --dry-run
   rer run archive restore --input FILE --journal FILE --yes
 
-Prepare a separate empty installation with rer setup before restoring.
+Prepare a separate empty installation with rer setup --owner-email EMAIL before restoring.
 --config PATH and --state PATH select local storage only.
 --accept-unverified-history acknowledges recovery without a verified journal.`
 if (verb === '--help' && !args.length) { console.log(usage); process.exit(0) }
