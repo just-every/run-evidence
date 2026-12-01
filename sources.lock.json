@@ -3593,7 +3593,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "2c8d493e5e06b1a3be6006f5da87c9ffc0dd7b5c13ca9e2ddb541ce3792cd197",
       "executable": false
     },
     "DEMO.md": {
@@ -8561,7 +8561,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "4e2215a0b36420ec9e76c8c9762c9792d435e2754f538b90a184c4e037b81f45",
+      "sha256": "7a075b0fd52bbd20cd3ecd9cfe8b45422b76a5944a77aed6944953cf1b9b7d20",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {
