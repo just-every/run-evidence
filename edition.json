@@ -3109,6 +3109,7 @@
           "src/evidence/import/bundle/records.ts",
           "src/evidence/import/bundle/rows.ts",
           "src/evidence/import/bundle/secureframe.ts",
+          "src/evidence/import/bundle/sprinto.ts",
           "src/evidence/import/bundle/vanta.ts",
           "src/evidence/import/bundle/view.ts",
           "src/evidence/import/context.ts",

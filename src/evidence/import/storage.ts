@@ -5,34 +5,39 @@ import { createD1ImportJob, planD1Import, readD1ImportJob } from './base/d1/jobs
 import { applyD1ImportBatches } from './base/d1/apply'
 import { undoD1Import, rollbackD1Import } from './base/d1/reverse'
 import { importContext } from './context'
-import { importInputs } from './plan'
+import { importInputs, targetId } from './plan'
 import { parseArchive } from './manifest'
 import { bundleInputs, existingPeople, type BundleMapping } from './bundle/plan'
 import { parseBundle, type ParsedBundle } from './bundle/parse'
+import { parseSprinto } from './bundle/sprinto'
 import type { Provider } from './bundle/classes'
 import type { Mapping, ReceiptValue, Review } from './types'
 type Session={id:string;operatorId:string;operator:{displayName:string}}
 export const reviews=async(env:Bindings)=>(await env.DB.prepare('SELECT * FROM import_reviews ORDER BY staged_at DESC,id').all<Review>()).results
 export async function reviewById(env:Bindings,id:string,actor:string){const row=await env.DB.prepare('SELECT * FROM import_reviews WHERE id=?').bind(id).first<Review>();if(!row)throw new Refusal('Import not found.',404);if(row.actor_id!==actor)throw new Refusal('This import belongs to another owner identity and is retained as history.',403);return row}
 export async function stage(env:Bindings,bytes:Uint8Array,session:Session,now:Date,provider:Provider='Drata'){
- const parsed:{summary:{archive_sha256:string}}=provider==='Drata'?parseArchive(bytes):parseBundle(bytes,provider),id=crypto.randomUUID(),object_key='import-sources/'+id
+ const parsed=provider==='Drata'?parseArchive(bytes):parseBundleSource(bytes,provider)
+ const sprinto=provider==='Sprinto',digest=parsed.summary.archive_sha256
+ // Same owner and original CSV converge on one review, including concurrent uploads.
+ const id=sprinto?targetId(session.operatorId,'sprinto-review',digest):crypto.randomUUID(),object_key='import-sources/'+id
  const written=await env.EXHIBITS.put(object_key,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/octet-stream'}})
- if(!written)throw new Refusal('Source key conflict.',409)
+ if(!written&&!sprinto)throw new Refusal('Source key conflict.',409)
  const stored=await env.EXHIBITS.get(object_key)
- if(!stored||sha256(new Uint8Array(await stored.arrayBuffer()))!==parsed.summary.archive_sha256)throw new Refusal('Could not verify retained ZIP.',503)
- await env.DB.prepare('INSERT INTO import_reviews(id,actor_id,actor_name,staged_at,object_key,archive_sha256,archive_size,summary_json) VALUES(?,?,?,?,?,?,?,?)').bind(id,session.operatorId,session.operator.displayName,now.toISOString(),object_key,parsed.summary.archive_sha256,bytes.length,canonicalJson(parsed.summary)).run()
+ if(!stored||sha256(new Uint8Array(await stored.arrayBuffer()))!==digest)throw new Refusal('Could not verify retained source file.',503)
+ await env.DB.prepare('INSERT INTO import_reviews(id,actor_id,actor_name,staged_at,object_key,archive_sha256,archive_size,summary_json) VALUES(?,?,?,?,?,?,?,?)'+(sprinto?' ON CONFLICT(id) DO NOTHING':'')).bind(id,session.operatorId,session.operator.displayName,now.toISOString(),object_key,digest,bytes.length,canonicalJson(parsed.summary)).run()
  return reviewById(env,id,session.operatorId)
 }
 export const providerOf=(review:Review):Provider=>JSON.parse(review.summary_json).provider
 async function readBytes(env:Bindings,review:Review){
  const object=await env.EXHIBITS.get(review.object_key)
- if(!object)throw new Refusal('Retained source ZIP is unavailable. Import cannot continue.',410)
+ if(!object)throw new Refusal('Retained source file is unavailable. Import cannot continue.',410)
  const bytes=new Uint8Array(await object.arrayBuffer())
- if(bytes.length!==review.archive_size||sha256(bytes)!==review.archive_sha256)throw new Refusal('Retained ZIP integrity mismatch.',409)
+ if(bytes.length!==review.archive_size||sha256(bytes)!==review.archive_sha256)throw new Refusal('Retained source file integrity mismatch.',409)
  return bytes
 }
 export async function readSource(env:Bindings,review:Review){return parseArchive(await readBytes(env,review))}
-export async function readBundle(env:Bindings,review:Review):Promise<ParsedBundle>{return parseBundle(await readBytes(env,review),providerOf(review))}
+const parseBundleSource=(bytes:Uint8Array,provider:Provider)=>provider==='Sprinto'?parseSprinto(bytes):parseBundle(bytes,provider)
+export async function readBundle(env:Bindings,review:Review):Promise<ParsedBundle>{return parseBundleSource(await readBytes(env,review),providerOf(review))}
 export async function preparePlan(env:Bindings,review:Review,mapping:unknown,session:Session){
  const inputs=providerOf(review)==='Drata'?importInputs(review,await readSource(env,review),mapping as Mapping[]):bundleInputs(review,await readBundle(env,review),mapping as BundleMapping,await existingPeople(env))
  return planD1Import(inputs.source,inputs.mapping,importContext(env,review,session))
