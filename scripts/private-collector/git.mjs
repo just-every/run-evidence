@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { realpath } from 'node:fs/promises'
 import { promisify } from 'node:util'
+import { scanManifest } from './manifest.mjs'
 
 const execute = promisify(execFile)
 
@@ -19,7 +20,7 @@ function gitEnvironment() {
   }
 }
 
-export async function collectGit(repository) {
+export async function collectGit(repository, scanAiSdks) {
   try {
     const cwd = await realpath(repository)
     const options = { cwd, env: gitEnvironment(), encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
@@ -59,7 +60,8 @@ export async function collectGit(repository) {
       if (!unborn.startsWith('refs/heads/') || branches.some(({ ref }) => ref === unborn)) throw new Error()
     }
 
-    return { branches: branches.length, heads: new Set(branches.map(({ sha }) => sha)).size, head, latest_commit_at: latestCommitAt, bare }
+    const attributes = { branches: branches.length, heads: new Set(branches.map(({ sha }) => sha)).size, head, latest_commit_at: latestCommitAt, bare }
+    return { attributes, ...(scanAiSdks ? { aiSdkScan: await scanManifest(git, head) } : {}) }
   } catch {
     // Git diagnostics can contain local paths, remote URLs and other private data.
     throw new Error('repository_unreadable')
