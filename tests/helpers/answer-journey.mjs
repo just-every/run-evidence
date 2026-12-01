@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { runtime } from './runtime.mjs'
+import { questionnaireAssignmentJourney } from './questionnaire-assignment-journey.mjs'
 import { xlsx,zipFixture } from './xlsx.mjs'
 import { socReport,pdfFixture } from './pdf-fixture.mjs'
 export const questionRows=[['id','section','question','format','answer'],['Q1','Access','Describe quarterly access reviews','text',''],['Q2','Unknown','Describe submarine docking safeguards','text',''],['Q3','Access','Do you perform quarterly access reviews?','yes/no','']]
@@ -93,9 +94,21 @@ export async function answerJourney(){const app=await runtime();try{
  await post(`/api/policies/${changed.policy}/revisions/${changed.revision}/decision`,{decision:'approved',body_sha256:changedRevision.body_sha256},200)
  for(const c of created.slice(1))assert.equal((await app.fetch(c.path+'/export?recipient=buyer@customer.test')).status,409,'source change invalidates reuse')
  await post(`/api/questionnaires/${current.q.id}/drafts/${edit.id}/approve`,{snapshot_hash:edit.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2027-01-01',reason:'Old source'},409)
+ const assignedPath=await questionnaireAssignmentJourney(app,post,get,program,reviewer)
  console.log('ANSWER-001 source and decision refusals verified; exporting custody')
  const archive=Buffer.from(await (await app.fetch('/api/archive/export')).arrayBuffer()),dest=await runtime()
- try{await dest.signin();const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive});assert.equal(r.status,200,await r.clone().text());const restored=await (await dest.fetch(created[1].path)).json();assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot);assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)}finally{await dest.close()}
+ try {
+  await dest.signin()
+  const r=await dest.fetch('/api/archive/restore',{method:'POST',headers:{origin:dest.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive})
+  assert.equal(r.status,200,await r.clone().text())
+  const restored=await (await dest.fetch(created[1].path)).json()
+  assert.deepEqual(restored.snapshot,(await get(created[1].path)).snapshot)
+  assert.equal((await dest.fetch(created[1].path+'/export?recipient=buyer@customer.test')).status,409)
+  await dest.clock('2026-11-03T00:00:00Z')
+  const retainedAssignments=await (await dest.fetch(assignedPath)).json()
+  assert.deepEqual(retainedAssignments.assignments,(await get(assignedPath)).assignments)
+  assert.equal((await dest.fetch('/api/me/questionnaire-assignments/'+retainedAssignments.assignments[0].id,{headers:{cookie:''}})).status,401)
+ } finally { await dest.close() }
  console.log('ANSWER-001 custody restore verified')
  // Isolate approval expiry from the source/parent changes tested above.
  const currentQuote='Access reviews occur monthly for all users.',stableSource=await post('/api/questionnaires/sources',{kind:'policy',source_id:changed.revision,quote:currentQuote})

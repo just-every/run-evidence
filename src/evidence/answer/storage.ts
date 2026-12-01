@@ -8,6 +8,7 @@ import { validDate } from '../model'
 import { requirePerson } from '../program/people'
 import { readQuestionnaire,exportAnswers,validChoice,type Mapping,type Question } from './format'
 import { sources,assertSources,type Source } from './sources'
+import { latestQuestionnaireDraft,submittedQuestionResponse } from './assignments'
 export interface Questionnaire {id:string;program_id:string;name:string;filename:string;media_type:string;size:number;sha256:string;object_key:string;format:string;mapping_json:string;questions_json:string;created_by:string;created_at:string}
 export interface Answer {document?:PortalDocument;id:string;answer:string;state:'cited'|'flagged'|'conflicting';reason:string;citations:Source[];mapping?:{value:string;format:string;reason:string}}
 export interface Draft {id:string;questionnaire_id:string;revision:number;snapshot_json:string;snapshot_hash:string;created_by:string;created_at:string}
@@ -35,8 +36,9 @@ export function extractiveAnswers(questions:Question[],selected:Source[]):Answer
 })}
 export async function draftOf(env:Bindings,q:string,id:string){const r=await env.DB.prepare('SELECT * FROM questionnaire_drafts WHERE id=? AND questionnaire_id=?').bind(id,q).first<Draft>();if(!r)throw new Refusal('Draft not found.',404);return r}
 const fingerprint=(s:string)=>sha(new TextEncoder().encode(s))
-export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:Actor,now:Date,replacement?:Replacement){
+export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:Actor,now:Date,replacement?:Replacement,submission?:{id:string;draft:Draft}){
  const previous=await env.DB.prepare('SELECT id FROM questionnaire_drafts WHERE questionnaire_id=? ORDER BY revision DESC LIMIT 1').bind(q).first<{id:string}>()
+ if(submission&&previous?.id!==submission.draft.id)throw new Refusal('Review the response on the latest draft.',409)
  const row=await questionnaire(env,q),questions=JSON.parse(row.questions_json) as Question[]
  if(answers.length!==questions.length||answers.some((a,i)=>{
   if(a.id!==questions[i].id)return true
@@ -51,13 +53,24 @@ export async function appendDraft(env:Bindings,q:string,answers:Answer[],actor:A
  await assertSources(env,answers.flatMap(a=>a.citations),now)
  await assertPortalDocuments(env,answers)
  const stats={cited:answers.filter(a=>a.state==='cited').length,flagged:answers.filter(a=>a.state==='flagged').length,conflicting:answers.filter(a=>a.state==='conflicting').length,total:questions.length},snapshot=JSON.stringify({questions,answers,stats,template_sha256:row.sha256}),hash=await fingerprint(snapshot),id=crypto.randomUUID()
- await env.DB.batch([env.DB.prepare('INSERT INTO questionnaire_drafts SELECT ?,?,COALESCE(max(revision),0)+1,?,?,?,? FROM questionnaire_drafts WHERE questionnaire_id=?').bind(id,q,snapshot,hash,actor.name,now.toISOString(),q),...(previous?[carryDependencies(env,'answer',previous.id,id,replacement)]:[]),auditStatement(env,actor,'questionnaire.drafted','questionnaire:'+q,now,'succeeded',JSON.stringify(stats),{revision:hash})]);return draftOf(env,q,id)
+ const expected=submission?.draft.revision??null
+ const [saved]=await env.DB.batch([
+  env.DB.prepare('INSERT INTO questionnaire_drafts SELECT ?,?,COALESCE(max(revision),0)+1,?,?,?,? FROM questionnaire_drafts WHERE questionnaire_id=? HAVING ? IS NULL OR max(revision)=?')
+   .bind(id,q,snapshot,hash,actor.name,now.toISOString(),q,expected,expected),
+  auditStatement(env,actor,submission?'questionnaire.response-cited':'questionnaire.drafted','questionnaire:'+q,now,'succeeded',
+   JSON.stringify(submission?{...stats,assignment_id:submission.id}:stats),{revision:hash,ifChanged:!!submission}),
+  ...(previous?[carryDependencies(env,'answer',previous.id,id,replacement)]:[]),
+ ])
+ if(!saved.meta.changes)throw new Refusal('Review the response on the latest draft.',409)
+ return draftOf(env,q,id)
 }
 export async function generateDraft(env:Bindings,q:string,actor:Actor,now:Date,replacement?:Replacement){return appendDraft(env,q,extractiveAnswers(JSON.parse((await questionnaire(env,q)).questions_json),await sources(env,now)),actor,now,replacement)}
 export async function editDraft(env:Bindings,q:string,id:string,input:Input,actor:Actor,now:Date){
  const row=await draftOf(env,q,id);if(input.snapshot_hash!==row.snapshot_hash)throw new Refusal('Review the exact draft.',409)
  const s=JSON.parse(row.snapshot_json),answer=s.answers.find((a:Answer)=>a.id===input.question_id),question=s.questions.find((q:Question)=>q.id===input.question_id)
  if(!answer||!question)throw new Refusal('Question not found.')
+ const submission=input.assignment_id===undefined?null:await submittedQuestionResponse(env,q,question.id)
+ if(input.assignment_id!==undefined&&(!submission||submission.id!==input.assignment_id))throw new Refusal('Choose a submitted response for this question.',404)
  const src=(await sources(env,now)).find(s=>s.id===input.source_id)
  delete answer.mapping;delete answer.document
  if(input.flag==='yes')Object.assign(answer,{answer:'',state:'flagged',reason:text(input,'reason',500),citations:[]})
@@ -70,12 +83,13 @@ export async function editDraft(env:Bindings,q:string,id:string,input:Input,acto
    Object.assign(answer,{answer:document.filename,state:'cited',reason:text(input,'reason',500),citations:[src],document})
   }else if(/^(?:text|free.?text|narrative)$/i.test(question.format))Object.assign(answer,{answer:src.quote,state:'cited',reason:'Reviewer selected exact source passage',citations:[src]})
   else {
-   const value=text(input,'answer_value',question.portal?10000:100),reason=text(input,'reason',500)
+   const value=text(submission?{answer_value:submission.response}:input,'answer_value',question.portal?10000:100),reason=text(input,'reason',500)
    if(input.mapping_confirm!=='yes'||!validChoice(question,value))throw new Refusal('Explicitly confirm that the cited passage supports this exact declared choice. Unknown formats must stay flagged.')
    Object.assign(answer,{answer:value,state:'cited',reason:'Reviewer mapped cited passage to declared choice',citations:[src],mapping:{value,format:question.format,reason}})
   }
  }
- return appendDraft(env,q,s.answers,actor,now)
+ if(submission&&(answer.state!=='cited'||answer.answer!==submission.response))throw new Refusal('Select citations and an answer that match the submitted response exactly.')
+ return appendDraft(env,q,s.answers,actor,now,undefined,submission?{id:submission.id,draft:row}:undefined)
 }
 export async function approveDraft(env:Bindings,q:string,id:string,input:Input,actor:Actor,now:Date){const dependencies=await assertDependencies(env,'answer',id,now,input);const row=await draftOf(env,q,id),snapshot=JSON.parse(row.snapshot_json),reviewer=await requirePerson(env,input.reviewer_person_id,'named security/legal reviewer'),recipient=text(input,'recipient',254),expiry=text(input,'expires_on',10),reason=text(input,'reason',1000)
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)||!validDate(expiry)||expiry<now.toISOString().slice(0,10))throw new Refusal('Name the exact recipient email and a current or future expiry date.')
@@ -93,7 +107,7 @@ export async function approvedExport(env:Bindings,q:string,id:string,recipient:s
  await auditStatement(env,actor,'questionnaire.exported','questionnaire:'+q,now,'succeeded','approved recipient '+recipient,{revision:row.snapshot_hash}).run();return {bytes,filename:original.filename,media_type:original.media_type,citations:{questionnaire_id:q,template_sha256:original.sha256,draft_id:id,snapshot_hash:row.snapshot_hash,recipient,approved_at:approval.approved_at,answers:snapshot.answers}}
 }
 export async function questionnaireChecklist(env:Bindings,program:string,now:Date){const rows=await questionnaireList(env,program),records=[]
- for(const q of rows){const draft=await env.DB.prepare('SELECT * FROM questionnaire_drafts WHERE questionnaire_id=? ORDER BY revision DESC LIMIT 1').bind(q.id).first<Draft>();let complete=false
+ for(const q of rows){const draft=await latestQuestionnaireDraft(env,q.id);let complete=false
   if(draft){const a=await env.DB.prepare('SELECT expires_on FROM questionnaire_approvals WHERE draft_id=?').bind(draft.id).first<{expires_on:string}>(),s=JSON.parse(draft.snapshot_json);try{await assertSources(env,s.answers.flatMap((a:Answer)=>a.citations),now);complete=!!a&&a.expires_on>=now.toISOString().slice(0,10)&&s.stats.flagged===0&&s.stats.conflicting===0}catch{complete=false}}
   records.push({id:q.id,href:'/app/questionnaires/'+q.id,label:q.name,state:complete?'complete':'open'})
  }
