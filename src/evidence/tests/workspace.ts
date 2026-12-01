@@ -1,13 +1,13 @@
 import type { Bindings } from '../../auth.server'
 import { obligations } from '../remedy/storage'
-import { catalogueFor, CADENCE_MS, type TestRow } from './storage'
+import { catalogueFor, CADENCE_MS, linuxCurrentGap, type TestRow } from './storage'
 import type { CatalogueEntry } from './catalogue'
 import type { TestSummary } from './view'
 import { explain } from './criteria'
 // The Tests screen: every test with its mapped control, the integration that
 // supplies its items, the control's accountable owner and its latest run; one
 // test opened beside the list with its failure, remediation and run history.
-export const providerNames: Record<string, string> = { github: 'GitHub', aws: 'AWS', gcp: 'Google Cloud', azure: 'Azure', okta: 'Okta', google: 'Google Workspace', entra: 'Microsoft Entra ID', jumpcloud: 'JumpCloud', knowbe4: 'KnowBe4', attestations: 'Attestations', policies: 'Policies', training: 'Training' }
+export const providerNames: Record<string, string> = { github: 'GitHub', 'linux-root': 'Linux laptop collector', aws: 'AWS', gcp: 'Google Cloud', azure: 'Azure', okta: 'Okta', google: 'Google Workspace', entra: 'Microsoft Entra ID', jumpcloud: 'JumpCloud', knowbe4: 'KnowBe4', attestations: 'Attestations', policies: 'Policies', training: 'Training' }
 export interface LatestRun { id: string; started_at: string; trigger: string; population: number; passed: number; failed: number; unknown: number; not_applicable: number }
 export interface WorkspaceRow extends TestSummary { control: { id: string; ref: string } | null; owner: string | null; integration: string; unit: string; run: LatestRun | null }
 export interface FailingItem { resource_id: string; display_name: string; reason: string; observed_at: string; obligation: { id: string; state: string; next_action: string; target_date: string | null; owner_name: string | null; sla_status: string; sla_due: string; retest_queued_at: string | null } | null }
@@ -48,7 +48,7 @@ export function filterRows(rows: WorkspaceRow[], show: Show, integration: string
 }
 export async function openTest(env: Bindings, row: WorkspaceRow, now: Date): Promise<OpenTest> {
  const [latest, runs, retests] = await env.DB.batch([
-  env.DB.prepare("SELECT o.resource_id,r.display_name,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at FROM observations o JOIN resources r ON r.id=o.resource_id WHERE o.test_id=? AND o.result='fail' AND r.removed_at IS NULL AND o.rowid=(SELECT x.rowid FROM observations x WHERE x.test_id=o.test_id AND x.resource_id=o.resource_id ORDER BY x.observed_at DESC,x.rowid DESC LIMIT 1) ORDER BY o.observed_at,r.display_name").bind(row.id),
+  env.DB.prepare(`SELECT o.resource_id,r.display_name,o.result,o.reason,o.expected_json,o.actual_json,o.observed_at FROM observations o JOIN tests t ON t.id=o.test_id JOIN resources r ON r.id=o.resource_id LEFT JOIN connections c ON r.source_ref='linux-root:'||c.id AND c.id=r.unique_id WHERE o.test_id=? AND o.result='fail' AND (${linuxCurrentGap()}) IS NULL AND r.removed_at IS NULL AND o.rowid=(SELECT x.rowid FROM observations x WHERE x.test_id=o.test_id AND x.resource_id=o.resource_id ORDER BY x.observed_at DESC,x.rowid DESC LIMIT 1) ORDER BY o.observed_at,r.display_name`).bind(row.id, now.toISOString()),
   env.DB.prepare('SELECT id,started_at,trigger,population,passed,failed,unknown,not_applicable FROM test_runs WHERE test_id=? ORDER BY started_at DESC,rowid DESC LIMIT 4').bind(row.id),
   env.DB.prepare('SELECT q.obligation_id,q.queued_at FROM retests q JOIN obligations o ON o.id=q.obligation_id WHERE o.test_id=? AND q.done_at IS NULL').bind(row.id),
  ])

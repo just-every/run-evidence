@@ -1,3 +1,4 @@
+import { collectorProfile } from '../collector/profile'
 import {runForConnection, runForType} from '../tests/engine'
 import {productionType} from '../inventory/production'
 import {rotateAzureDevops} from './azuredevops-collect'
@@ -53,7 +54,7 @@ export async function connectGithub(env: Bindings, actor: Actor, input: Input, n
 // reconnects a revoked or broken connection with new authority only.
 export async function rotateCredential(env: Bindings, actor: Actor, id: string, input: Input, now: Date) {
  const row = await requireConnection(env, id)
- if (row.provider === 'private-git') throw new Refusal('Use the collector token rotation door.', 409)
+ if (collectorProfile(row.provider)) throw new Refusal('Use the collector token rotation door.', 409)
  if (row.provider === 'azuredevops') return rotateAzureDevops(env,actor,row,input,now)
  if (row.provider === 'bitbucket') return rotateBitbucket(env,actor,row,input,now)
  if (row.provider === 'gitlab') return rotateGitlab(env,actor,row,input,now)

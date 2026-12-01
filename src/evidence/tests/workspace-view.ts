@@ -16,7 +16,7 @@ export function resourceNoun(type: string, count = 2) {
  return irregular[noun] ?? (/(s|x|sh|ch)$/.test(noun) ? noun+'es' : /[^aeiou]y$/.test(noun) ? noun.slice(0,-1)+'ies' : noun+'s')
 }
 function result(r: WorkspaceRow, now: Date) {
- const run = r.run, s = state(r)
+ const run = r.current ?? r.run, s = state(r)
  if (s === 'stale') return `<span class="result result-stale">Stale</span><small>${r.last_run ? escape(ago(r.last_run, now)) : ''}</small>`
  if (!run) return '<span class="result result-none">Never run</span>'
  if (!run.population) return '<span class="result result-none">No items</span>'

@@ -6,7 +6,7 @@ import { Refusal } from './upload'
 export type FieldType = 'string' | 'number' | 'boolean'
 export interface ResourceSchema { fields: Record<string, FieldType>; required: string[] }
 export interface Resource { id: string; type: string; unique_id: string; display_name: string; source_kind: 'source-reported' | 'source-observed'; source_ref: string; source_label: string; attributes_json: string; attributes_hash: string; first_seen_at: string; updated_at: string; removed_at: string | null; observed_at: string | null }
-export interface Source { kind: Resource['source_kind']; ref: string; label: string }
+export interface Source { kind: Resource['source_kind']; ref: string; label: string; observedAt?: string }
 export interface ItemResult { uniqueId: string; outcome: 'created' | 'updated' | 'unchanged' | 'restored' | 'rejected' | 'removed'; reasons?: string[]; id?: string }
 export const MAX_ITEMS = 200
 export const apiType = (type: string) => /^[a-z][a-z0-9_]{1,62}$/.test(type)
@@ -70,12 +70,16 @@ export async function prepareResourceUpsert(env: Bindings, type: string, schema:
   seen.add(checked.uniqueId)
   const attributes = canonical(checked.attributes), hash = await digest(attributes), prior = existing.get(checked.uniqueId)
   if (prior && prior.source_kind !== source.kind) { results.push({ uniqueId: checked.uniqueId, outcome: 'rejected', reasons: [`this resource is ${prior.source_kind} and cannot be replaced by ${source.kind} data`] }); continue }
-  if (prior && prior.attributes_hash === hash && !prior.removed_at && prior.display_name === checked.displayName) { results.push({ uniqueId: checked.uniqueId, outcome: 'unchanged', id: prior.id }); continue }
+  if (prior && prior.attributes_hash === hash && !prior.removed_at && prior.display_name === checked.displayName) {
+   if (source.observedAt) statements.push(env.DB.prepare('UPDATE resources SET observed_at=? WHERE id=?').bind(source.observedAt, prior.id))
+   results.push({ uniqueId: checked.uniqueId, outcome: 'unchanged', id: prior.id }); continue
+  }
   const id = prior?.id ?? crypto.randomUUID(), outcome = !prior ? 'created' : prior.removed_at ? 'restored' : 'updated'
   statements.push(prior
    ? env.DB.prepare('UPDATE resources SET display_name=?,source_ref=?,source_label=?,attributes_json=?,attributes_hash=?,updated_at=?,removed_at=NULL WHERE id=?').bind(checked.displayName, source.ref, source.label, attributes, hash, at, id)
    : env.DB.prepare('INSERT INTO resources(id,type,unique_id,display_name,source_kind,source_ref,source_label,attributes_json,attributes_hash,first_seen_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)').bind(id, type, checked.uniqueId, checked.displayName, source.kind, source.ref, source.label, attributes, hash, at, at),
    env.DB.prepare('INSERT INTO resource_versions(id,resource_id,change,attributes_json,source_ref,at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), id, outcome, attributes, source.ref, at))
+  if (source.observedAt) statements.push(env.DB.prepare('UPDATE resources SET observed_at=? WHERE id=?').bind(source.observedAt, id))
   results.push({ uniqueId: checked.uniqueId, outcome, id }); changed.push(id)
  }
  if (fullSync) for (const prior of existing.values()) if (!seen.has(prior.unique_id) && !prior.removed_at && prior.source_kind === source.kind && (fullSync === true && source.kind === 'source-reported' || prior.source_ref === source.ref)) {

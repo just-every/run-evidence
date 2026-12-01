@@ -2935,6 +2935,7 @@
           "scripts/private-collector.mjs",
           "scripts/private-collector/ai-sdks.json",
           "scripts/private-collector/git.mjs",
+          "scripts/private-collector/linux.mjs",
           "scripts/private-collector/manifest.mjs",
           "scripts/private-collector/semgrep.mjs",
           "scripts/vendor-ocr-assets.d.mts",

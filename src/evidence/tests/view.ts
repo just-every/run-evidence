@@ -5,9 +5,9 @@ import { describe, explain, type Criterion } from './criteria'
 import { usDate, usDateTime } from '../format'
 import { categories, severities, type TestRow } from './storage'
 import type { CatalogueEntry } from './catalogue'
-import { providerNames, state, type OpenTest } from './workspace'
+import { providerNames, state, type LatestRun, type OpenTest } from './workspace'
 import { resourceNoun, failureAlert, fixStep, remediationCard, testHead, testsEmpty, testsWorkspace, type WorkspaceView } from './workspace-view'
-export interface TestSummary extends TestRow { last_run: string | null; status: string; failing: number; stale: boolean }
+export interface TestSummary extends TestRow { last_run: string | null; status: string; failing: number; stale: boolean; current?: Pick<LatestRun, 'population' | 'failed' | 'unknown' | 'passed' | 'not_applicable'> }
 // Under the list and its opened test, two folded references: the custom test form and the classes no connector can test.
 export async function testsPage(workspace: WorkspaceView | null, types: string[], unsupported: CatalogueEntry[], owner: string, controls = '', now = new Date()) {
  const define = `<details class="panel tests-disclosure"${workspace ? '' : ' open'}><summary><h2 id="define-title">Define a custom test</h2><span>Check pushed or connected items against your own criteria</span></summary><p class="panel-intro">Custom tests evaluate pushed or connected resources. An attribute the source does not expose is unknown, never a pass.</p><form method="post" action="/app/tests"><label>Name<input name="name" required maxlength="200"></label><label>Resource type<select name="resource_type" aria-label="Resource type">${options(types.map(type=>[type,resourceNoun(type,1)] as [string,string]))}</select></label><label>Criteria (JSON)<textarea name="criteria" rows="3" required>[{"attribute":"mfa_enforced","op":"equals","value":true}]</textarea></label><label>How to fix a failing item (shown beside every failure)<textarea name="remediation" rows="2" maxlength="500" placeholder="Push the FileVault profile in Jamf to this device"></textarea></label><div class="dates"><label>Cadence<select name="cadence" aria-label="Cadence">${options(['hourly', 'daily'])}</select></label><label>Category<select name="category" aria-label="Category">${options(categories)}</select></label></div><div class="dates"><label>Severity<select name="severity" aria-label="Severity">${options(severities, 'high')}</select></label><label>Mapped controls (library ids such as AC-05)<input name="controls" maxlength="500" value="${escape(controls)}"></label></div><button>Define test</button></form></details>`
@@ -16,6 +16,7 @@ export async function testsPage(workspace: WorkspaceView | null, types: string[]
 }
 export interface TestDetail {
  test: TestRow; criteria: Criterion[]; entry?: CatalogueEntry
+ manualRequirement: { id: string; guidance: string } | null
  revisions: { revision: number; criteria_json: string; excluded_json: string; cadence: string; actor: string; reason: string; at: string }[]
  controls: { id: string; name: string; library_id: string | null }[]
  runs: { id: string; trigger: string; started_at: string; revision: number; library_revision: number; population: number; passed: number; failed: number; unknown: number; not_applicable: number }[]
@@ -33,7 +34,7 @@ function resultsSlab(d: TestDetail) {
  const sources = [...new Set(d.latest.map(o => o.source_label))], revised = new Set(d.latest.map(o => o.revision)).size > 1
  const remediation = rows.some(o => o.obligation), sla = rows.some(o => o.sla), tickets = rows.some(o => o.tickets.length)
  const head = ['Resource', 'Result', 'Reason', 'Observed', 'Source', ...(remediation ? ['Remediation'] : []), ...(sla ? ['SLA'] : []), ...(tickets ? ['Tickets'] : [])]
- const cells = rows.map(o => [escape(o.display_name), resultChip(o.result) + (o.exception ? ' ' + stateChip('excepted') : ''), escape(explain(o)), escape(usDateTime(o.observed_at) + (revised ? ` · rev ${o.revision}` : '')), `<span class="source-chip" title="${escape(o.source_label)}">${escape(kind[o.source_kind] ?? o.source_kind)}</span>`,
+ const cells = rows.map(o => [escape(o.display_name), resultChip(o.result) + (o.exception ? ' ' + stateChip('excepted') : ''), escape(explain(o)) + (d.manualRequirement && o.result === 'unknown' ? `<br><a href="/app/requirements/${escape(d.manualRequirement.id)}">Manual proof required</a><br><small>${escape(d.manualRequirement.guidance)}</small>` : ''), escape(usDateTime(o.observed_at) + (revised ? ` · rev ${o.revision}` : '')), `<span class="source-chip" title="${escape(o.source_label)}">${escape(kind[o.source_kind] ?? o.source_kind)}</span>`,
   ...(remediation ? [o.obligation ? `<a href="/app/remediation/${o.obligation}">Remediate</a>` : '—'] : []),
   ...(sla ? [o.sla ? stateChip(o.sla) + (o.due ? `<br><small>by ${escape(usDate(o.due))}</small>` : '') : '—'] : []),
   ...(tickets ? [o.tickets.map(k => `${k.remote_url ? `<a href="${escape(k.remote_url)}" rel="noreferrer">${escape(k.remote_key)}</a>` : escape(k.remote_key ?? k.label)} ${escape(k.remote_status || k.sync_state)}${k.remote_assignee ? ' · ' + escape(k.remote_assignee) : ''}${k.stale ? ' ' + stateChip('stale') : ''}<br><small>${escape(k.label)}, read ${escape(k.last_synced_at ? usDateTime(k.last_synced_at) : 'never')}</small>`).join('<br>') || '—'] : [])])

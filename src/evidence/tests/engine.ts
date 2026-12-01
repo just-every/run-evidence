@@ -1,3 +1,4 @@
+import { linuxProfile } from '../collector/profile'
 import {collectionReceiptTime} from '../connect/clock'
 import {sourceAuthorities,sourceAuthorityGap} from '../connect/source-authority'
 import { runDefinitions } from '../control-definition/storage'
@@ -8,7 +9,7 @@ import type { PrivateGitRead } from '../remedy/git-fix'
 import { resourceType as privateGitRepository } from '../collector/profile'
 import { acceptedLibraryRevision } from '../program/library-revision'
 import { evaluate, parseCriteria } from './criteria'
-import { activeExceptions, CADENCE_MS, exclusions, latestRevision, requireTest, type Observation, type TestRow } from './storage'
+import { activeExceptions, exclusions, latestRevision, requireTest, sourceFreshnessMs, type Observation, type TestRow } from './storage'
 import { isAvailabilityMonitor, uptimeSources } from '../connect/uptime'
 import { monitorMappings, productionServices, type Mapping } from '../inventory/production'
 import { availabilityTestId } from '../connect/uptime-catalogue'
@@ -56,7 +57,7 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
  const population = (await env.DB.prepare('SELECT * FROM resources WHERE type=? AND removed_at IS NULL' + (selected ? ' AND id IN (SELECT value FROM json_each(?))' : '') + ' ORDER BY unique_id').bind(...(selected ? [row.resource_type, JSON.stringify(selected)] : [row.resource_type])).all<Resource>()).results
  const authorities=population.some(r=>r.source_kind==='source-observed')?await sourceAuthorities(env):[]
  const coverage = row.catalogue_id === availabilityTestId
-  ? new Map((await availabilityCoverage(env, now, { maxAge: CADENCE_MS[row.cadence] * 1.5 + 3600000 })).map(result => [result.id, result]))
+  ? new Map((await availabilityCoverage(env, now, { maxAge: sourceFreshnessMs(row.cadence) })).map(result => [result.id, result]))
   : null
  const exceptions = (await activeExceptions(env, now)).filter(e => e.test_id === testId)
  const run = crypto.randomUUID(), at = now.toISOString(), observations: Observation[] = []
@@ -65,7 +66,7 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
  for (const resource of population) {
   const exclusion = excluded.find(e => e.resource_id === resource.id)
   // A collector read older than the cadence allows is stale: unknown, never carried forward.
-  const stale = resource.source_kind === 'source-observed' && (!resource.observed_at || now.getTime() - Date.parse(resource.observed_at) > CADENCE_MS[row.cadence] * 1.5 + 3600000)
+  const stale = resource.source_kind === 'source-observed' && (!resource.observed_at || now.getTime() - Date.parse(resource.observed_at) > sourceFreshnessMs(row.cadence))
   const authority=resource.source_kind==='source-observed'?sourceAuthorityGap(resource.source_ref,authorities):null
   const attributes = JSON.parse(resource.attributes_json)
   const monitoring = coverage?.get(resource.id)
