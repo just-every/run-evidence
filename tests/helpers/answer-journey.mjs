@@ -189,7 +189,7 @@ export async function answerJourney(){const app=await runtime();try{
 }finally{await app.close()}}
 
 async function binaryWorkbook(app,post,get,program,reviewer){
- const yes='We encrypt production backups.',no='We do not retain customer passwords.',conflict='We enforce hardware security keys.',denial='We do not enforce hardware security keys.',fragment='We rotate service credentials.'
+ const yes='We encrypt our production backups.',no='We don’t retain customer passwords.',conflict='We enforce hardware security keys.',denial='We do not enforce hardware security keys.',fragment='We rotate service credentials.'
  const title='Questionnaire control statements'
  const approvePolicy=async(title,body)=>{
   const policy=await post('/api/policies',{title,body}),path=`/api/policies/${policy.policy}/revisions/${policy.revision}`
@@ -204,12 +204,13 @@ async function binaryWorkbook(app,post,get,program,reviewer){
   await post('/api/questionnaires/sources',{kind:'policy',source_id:p.revision,quote})
  }
  const rows=[questionRows[0],
-  ['BOOL-1','Backups','Do you encrypt production backups?','Yes/No',''],
+  ['BOOL-1','Backups','Do you encrypt your production backups?','Yes/No',''],
   ['BOOL-2','Passwords','Do you retain customer passwords?','YES/NO/N/A',''],
   ['BOOL-3','Backups','Do you encrypt production backups or archive audit logs?','Yes/No',''],
   ['BOOL-4','Access','Do you enforce hardware security keys?','Yes/No',''],
   ['BOOL-5','Access','Do you rotate service credentials?','Yes/No',''],
   ['BOOL-6','Backups','Do you encrypt staging backups?','Yes/No',''],
+  ['BOOL-7','Backups','Do you encrypt our production backups?','Yes/No','Pending'],
  ]
  const workbook=xlsx(rows),name='binary-buyer.xlsx',form=new FormData()
  for(const [k,v] of Object.entries({name,program_id:program.id,id_column:'id',section_column:'section',question_column:'question',format_column:'format',answer_column:'answer'}))form.set(k,v)
@@ -218,8 +219,8 @@ async function binaryWorkbook(app,post,get,program,reviewer){
  const q=await uploaded.json(),draft=await post(`/api/questionnaires/${q.id}/drafts`,{}),path=`/api/questionnaires/${q.id}/drafts/${draft.id}`
  const {snapshot}=await get(path),answers=snapshot.answers
  assert.deepEqual(snapshot.questions.map(q=>[q.id,q.section,q.format]),rows.slice(1).map(r=>[r[0],r[1],r[3]]))
- assert.deepEqual(snapshot.stats,{cited:2,flagged:3,conflicting:1,total:6})
- assert.deepEqual(answers.map(a=>[a.state,a.answer]),[['cited','Yes'],['cited','NO'],['flagged',''],['conflicting',''],['flagged',''],['flagged','']])
+ assert.deepEqual(snapshot.stats,{cited:2,flagged:4,conflicting:1,total:7})
+ assert.deepEqual(answers.map(a=>[a.state,a.answer]),[['cited','Yes'],['cited','NO'],['flagged',''],['conflicting',''],['flagged',''],['flagged',''],['flagged','']])
  for(const [answer,quote] of [[answers[0],yes],[answers[1],no]]){
   assert.equal(answer.citations.length,1)
   const c=answer.citations[0]
@@ -227,21 +228,23 @@ async function binaryWorkbook(app,post,get,program,reviewer){
  }
  assert.match(answers[2].reason,/Ambiguous.*named reviewer/)
  assert.deepEqual(answers[3].citations.map(c=>c.quote),[conflict,denial])
- assert.deepEqual(answers[4].citations,[],'a selected fragment of proposed wording is not a direct statement')
- const page=await (await app.fetch(path.replace('/api/','/app/'))).text()
- for(const label of [yes,no,conflict,denial,'Named security/legal reviewer','2 cited · 3 flagged · 1 conflicting'])assert.ok(page.includes(label),label)
+ assert.deepEqual(answers[4].citations,[],'a selected fragment of proposed wording needs review')
+ assert.match(answers[6].reason,/Ambiguous.*named reviewer/,'the buyer is asking about its own backups')
+ const reviewPath=path.replace('/api/','/app/'),page=await (await app.fetch(reviewPath)).text()
+ for(const label of [yes,no,conflict,denial,reviewer.name,'Named security/legal reviewer','2 cited · 4 flagged · 1 conflicting'])assert.ok(page.includes(label),label)
  const recipient='buyer@customer.test',exportPath=path+'/export?recipient='+recipient,citationPath=path+'/citations?recipient='+recipient
  assert.equal((await app.fetch(exportPath)).status,409)
  const decision={snapshot_hash:draft.snapshot_hash,recipient,expires_on:'2027-01-01',reason:'Reviewed both choices and kept unresolved questions flagged'}
  await post(path+'/approve',decision,400)
  await post(path+'/approve',{...decision,reviewer_person_id:reviewer.id},200)
  assert.equal((await get(path)).approval.reviewer_person_id,reviewer.id)
+ assert.ok((await (await app.fetch(reviewPath)).text()).includes('Reviewed by '+reviewer.name))
  const response=await app.fetch(exportPath);assert.equal(response.status,200)
  const exported=zipEntries(Buffer.from(await response.arrayBuffer())),original=zipEntries(workbook),sheet='xl/worksheets/sheet1.xml'
  for(const [entry,bytes] of original)if(entry!==sheet)assert.deepEqual(exported.get(entry),bytes)
- const answerCells=/<c r="E[2-7]"[^>]*><is><t[^>]*>([^<]*)<\/t><\/is><\/c>/g
+ const answerCells=/<c r="E[2-8]"[^>]*><is><t[^>]*>([^<]*)<\/t><\/is><\/c>/g
  const xml=exported.get(sheet).toString()
- assert.deepEqual([...xml.matchAll(answerCells)].map(m=>m[1]),['Yes','NO','','','',''])
+ assert.deepEqual([...xml.matchAll(answerCells)].map(m=>m[1]),['Yes','NO','','','','',''])
  assert.equal(xml.replace(answerCells,''),original.get(sheet).toString().replace(answerCells,''))
  assert.deepEqual((await get(citationPath)).answers,answers)
  await approvePolicy(title,'We encrypt staging backups.')

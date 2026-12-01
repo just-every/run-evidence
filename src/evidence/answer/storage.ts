@@ -29,16 +29,23 @@ export async function uploadQuestionnaire(env:Bindings,request:Request,actor:Act
 const words=(s:string)=>new Set(s.toLowerCase().match(/[a-z]{4,}/g)?.filter(w=>!['what','does','your','with','that','this','have','from','please','describe','provide','which','when'].includes(w))??[])
 const adverse=(s:Source)=>s.state==='fail'||s.state==='unknown'
 const statement=(s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase()
+const ambiguousChoiceWords=new Set([
+ 'and','or','nor','not','never','no',
+ 'if','unless','except','whether','when','where','only','could','would','should','may','might',
+ 'it','they','them','their','this','that','these','those','our','we','us','my','me','you',
+])
 
 function binaryAnswer(q:Question,choices:string[],statements:Map<string,Source[]>,matches:Source[]):Answer {
  const action=/^do you ([a-z][a-z0-9-]*(?: [a-z0-9-]+)+)\?$/.exec(statement(q.question))?.[1]
  const flag=(reason:string):Answer=>({id:q.id,answer:'',state:'flagged',reason,citations:[]})
  // Match the entire affirmative proposition, with an explicit denial for No.
  // Grammatical shortcuts, compound questions and conditions need human review.
- if(!action||/\b(?:and|or|nor|not|never|no|if|unless|except|whether|when|where|only|could|would|should|may|might|it|they|them|their|this|that|these|those)\b/.test(action)){
+ if(!action||action.split(/[ -]/).some(word=>ambiguousChoiceWords.has(word))){
   return flag('Ambiguous yes/no wording. The named reviewer must resolve the question.')
  }
- const yes=statements.get(`we ${action}.`)??[],no=statements.get(`we do not ${action}.`)??[],objections=matches.filter(adverse)
+ // A buyer asking about "your" assets means the company's own assets.
+ const companyAction=action.replace(/\byour\b/g,'our')
+ const yes=statements.get(`we ${companyAction}.`)??[],no=statements.get(`we do not ${companyAction}.`)??[],objections=matches.filter(adverse)
  if((yes.length&&no.length)||(objections.length&&(yes.length||no.length))){
   return {id:q.id,answer:'',state:'conflicting',reason:'Approved passages disagree or related evidence is failing or unknown. The named reviewer must reconcile them.',citations:[...yes,...no,...objections]}
  }
@@ -52,7 +59,7 @@ function extractiveAnswers(questions:(Question & {portal?:unknown})[],selected:D
  const statements=new Map<string,Source[]>()
  for(const {citation,standalonePolicy} of selected){
   if(!standalonePolicy)continue
-  const key=statement(citation.quote),citations=statements.get(key)??[]
+  const key=statement(citation.quote).replace(/^we don['’]t /,'we do not '),citations=statements.get(key)??[]
   citations.push(citation)
   statements.set(key,citations)
  }
