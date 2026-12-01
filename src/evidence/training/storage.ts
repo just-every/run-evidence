@@ -1,3 +1,4 @@
+import branding from '../../branding.json'
 import { capabilityAllowed } from '../archive/capabilities'
 import type { Bindings } from '../../auth.server'
 import { Refusal } from '../upload'
@@ -188,7 +189,7 @@ export async function trainingWork(env: Bindings, now: Date) {
  const rules = await settings(env), escalateTo = rules.escalation_person_id ? (await env.DB.prepare('SELECT email FROM people WHERE id=?').bind(rules.escalation_person_id).first<{ email: string }>())?.email ?? env.OWNER_EMAIL : env.OWNER_EMAIL
  for (const a of (await env.DB.prepare("SELECT a.id,a.course_id,a.due_date,p.email,p.name FROM training_assignments a JOIN people p ON p.id=a.person_id WHERE a.state='assigned' AND a.due_date<=?").bind(plusDays(at, 3)).all<{ id: string; course_id: string; due_date: string; email: string; name: string }>()).results) {
   const title = course(a.course_id)?.title ?? a.course_id, overdue = a.due_date < today(now), link = `${env.AUTH_ORIGIN}/me`
-  if (sent(await sendFollowup(env, { kind: overdue ? 'training-overdue' : 'training-due', subject: a.id, cycle: a.due_date, recipient: a.email, title: `${overdue ? 'Overdue' : 'Due soon'}: ${title} training`, text: `Complete ${title} by ${a.due_date}, including its assessment.\n\nSign in to Evidence: ${link}`, link }, now))) count++
+  if (sent(await sendFollowup(env, { kind: overdue ? 'training-overdue' : 'training-due', subject: a.id, cycle: a.due_date, recipient: a.email, title: `${overdue ? 'Overdue' : 'Due soon'}: ${title} training`, text: `Complete ${title} by ${a.due_date}, including its assessment.\n\nSign in to ${branding.name}: ${link}`, link }, now))) count++
   if (overdue && rules.escalate_after_days && now.getTime() - Date.parse(a.due_date + 'T00:00:00Z') >= rules.escalate_after_days * DAY && sent(await sendFollowup(env, { kind: 'training-escalated', subject: a.id, cycle: a.due_date, recipient: escalateTo, title: `Escalation: ${a.name} has not completed ${title}`, text: `${a.name} (${a.email}) was due to complete ${title} by ${a.due_date}.\n\n${env.AUTH_ORIGIN}/app/training`, link: `${env.AUTH_ORIGIN}/app/training` }, now))) count++
  }
  await syncTraining(env, now)

@@ -1,3 +1,4 @@
+import branding from '../../branding.json'
 import { capabilityAllowed } from '../archive/capabilities'
 import { operatorAuth, type Bindings } from '../../auth.server'
 import { AuthError } from '../../modules/operator-auth/index.mjs'
@@ -176,7 +177,7 @@ export async function attestationReminders(env: Bindings, now: Date) {
  let count = 0
  for (const a of rows) {
   const overdue = a.due_date < today
-  if (sent(await sendFollowup(env, { kind: overdue ? 'attestation-overdue' : 'attestation-due', subject: a.id, cycle: a.due_date, recipient: a.email, title: `${overdue ? 'Overdue' : 'Due soon'}: acknowledge the ${a.title} (version ${a.version})`, text: `Please read and acknowledge the ${a.title}, version ${a.version}, by ${a.due_date}.\n\nSign in to Evidence: ${env.AUTH_ORIGIN}/me`, link: `${env.AUTH_ORIGIN}/me` }, now))) count++
+  if (sent(await sendFollowup(env, { kind: overdue ? 'attestation-overdue' : 'attestation-due', subject: a.id, cycle: a.due_date, recipient: a.email, title: `${overdue ? 'Overdue' : 'Due soon'}: acknowledge the ${a.title} (version ${a.version})`, text: `Please read and acknowledge the ${a.title}, version ${a.version}, by ${a.due_date}.\n\nSign in to ${branding.name}: ${env.AUTH_ORIGIN}/me`, link: `${env.AUTH_ORIGIN}/me` }, now))) count++
  }
  return count
 }

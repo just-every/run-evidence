@@ -1,6 +1,6 @@
+import branding from '../branding.json'
 import { escape, icon, type IconName } from './ui'
 import { usRange } from './format'
-import branding from '../branding.json'
 export interface ShellProgram { id: string; label: string; name: string; from: string; to: string }
 export interface ShellFacts { programs: ShellProgram[]; selected: ShellProgram | null; failingTests: number }
 // The request-scoped facts the top bar and rail show. The Worker entry registers
@@ -57,6 +57,7 @@ function programSwitch(facts: ShellFacts | null) {
  return `<div class="program-scope"><details class="program-switch"><summary aria-label="Audit program">${escape(selected?.label ?? 'No program yet')}</summary><div class="program-menu">${menu}<a class="program-new" href="/app/programs#create-program-title">Start a program</a></div></details>${selected ? `<span class="program-period">${escape(usRange(selected.from, selected.to))}</span>` : ''}</div>`
 }
 export function appShell(title: string, body: string, options: PageOptions = {}, facts: ShellFacts | null = null) {
+ const brandName = escape(branding.name)
  const owner = options.owner?.trim(), active = options.active ?? 'desk', failing = facts?.failingTests ?? 0
  const account = owner ? `<span class="app-account" aria-label="${escape('Signed in as ' + owner)}"><span class="account-name">${escape(owner)}</span><span class="account-initial" aria-hidden="true">${escape(Array.from(owner)[0].toLocaleUpperCase())}</span></span>` : ''
  if (options.member) return `<a class="skip-link" href="#main">Skip to content</a><div class="app-body"><header class="app-topbar"><a class="app-brand" href="/me"><img class="evidence-mark" src="/brand/mark.svg" width="36" height="36" alt=""><span data-rer-name>${escape(branding.name)}</span></a><nav aria-label="My work"><a href="/me">My tasks</a></nav>${account}</header><main id="main" class="app-main${options.className ? ' ' + escape(options.className) : ''}">${options.heading === false ? '' : `<h1>${escape(title)}</h1>`}${body}</main></div>`

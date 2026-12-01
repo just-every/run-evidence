@@ -21,6 +21,7 @@ import { readDevKey, signInAs } from '../src/modules/operator-auth/dev/sign-in-a
 const root = process.cwd(), scratch = await mkdtemp(join(tmpdir(),'evidence-browser-'))
 const output = resolve(process.env.EVIDENCE_BROWSER_OUTPUT || '.cache/browser')
 await mkdir(output,{recursive:true})
+const brandName = 'Ashgrove Compliance & Assurance'
 const queueArgs = process.env.EVIDENCE_NO_QUEUE === '1' ? ['--no-queue'] : []
 const env = {...process.env,RER_SERVER_JOURNEY:'1',WRANGLER_SEND_METRICS:'false'}
 // The parent verify token owns its checkout's lock. This independent checkout
@@ -53,7 +54,10 @@ try {
  const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve))
  const origin=`http://127.0.0.1:${port}`
  console.log('OPS-001: documented rer setup/dev lifecycle in disposable checkout')
- await run(['setup','--owner-email','owner@example.test','--port',String(port),'--non-interactive'])
+ const answers = join(scratch,'browser-answers.json')
+ await writeFile(answers,JSON.stringify({APP_NAME:brandName,PRIMARY_COLOR:'#16181d',OWNER_EMAIL:'owner@example.test'}),{mode:0o600})
+ try { await run(['setup','--answers','browser-answers.json','--port',String(port),'--non-interactive']) }
+ finally { await rm(answers,{force:true}) }
  server=spawn('pnpm',['exec','rer','dev','--foreground','--port',String(port),...queueArgs],{cwd:scratch,env,stdio:['ignore','pipe','pipe']})
  for(const stream of [server.stdout,server.stderr])stream.on('data',chunk=>{serverOutput+=chunk})
  for(let attempt=0;attempt<720 && !serverOutput.includes('RER_READY');attempt++){if(server.exitCode!==null)throw Error('rer dev exited before ready: '+await safeLog(serverOutput));await wait(250)}
@@ -108,6 +112,7 @@ try {
   }
   await page.waitForURL(url=>url.pathname==='/app')
   assert.equal((await context.request.get(origin+'/api/desk')).status(),200,'printed link opens the owner desk')
+  assert.equal(await page.locator('.app-brand [data-rer-name]').textContent(),brandName,'the setup name, not the seed name, heads the signed-in shell')
   await capture(page,`${width}-desk`)
   if(width===1440){
    await capture(page,'1440-desk-empty')

@@ -1,7 +1,7 @@
+import branding from '../branding.json'
 import { themeFrame } from '../base/theme-frame'
 import { fontHead } from '../base/font-head'
 import { escape } from './ui'
-import branding from '../branding.json'
 import { installationTheme } from '../branding'
 
 // Auth APIs keep JSON; a browser refusal gets the same identity frame as sign-in.
