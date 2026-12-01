@@ -20,18 +20,22 @@ interface Selection { id: string; seed: string; algorithm: string; sample_size: 
 interface SampleRequest { review_id: string; request_id: string; position: number }
 interface Auditor extends Actor { email: string; sessionId: string }
 
-const recordLimit = 250
+export const recordLimit = 250
 export const sampleLimit = 25
 export const samplingAlgorithm = 'sha256-seed-record-v1'
-const source = 'Evidence access-review completion register'
-const query = 'Access reviews by completion time, from UTC start inclusive to UTC end exclusive, as of retrieval.'
+export const samplingSource = 'Evidence access-review completion register'
+export const samplingQuery = 'Access reviews by completion time, from UTC start inclusive to UTC end exclusive, as of retrieval.'
 const openGrant = `EXISTS(SELECT 1 FROM audit_engagements e JOIN audit_grants g ON g.engagement_id=e.id
  WHERE e.id=? AND e.closed_at IS NULL AND g.email=? AND g.revoked_at IS NULL AND g.expires_at>?)
  AND EXISTS(SELECT 1 FROM oa_sessions s JOIN oa_operators o ON o.id=s.operator_id JOIN audit_identities a ON a.email=o.email
  WHERE s.id=? AND s.revoked_at IS NULL AND s.expires_at>? AND o.status='active' AND o.version=s.operator_version AND o.role='member' AND o.email=?)`
 const grantValues = (e: Engagement, auditor: Auditor, now: Date) => [e.id, auditor.email, now.toISOString(), auditor.sessionId, Date.now(), auditor.email] as const
 
-export const samplingDefaults = (env: Bindings, e: Engagement) => env.DB.prepare('SELECT control_id,owner_person_id,due_date FROM audit_access_sampling WHERE engagement_id=?').bind(e.id).first<Defaults>()
+export const fullSampling = (engagementId: string, settingsTable = 'audit_review_settings') =>
+ `NOT EXISTS(SELECT 1 FROM ${settingsTable} settings WHERE settings.engagement_id=${engagementId} AND settings.detail_level='Restricted')`
+export const samplingDefaults = (env: Bindings, e: Engagement) => env.DB.prepare(
+ `SELECT control_id,owner_person_id,due_date FROM audit_access_sampling d WHERE engagement_id=? AND ${fullSampling('d.engagement_id')}`,
+).bind(e.id).first<Defaults>()
 export const currentRequestOwners = (env: Bindings) => rows<{ id: string; name: string }>(env, 'SELECT id,name FROM people p WHERE NOT EXISTS(SELECT 1 FROM people_departures d WHERE d.person_id=p.id) ORDER BY name,id')
 const currentOwner = 'EXISTS(SELECT 1 FROM people p WHERE p.id=? AND NOT EXISTS(SELECT 1 FROM people_departures d WHERE d.person_id=p.id))'
 
@@ -56,23 +60,27 @@ export function completionWindow(e: Pick<Engagement, 'period_from' | 'period_to'
  return { from: e.period_from + 'T00:00:00.000Z', to_exclusive: new Date(Date.parse(e.period_to + 'T00:00:00Z') + 86400000).toISOString() }
 }
 
+export function reviewSources(itemsTable: string, reviewId: string, cutoff: string) {
+ return `(SELECT json_group_array(json_object('ref',source,'provenance',provenance,'upload_id',upload_id)) FROM
+  (SELECT DISTINCT source,provenance,json_extract(attributes_json,'$.upload') AS upload_id
+   FROM ${itemsTable} WHERE review_id=${reviewId} AND added_at<=${cutoff} ORDER BY source,provenance,upload_id))`
+}
+
 export async function generateAccessPopulation(env: Bindings, e: Engagement, auditor: Auditor, now: Date) {
  if (!await samplingDefaults(env, e)) throw new Refusal('Access-review sampling is not enabled for this engagement.', 404)
  const period = completionWindow(e), at = now.toISOString()
  const found = await rows<Omit<ReviewRecord, 'sources'> & { sources_json: string }>(env, `SELECT r.id,r.name,r.period_from,r.period_to,r.completed_at,
-  (SELECT json_group_array(json_object('ref',source,'provenance',provenance,'upload_id',upload_id)) FROM
-   (SELECT DISTINCT source,provenance,json_extract(attributes_json,'$.upload') AS upload_id
-    FROM access_review_items WHERE review_id=r.id ORDER BY source,provenance,upload_id)) AS sources_json
-  FROM access_reviews r WHERE r.completed_at>=? AND r.completed_at<? AND r.completed_at<=?
+  ${reviewSources('access_review_items', 'r.id', '?3')} AS sources_json
+  FROM access_reviews r WHERE r.completed_at>=?1 AND r.completed_at<?2 AND r.completed_at<=?3
   ORDER BY r.completed_at,r.id LIMIT ?`, period.from, period.to_exclusive, at, recordLimit + 1)
  const gaps: string[] = []
  if (at < period.to_exclusive) gaps.push('The engagement period is still open.')
  if (!found.length) gaps.push('The completion register has no matching records and does not establish complete coverage for an empty period.')
  if (found.length > recordLimit) gaps.push(`The register exceeds the ${recordLimit}-record snapshot limit.`)
  const records: ReviewRecord[] = found.slice(0, recordLimit).map(({ sources_json, ...review }) => ({ ...review, sources: JSON.parse(sources_json) }))
- const id = crypto.randomUUID(), snapshot = { id, retrieved_at: at, source, source_query: query, auditor_id: auditor.id, gaps_json: JSON.stringify(gaps), records_json: JSON.stringify(records) }
+ const id = crypto.randomUUID(), snapshot = { id, retrieved_at: at, source: samplingSource, source_query: samplingQuery, auditor_id: auditor.id, gaps_json: JSON.stringify(gaps), records_json: JSON.stringify(records) }
  const insert = env.DB.prepare(`INSERT INTO audit_access_populations(id,engagement_id,retrieved_at,source,source_query,auditor_id,gaps_json,records_json)
-  SELECT ?,?,?,?,?,?,?,? WHERE ${openGrant}`).bind(id, e.id, at, source, query, auditor.id, snapshot.gaps_json, snapshot.records_json, ...grantValues(e, auditor, now))
+  SELECT ?,?,?,?,?,?,?,? WHERE ${openGrant}`).bind(id, e.id, at, samplingSource, samplingQuery, auditor.id, snapshot.gaps_json, snapshot.records_json, ...grantValues(e, auditor, now))
  const [result] = await env.DB.batch([insert, populationAudit(env, e, auditor, now, 'audit.access-population.generated', 'audit_access_populations', id)])
  if (!result.meta.changes) throw new Refusal('Engagement access ended.', 409)
  return populationProjection(e, snapshot, null)
@@ -102,12 +110,13 @@ export async function accessPopulations(env: Bindings, e: Engagement, population
     'requests',(SELECT json_group_array(json_object('review_id',review_id,'request_id',request_id,'position',position))
       FROM (SELECT review_id,request_id,position FROM audit_access_sample_requests WHERE population_id=p.id ORDER BY position)))
    FROM audit_access_selections s WHERE s.population_id=p.id) AS selection_json
-  FROM audit_access_populations p WHERE p.engagement_id=?${populationId ? ' AND p.id=?' : ''} ORDER BY p.retrieved_at,p.rowid`, e.id, ...(populationId ? [populationId] : []))
+  FROM audit_access_populations p WHERE p.engagement_id=? AND ${fullSampling('p.engagement_id')}${populationId ? ' AND p.id=?' : ''}
+  ORDER BY p.retrieved_at,p.id`, e.id, ...(populationId ? [populationId] : []))
  return found.map(row => populationProjection(e, row, row.selection_json ? JSON.parse(row.selection_json) : null))
 }
 
 async function populationOf(env: Bindings, e: Engagement, id: string) {
- const row = await env.DB.prepare('SELECT * FROM audit_access_populations WHERE id=? AND engagement_id=?').bind(id, e.id).first<PopulationRow>()
+ const row = await env.DB.prepare(`SELECT p.* FROM audit_access_populations p WHERE id=? AND engagement_id=? AND ${fullSampling('p.engagement_id')}`).bind(id, e.id).first<PopulationRow>()
  if (!row) throw new Refusal('Access-review population not found.', 404)
  return populationProjection(e, row, null)
 }

@@ -7,8 +7,8 @@ import type { Engagement } from './storage'
 
 const columns = [
  'engagement_id', 'population_id', 'population_kind', 'period_from_utc', 'period_to_exclusive_utc', 'retrieved_at',
- 'source', 'source_query', 'completeness', 'record_count', 'coverage_gaps', 'selection_id', 'sample_seed',
- 'sample_algorithm', 'sample_size', 'selected_at', 'review_id', 'review_name', 'review_period_from',
+ 'source', 'source_query', 'completeness', 'record_count', 'coverage_gaps', 'generated_by_auditor_id', 'selection_id', 'sample_seed',
+ 'sample_algorithm', 'sample_size', 'selected_at', 'selected_by_auditor_id', 'review_id', 'review_name', 'review_period_from',
  'review_period_to', 'completed_at', 'review_sources', 'sample_decision', 'sample_position', 'request_id', 'request_path',
 ]
 
@@ -28,8 +28,8 @@ export async function accessPopulationCsv(
  const requests = new Map(selection?.requests.map(request => [request.review_id, request]))
  const metadata = [
   engagement.id, population.id, population.kind, population.period.from, population.period.to_exclusive, population.retrieved_at,
-  population.source, population.query, population.completeness, population.record_count, JSON.stringify(population.gaps),
-  selection?.id, selection?.seed, selection?.algorithm, selection?.sample_size, selection?.selected_at,
+  population.source, population.query, population.completeness, population.record_count, JSON.stringify(population.gaps), population.auditor_id,
+  selection?.id, selection?.seed, selection?.algorithm, selection?.sample_size, selection?.selected_at, selection?.auditor_id,
  ]
  const rows = population.records.map(review => {
   const request = requests.get(review.id)

@@ -1,5 +1,5 @@
 import {fail} from '../../archive/format'
-import {seededReviewIds} from './access-sampling'
+import {fullSampling,recordLimit,reviewSources,samplingQuery,samplingSource,seededReviewIds} from './access-sampling'
 import {pages,staged,type Store} from '../../archive/registry'
 export async function validateEngagements(env:Store,id:string){
  const t=(name:string)=>staged(id,name)
@@ -12,24 +12,34 @@ export async function validateEngagements(env:Store,id:string){
 export async function validateAccessSampling(env:Store,id:string){
  const t=(name:string)=>staged(id,name)
  const populations=t('audit_access_populations'), selections=t('audit_access_selections'), links=t('audit_access_sample_requests')
+ const restricted=await env.DB.prepare(`SELECT 1 FROM ${t('audit_access_sampling')} d WHERE NOT ${fullSampling('d.engagement_id',t('audit_review_settings'))} LIMIT 1`).first()
+ if(restricted)fail('Restricted engagements cannot authorize access-review sampling.')
+ const from="e.period_from||'T00:00:00.000Z'", to="strftime('%Y-%m-%dT00:00:00.000Z',e.period_to,'+1 day')"
+ const inWindow=`r.completed_at>=${from} AND r.completed_at<${to} AND r.completed_at<=p.retrieved_at`
+ const sources=reviewSources(t('access_review_items'),'r.id','p.retrieved_at')
  const invalid=await env.DB.prepare(`SELECT 1 FROM ${populations} p JOIN ${t('audit_engagements')} e ON e.id=p.engagement_id
-  WHERE json_type(p.records_json)<>'array' OR json_type(p.gaps_json)<>'array' OR json_array_length(p.records_json)>250
-   OR (json_array_length(p.gaps_json)=0 AND (json_array_length(p.records_json)=0 OR p.retrieved_at<strftime('%Y-%m-%dT00:00:00.000Z',e.period_to,'+1 day')))
+  WHERE p.source<>? OR p.source_query<>? OR json_array_length(p.records_json)>?
+   OR p.retrieved_at IS NOT strftime('%Y-%m-%dT%H:%M:%fZ',p.retrieved_at)
+   OR EXISTS(SELECT 1 FROM json_each(p.gaps_json) gap WHERE gap.type<>'text' OR gap.value='')
+   OR (json_array_length(p.gaps_json)=0 AND (json_array_length(p.records_json)=0 OR p.retrieved_at<${to}
+    OR json_array_length(p.records_json)<>(SELECT count(*) FROM ${t('access_reviews')} r WHERE ${inWindow})))
    OR EXISTS(SELECT 1 FROM json_each(p.records_json) member
-    LEFT JOIN ${t('access_reviews')} r ON r.id=json_extract(member.value,'$.id')
-    WHERE r.id IS NULL OR r.completed_at IS NULL OR r.completed_at IS NOT json_extract(member.value,'$.completed_at')
-     OR r.name IS NOT json_extract(member.value,'$.name')
-     OR r.period_from IS NOT json_extract(member.value,'$.period_from') OR r.period_to IS NOT json_extract(member.value,'$.period_to')
-     OR r.completed_at<e.period_from||'T00:00:00.000Z' OR r.completed_at>=strftime('%Y-%m-%dT00:00:00.000Z',e.period_to,'+1 day')
-     OR r.completed_at>p.retrieved_at OR json_type(member.value,'$.sources') IS NOT 'array')
-   OR (SELECT COUNT(DISTINCT json_extract(member.value,'$.id')) FROM json_each(p.records_json) member)<>json_array_length(p.records_json)
-  LIMIT 1`).first()
+    LEFT JOIN ${t('access_reviews')} r ON r.id=json_extract(p.records_json,member.fullkey||'.id')
+    WHERE r.id IS NULL OR r.completed_at IS NULL OR NOT (${inWindow})
+     OR CASE WHEN member.type='object' THEN json_remove(json(member.value),'$.id','$.name','$.period_from','$.period_to','$.completed_at','$.sources')<>'{}'
+      OR r.completed_at IS NOT json_extract(member.value,'$.completed_at')
+      OR r.name IS NOT json_extract(member.value,'$.name')
+      OR r.period_from IS NOT json_extract(member.value,'$.period_from')
+      OR r.period_to IS NOT json_extract(member.value,'$.period_to')
+      OR ${sources} IS NOT json_extract(member.value,'$.sources') ELSE 1 END)
+   OR (SELECT COUNT(DISTINCT json_extract(p.records_json,member.fullkey||'.id')) FROM json_each(p.records_json) member)<>json_array_length(p.records_json)
+  LIMIT 1`).bind(samplingSource,samplingQuery,recordLimit).first()
  if(invalid)fail('Access-review population contradicts its completion register or engagement period.')
  const invalidSelection=await env.DB.prepare(`SELECT 1 FROM ${selections} s JOIN ${populations} p ON p.id=s.population_id
   WHERE json_array_length(p.gaps_json)<>0 OR s.selected_at<p.retrieved_at
    OR s.sample_size<>(SELECT count(*) FROM ${links} l WHERE l.population_id=s.population_id)
    OR EXISTS(SELECT 1 FROM ${links} l JOIN ${t('audit_requests')} r ON r.id=l.request_id
-    WHERE l.population_id=s.population_id AND (l.position>s.sample_size OR r.engagement_id<>p.engagement_id OR r.created_by<>s.auditor_id
+    WHERE l.population_id=s.population_id AND (l.position>s.sample_size OR r.engagement_id<>p.engagement_id OR r.created_by<>s.auditor_id OR r.created_at<>s.selected_at
      OR NOT EXISTS(SELECT 1 FROM json_each(p.records_json) m WHERE json_extract(m.value,'$.id')=l.review_id)))
   LIMIT 1`).first()
  if(invalidSelection)fail('Access-review selection contradicts its population or request links.')

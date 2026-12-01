@@ -3,6 +3,38 @@ import { createHash } from 'node:crypto'
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const base=['controls','requirements','exhibits','receipt_actors','receipts','review_folders','review_folder_controls','review_events']
 const agents=['agent_tokens','agent_proposals','agent_decisions']
+
+export function editArchiveRows(bytes, table, edit) {
+ const magic=Buffer.from('EVIDENCE-ARCHIVE\n'), parts=[magic], hash=createHash('sha256')
+ const frame=value=>{
+  const body=Buffer.from(JSON.stringify(value)), prefix=Buffer.alloc(4)
+  prefix.writeUInt32BE(body.length)
+  return Buffer.concat([prefix,body])
+ }
+ let edited=false
+ for(let at=magic.length;at<bytes.length;){
+  const end=at+4+bytes.readUInt32BE(at), original=bytes.subarray(at,end)
+  const value=JSON.parse(original.subarray(4))
+  if(value.type==='end'){
+   assert.ok(edited,'modified an archive row')
+   assert.equal(end,bytes.length)
+   return Buffer.concat([...parts,frame({...value,sha256:hash.digest('hex')})])
+  }
+  let next=original
+  if(value.type==='rows'&&value.table===table){
+   next=frame({...value,rows:value.rows.map(row=>{
+    const replacement=edit(row)
+    edited ||= replacement!==row
+    return replacement
+   })})
+  }
+  hash.update(next)
+  parts.push(next)
+  at=end
+ }
+ throw Error('Missing archive end frame')
+}
+
 export function decodeArchive(bytes){
  let at=Buffer.byteLength('EVIDENCE-ARCHIVE\n')
  const take=n=>{assert.ok(at+n<=bytes.length,'complete archive frame');const b=bytes.subarray(at,at+n);at+=n;return b}

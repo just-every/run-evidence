@@ -3,7 +3,7 @@ import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve,extname,join} from 'node:path'
 import {chromium} from 'playwright'
-export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,trustForms=false,customerSubmission=false,issueGrant}){
+export async function engagementBrowser(app,{cookie,program,leaver,stage='open',screens,followLink=true,expand=false,decisionForm=false,samplingForms=false,samplingSetup,trustForms=false,customerSubmission=false,issueGrant}){
  const output=resolve(process.env.EVIDENCE_BROWSER_OUTPUT??'.cache/browser/engagements');let browser,server,origin
  try{
   server=createServer(async(req,res)=>{try{
@@ -34,6 +34,20 @@ export async function engagementBrowser(app,{cookie,program,leaver,stage='open',
      await form.getByRole('button',{name:'Record decision',exact:true}).click()
      await page.getByText(comment,{exact:false}).first().waitFor()
      assert.equal(new URL(page.url()).pathname.startsWith('/auditor/'),true,'decision returns to the auditor screen')
+    }
+    if(samplingSetup){
+     const {engagement,defaults}=samplingSetup
+     await page.getByRole('link',{name:'Audit engagements',exact:true}).click()
+     await page.getByRole('link',{name:engagement.name,exact:true}).click()
+     await page.getByRole('link',{name:'Access-review sampling settings',exact:true}).click()
+     await page.getByLabel('Access-review control').selectOption(defaults.control_id)
+     await page.getByLabel('Request owner').selectOption(defaults.owner_person_id)
+     await page.getByLabel('Request due date').fill(defaults.due_date)
+     await page.getByLabel('Reason').fill(defaults.reason)
+     await page.getByRole('button',{name:/Enable access-review sampling|Save request defaults/}).click()
+     await page.getByRole('button',{name:'Save request defaults',exact:true}).waitFor()
+     await page.getByRole('link',{name:'View engagement evidence',exact:true}).click()
+     await page.getByRole('heading',{name:'Access-review sampling',exact:true}).waitFor()
     }
     if(samplingForms&&name==='sample'){
      const seed='Browser sampling '+width

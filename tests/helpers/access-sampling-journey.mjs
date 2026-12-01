@@ -56,7 +56,9 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  await call(ownerBase+'/access-review-sampling',defaults,403,auditorCookie)
  await call(ownerBase+'/access-review-sampling',{...defaults,control_id:crypto.randomUUID()},400)
  await call('/api/audit-engagements/'+restricted.id+'/access-review-sampling',defaults,409)
- await call(ownerBase+'/access-review-sampling',defaults)
+ assert.equal((await app.fetch('/app/audit-engagements',{headers:{cookie:auditorCookie}})).status,403)
+ if(browserProof)await browserProof(app,{cookie:ownerCookie,followLink:false,stage:'sampling-setup',samplingSetup:{engagement,defaults},screens:[['folders','/app/folders','Audit engagements']]})
+ else await call(ownerBase+'/access-review-sampling',defaults)
  await call('/api/audit-engagements/'+empty.id+'/access-review-sampling',defaults)
  const crossOrigin=await app.fetch(generate,{method:'POST',headers:{origin:'https://elsewhere.test',cookie:auditorCookie}})
  assert.equal(crossOrigin.status,403)
@@ -104,6 +106,8 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
   assert.deepEqual(JSON.parse(row.review_sources),record.sources)
   assert.equal(row.sample_seed,payload.seed)
   assert.equal(row.sample_algorithm,sample.algorithm)
+  assert.deepEqual([row.generated_by_auditor_id,row.selection_id,row.sample_size,row.selected_at,row.selected_by_auditor_id],
+   [population.auditor_id,sample.id,String(sample.sample_size),sample.selected_at,sample.auditor_id])
   assert.equal(row.sample_decision,link?'selected':'not selected')
   assert.equal(row.sample_position,link?String(link.position):'')
   assert.equal(row.request_id,link?.request_id??'')
@@ -152,8 +156,13 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
   await browserProof(app,{cookie:auditorCookie,followLink:false,samplingForms:true,stage:'access-sampling',screens:[['sample','/auditor/'+engagement.id,'Recorded seed'],['incomplete','/auditor/'+empty.id,'does not establish complete coverage']]})
   await browserProof(app,{cookie:ownerCookie,followLink:false,stage:'access-sampling',screens:[['settings','/app/audit-engagements/'+engagement.id+'/access-review-sampling','Save request defaults'],['preview','/app/audit-engagements/'+engagement.id+'/preview','Recorded seed']]})
  }
+ await app.db.prepare(`CREATE TRIGGER audit_revoke_at_population_export AFTER INSERT ON product_audit
+  WHEN NEW.action='audit.access-population.exported' AND NEW.actor_kind='system'
+  BEGIN UPDATE audit_grants SET revoked_at=NEW.at WHERE id='${samplingGrant.id}'; END`).run()
+ try { assert.equal((await app.fetch(exportPath(auditorBase),{headers:{cookie:auditorCookie}})).status,404) }
+ finally { await app.db.prepare('DROP TRIGGER audit_revoke_at_population_export').run() }
  await call(ownerBase+'/auditors/'+samplingGrant.id+'/revoke',{reason:'Sampling review ended'})
  assert.equal((await app.fetch(exportPath(auditorBase),{headers:{cookie:auditorCookie}})).status,404)
  assert.equal(await (await app.fetch(exportPath(ownerBase))).text(),ownerCsvBody)
- return {path:ownerBase+'/pack',pack:await call(ownerBase+'/pack'),csvPath:exportPath(ownerBase),csv:ownerCsvBody}
+ return {engagementId:engagement.id,populationId:population.id,path:ownerBase+'/pack',pack:await call(ownerBase+'/pack'),csvPath:exportPath(ownerBase),csv:ownerCsvBody}
 }

@@ -1,5 +1,5 @@
 import {evidencePage} from './view'
-import {accessSamplingPanel,accessSamplingSettings} from './access-sampling-view'
+import {accessSamplingPanel,accessSamplingSettings,engagementIndex} from './access-sampling-view'
 import {accessPopulationCsv} from './access-sampling-csv'
 import {accessPopulations,configureAccessSampling,generateAccessPopulation,refuseAccessNonOccurrence,samplingDefaults,selectAccessSample} from './access-sampling'
 import {evidenceDecision,evidenceReply} from './decisions'
@@ -12,6 +12,7 @@ import { rows,engagement,requestOf,authorized,auditIdentity,createEngagement,imp
 const id='([a-f0-9-]{36})',owner=(tail='')=>new RegExp('^/api/audit-engagements'+tail+'$')
 export function engagementHandler(clock:()=>Date){
  const routes:Route[]=[
+ {method:'GET',pattern:/^\/app\/audit-engagements$/,run:c=>engagementIndex(c.env,c.actor.name)},
  {method:'GET',pattern:new RegExp('^/app/audit-engagements/'+id+'/preview$'),run:async(c,m)=>{
   const e=await engagement(c.env,m[1]),base='/api/audit-engagements/'+e.id
   const data=await previewEvidence(c.env,e,c.actor,c.now),panel=accessSamplingPanel(await accessPopulations(c.env,e),base,true,!!await samplingDefaults(c.env,e))
@@ -86,13 +87,12 @@ export function engagementHandler(clock:()=>Date){
   await auditStatement(env,{...actor,kind:'system'},'audit.auditor.viewed',eid,clock(),'succeeded','Authenticated auditor').run()
   if(parts[1]==='evidence'&&['GET','HEAD'].includes(request.method)){const data=await sharedEvidence(env,e,clock(),parts[2]);if(parts.length===5){const observation=data.shares[0].observations.find(o=>o.id===parts[4]);if(!observation)throw new Refusal('Shared observation not found.',404);response=json(observation)}else response=json(data)}
   else if(parts.length===1||parts.length===2&&parts[1]==='pack')response=json(await projection(env,e,clock()))
-  if(!await authorized(env,eid,email,clock())||!await operatorAuth(env).getSession(request))return json({error:'Engagement not found.'},404)
   if(request.method==='POST'&&request.headers.get('content-type')?.startsWith('application'+'/'+'x-www-form-urlencoded')&&response.ok)response=new Response(null,{status:303,headers:{location:'/auditor/'+eid,'cache-control':'no-store'}})
   if(screen&&request.method==='GET'){
    const data=await sharedEvidence(env,e,clock()),panel=accessSamplingPanel(await accessPopulations(env,e),base,false,!!await samplingDefaults(env,e))
-   if(!await authorized(env,eid,email,clock())||!await operatorAuth(env).getSession(request))return json({error:'Engagement not found.'},404)
    response=await evidencePage(data,base,false,panel)
   }
+  if(!await operatorAuth(env).getSession(request)||!await authorized(env,eid,email,clock()))return json({error:'Engagement not found.'},404)
   return request.method==='HEAD'?new Response(null,{status:response.status,headers:response.headers}):response
  }catch(error){return error instanceof Refusal?json({error:error.message},error.status):json({error:'Auditor operation unavailable.'},503)}
  }

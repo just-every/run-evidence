@@ -6,6 +6,12 @@ import { accessPopulations, currentRequestOwners, sampleLimit, samplingDefaults 
 import { rows, type Engagement } from './storage'
 import { settingsFor } from './sharing'
 
+export async function engagementIndex(env: Bindings, owner: string) {
+ const engagements = await rows<Engagement>(env, 'SELECT * FROM audit_engagements ORDER BY created_at DESC,id')
+ const links = engagements.map(e => `<li><a href="/app/audit-engagements/${escape(e.id)}/preview">${escape(e.name)}</a> · ${escape(e.period_from)} through ${escape(e.period_to)}${e.closed_at ? ' · Closed' : ''}</li>`).join('')
+ return page('Audit engagements', slab(links ? `<ul>${links}</ul>` : '<p>No audit engagements yet.</p>'), 200, { owner, active: 'folders' })
+}
+
 export async function accessSamplingSettings(env: Bindings, e: Engagement, owner: string) {
  const base = '/app/audit-engagements/' + e.id
  const defaults = await samplingDefaults(env, e)
