@@ -109,6 +109,28 @@ async function restrictedReports() {
   assert.ok(!(await (await app.fetch(reportPath)).text()).includes(link))
   assert.ok(!(await (await signedOut('/trust/feed')).text()).includes(prospect.email))
 
+  // Retain the listing and decision evidence while keeping both credentials local.
+  const exported=await app.fetch('/api/archive/export')
+  assert.equal(exported.status,200)
+  const archive=await exported.arrayBuffer()
+  assert.ok(!Buffer.from(archive).includes('trust_report_credentials'))
+  assert.ok(!Buffer.from(archive).includes(requestCode))
+  const target=await runtime({origin:'https://127.0.0.1:8788',ownerEmail:'restore@owner.test'})
+  try {
+   await target.signin()
+   const restored=await target.fetch('/api/archive/restore',{method:'POST',headers:{origin:target.origin,'content-type':'application/octet-stream','x-evidence-confirm':'restore','x-evidence-erasure-history':'unverified acknowledged'},body:archive})
+   assert.equal(restored.status,200)
+   const retained=await (await target.fetch(reportPath)).json()
+   assert.ok(retained.listings.some(r=>r.id===listing.id&&r.sha256===receipt.sha256))
+   assert.ok(retained.requests.some(r=>r.id===approved.id&&r.decision==='approved'&&r.revoked_at))
+   assert.ok(retained.requests.some(r=>r.id===unrelated.id&&r.decision==='denied'&&!r.revoked_at))
+   assert.equal((await target.fetch('/trust',{headers:{cookie:''}})).status,404)
+   const reauthorized=await target.fetch('/api/archive/reauthorize',{method:'POST',headers:{origin:target.origin,'content-type':'application/json'},body:JSON.stringify({capability:'shares',subject:'*'})})
+   assert.equal(reauthorized.status,200)
+   assert.equal((await target.fetch(requestPath,{headers:{cookie:''}})).status,200)
+   assert.equal((await target.fetch(path,{headers:{cookie:''}})).status,404,'reauthorization never restores old links')
+  } finally { await target.close() }
+
   await owner(ownerRequests+approved.id+'/revoke',{})
   assert.equal((await signedOut(path)).status,404)
   assert.equal((await download(path,requestCode)).status,404)
@@ -119,6 +141,6 @@ async function restrictedReports() {
   const audit=await app.db.prepare("SELECT outcome,revision FROM product_audit WHERE action='trust.report-download' AND actor_id=? ORDER BY rowid").bind(approved.id).all()
   assert.deepEqual(audit.results.map(r=>r.outcome),['refused','refused','succeeded','refused'])
   assert.ok(audit.results.every(r=>r.revision===receipt.sha256))
-  console.log('PASS TRUST-001: report listing, specific prospect approval, exact PDF download, scope, denial, revocation and expiry')
+  console.log('PASS TRUST-001: report listing, specific prospect approval, exact PDF download, scope, denial, revocation, expiry and inactive custody restore')
  } finally { await app.close() }
 }

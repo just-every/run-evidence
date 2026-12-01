@@ -3595,7 +3595,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "208b839e08bddb927e42036cc1f2001e88e5394b4d90a4913ee107578153a9cc",
       "executable": false
     },
     "DEMO.md": {
@@ -3711,7 +3711,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "3393a7a458074cd7784209550fccc1ead00d02ecc19c115f81f98a2e30a1a445",
+      "sha256": "dc646775c35c16bfd9ccf50c7dff3c10efdef80f38de2d9d179c00a33655e1bc",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -8635,7 +8635,7 @@
       "executable": false
     },
     "tests/trust.mjs": {
-      "sha256": "0ef27f6724280d487cc165d307690329324d74e3853789ec993912a2ea88b554",
+      "sha256": "e81f2411140f9599736d25d12b3fde0f8cbc1ebdd97474ebd1da9d1f2bf0901f",
       "executable": false
     },
     "tests/vendor-browser.mjs": {
