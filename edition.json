@@ -2925,6 +2925,7 @@
           "scripts/installer/ui/seed.mjs",
           "scripts/library-check.mjs",
           "scripts/private-collector.mjs",
+          "scripts/private-collector/bitlocker.mjs",
           "scripts/private-collector/git.mjs",
           "scripts/verify.mjs",
           "seed.json",

@@ -1,6 +1,6 @@
 # Reviewed private Git collector
 
-From Connections choose **Install a reviewed private Git collector**. Review
+From Connections choose **Install a private Git or Windows BitLocker collector**. Review
 `scripts/private-collector.mjs` and `scripts/private-collector/git.mjs`, the fields
 shown on the registration page, and the read permissions. Register a label and
 copy the one-time receiving token into your private service environment as
@@ -54,3 +54,25 @@ restore the connection inactive. The owner must issue a fresh token before the
 installed collector can report again. No third-party collector or model receives
 these records; data stays in this installation and its private custody archives.
 The collector costs USD $0 from Evidence; local execution and hosting are yours.
+
+## Windows system-drive BitLocker
+
+In **Connections**, open **Install a private Git or Windows BitLocker collector**.
+Review the Windows profile and enroll one unmanaged Windows PC with a label
+you recognize in Inventory. Copy the CLI and the adjacent reader directory to
+that PC, set its one-time token in the collector's private environment, and run
+the command shown on its connection page. Run it hourly with Windows Task
+Scheduler under an account that can read the system drive's protection status.
+The PC needs Node.js 22+ and Windows PowerShell with the BitLocker module.
+
+The collector reads only the system drive's BitLocker protection status.
+Protection off (including suspended protection) fails the test. Protection on
+passes. If PowerShell fails or returns an unreadable status, the collector
+reports unknown and exits nonzero. Only the protection result or a fixed
+failure code, the time and the protocol fields are sent. The enrolled
+connection supplies the device label and identity.
+
+Inventory shows the current result with a link to the device's dated checks.
+Tests and Remediation retain the original failure and the passing re-test.
+An hourly result becomes unknown after 2½ hours without a usable read. Collect
+manual evidence for other device checks.

@@ -8,6 +8,7 @@ import { azureCatalogue } from '../cloud/azure'
 import { identityCatalogue } from '../identity/catalogue'
 import { attestationTest, policyTests } from '../policy/templates'
 import { trainingTest } from '../training/courses'
+import { profiles, windowsProvider } from '../collector/profile'
 // The published LIBRARY-001 test catalogue for connectors Evidence ships. Each
 // entry names criteria, the evaluated resource type, mapped library controls,
 // cadence and remediation per provider. Classes the provider cannot expose are
@@ -15,7 +16,7 @@ import { trainingTest } from '../training/courses'
 export interface Remediation { console: string; api: string; terraform?: string; noTerraform?: string }
 export interface CatalogueEntry {
  id: string; name: string; providers: string[]; resourceType: string; evidenceClass: string
- criteria?: Criterion[]; cadence: 'hourly' | 'daily'; category: 'code' | 'identity' | 'vulnerability' | 'cloud' | 'policy' | 'personnel'; severity: 'critical' | 'high' | 'medium' | 'low'
+ criteria?: Criterion[]; cadence: 'hourly' | 'daily'; category: 'code' | 'device' | 'identity' | 'vulnerability' | 'cloud' | 'policy' | 'personnel'; severity: 'critical' | 'high' | 'medium' | 'low'
  controls: string[]; configuration: boolean; remediation: Record<string, Remediation>
  unsupported?: boolean; manualRequirement?: string
 }
@@ -82,6 +83,14 @@ export const catalogue: CatalogueEntry[] = [
  ...gcpCatalogue,
  ...azureCatalogue,
  ...identityCatalogue,
+ { id: 'private-windows.bitlocker', name: 'Windows system-drive BitLocker protection is on', providers: [windowsProvider],
+  resourceType: profiles[windowsProvider].resourceType, evidenceClass: 'System-drive BitLocker protection',
+  criteria: [{ attribute: 'protection_enabled', op: 'equals', value: true }], cadence: 'hourly', category: 'device', severity: 'high',
+  controls: [], configuration: true,
+  remediation: { [windowsProvider]: {
+   console: 'On the enrolled PC, open Manage BitLocker. Turn on protection for the operating system drive, or resume protection if it is suspended. Then run the installed collector again.',
+   api: 'Run the reviewed collector with --windows-bitlocker to recheck the system drive.',
+  } } },
  ...policyTests,
  attestationTest,
  trainingTest,

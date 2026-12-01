@@ -6,7 +6,7 @@ import type { Resource } from '../resources'
 import { remediationStatements } from '../remedy/storage'
 import { acceptedLibraryRevision } from '../program/library-revision'
 import { evaluate, parseCriteria } from './criteria'
-import { activeExceptions, CADENCE_MS, exclusions, latestRevision, requireTest, type Observation, type TestRow } from './storage'
+import { activeExceptions, CADENCE_MS, exclusions, latestRevision, requireTest, sourceReadStale, type Observation, type TestRow } from './storage'
 type Trigger = 'schedule' | 'source-change' | 'manual' | 'retest'
 // One run evaluates the declared population under the latest revision and
 // appends immutable observations, stamped with the library revision in force
@@ -23,7 +23,7 @@ export async function runTest(env: Bindings, testId: string, trigger: Trigger, n
  for (const resource of population) {
   const exclusion = excluded.find(e => e.resource_id === resource.id)
   // A collector read older than the cadence allows is stale: unknown, never carried forward.
-  const stale = resource.source_kind === 'source-observed' && (!resource.observed_at || now.getTime() - Date.parse(resource.observed_at) > CADENCE_MS[row.cadence] * 1.5 + 3600000)
+  const stale = resource.source_kind === 'source-observed' && sourceReadStale(resource.observed_at, row.cadence, now)
   const authority=resource.source_kind==='source-observed'?sourceAuthorityGap(resource.source_ref,authorities):null
   const evaluated = exclusion ? { result: 'not applicable' as const, actual: {}, reason: 'Out of scope: ' + exclusion.rationale } : stale ? { result: 'unknown' as const, actual: {}, reason: `No successful source read since ${resource.observed_at ?? 'connection'}; the last read is stale` } : authority ? {result:'unknown' as const,actual:{},reason:authority} : evaluate(criteria, JSON.parse(resource.attributes_json))
   const exception = exceptions.find(e => e.resource_id === resource.id || e.resource_id === null)

@@ -3,9 +3,12 @@ import type { Person } from '../program/people'
 import type { Resource } from '../resources'
 import { sourceKey, defaults, type SourceRecord } from './model'
 import { populationSources } from './uploads'
+import { profiles, windowsProvider } from '../collector/profile'
+import { sourceAuthorityGap } from '../connect/source-authority'
+import { sourceReadStale } from '../tests/storage'
 
 interface ResourceRow extends Resource { person_id: string | null; match_state: string | null }
-interface Connection { id: string; status: string; last_error: string; last_success_at: string | null }
+interface Connection { id: string; status: string; last_error: string; last_success_at: string | null; rotated_at: string | null }
 interface Vendor { id: string; name: string; owner_person_id: string | null; criticality: SourceRecord['criticality']; created_at: string; updated_at: string; data_access: string; review_due: string | null }
 const resourceKind = (type: string) => type === 'identity.account' ? 'account' : /(^|\.)device($|\.)/.test(type) ? 'device' : type
 
@@ -14,7 +17,7 @@ export async function collectSources(env: Bindings, now: Date): Promise<SourceRe
   env.DB.prepare('SELECT * FROM people ORDER BY name,id').all<Person & {role:string|null;created_by:string}>().then(r => r.results),
   env.DB.prepare('SELECT r.*,m.person_id,m.state AS match_state FROM resources r LEFT JOIN identity_matches m ON m.resource_id=r.id ORDER BY r.type,r.source_ref,r.unique_id,r.id').all<ResourceRow>(),
   env.DB.prepare('SELECT * FROM vendors ORDER BY name,id').all<Vendor>(),
-  env.DB.prepare('SELECT id,status,last_error,last_success_at FROM connections').all<Connection>(),
+  env.DB.prepare('SELECT id,status,last_error,last_success_at,rotated_at FROM connections').all<Connection>(),
   env.DB.prepare('SELECT id,resource_id,change,attributes_json,source_ref,at FROM resource_versions ORDER BY resource_id,at,id').all<Record<string, unknown>>(),
   populationSources(env, now),
   env.DB.prepare('SELECT person_id,departed_at,recorded_by,reason,access_outcome FROM people_departures').all<{person_id:string;departed_at:string;recorded_by:string;reason:string;access_outcome:string}>(),
@@ -35,12 +38,15 @@ export async function collectSources(env: Bindings, now: Date): Promise<SourceRe
   // Connection prefixes are provenance supplied by collectors; never infer an owner.
   const connection = connections.results.find(c => r.source_ref === c.id || r.source_ref.endsWith(':' + c.id))
   const attributes = JSON.parse(r.attributes_json) as Record<string, unknown>
-  const problem = attributes.readable === false ? 'Source record was unreadable.' : connection?.last_error || (connection && connection.status !== 'active' ? connection.status : null)
+  const windows = r.type === profiles[windowsProvider].resourceType
+  const windowsGap = windows && (sourceAuthorityGap(r.source_ref, connections.results) ||
+   (r.observed_at && sourceReadStale(r.observed_at, 'hourly', now) ? 'The last BitLocker check is stale.' : null))
+  const problem = windowsGap || (attributes.readable === false ? 'Source record was unreadable.' : connection?.last_error || (connection && connection.status !== 'active' ? connection.status : null))
   const unread = !r.observed_at || attributes.readable === false || Object.values(attributes).every(v => v === null) || !!(connection && connection.status !== 'active')
   // The daily source-read window used by the existing test engine is 37 hours.
   // This status is descriptive only; individual tests retain their own cadence.
   const stale = !!r.observed_at && now.getTime() - Date.parse(r.observed_at) > 37 * 3600000
-  const state = r.removed_at ? 'removed' : r.source_kind === 'source-observed' ? unread ? 'unread' : 'observed' : 'source-reported'
+  const state = r.removed_at ? 'removed' : r.source_kind === 'source-observed' ? unread || windowsGap ? 'unread' : 'observed' : 'source-reported'
   const { person_id, match_state, ...source } = r
   result.push({ ...defaults(), source_key: key, canonical_key: key, kind: resourceKind(r.type), source_type: r.type, source_ref: r.source_ref, source_label: r.source_label, source_id: r.id, name: r.display_name, provenance: r.source_kind, last_observation: r.source_kind === 'source-reported' ? r.updated_at : r.observed_at, collection_state: state, collection_problem: problem, latest: true, person_id: match_state === 'approved' ? person_id : null, attributes, source_rows: [{ ...source, match_state, person_id }], source_history: historyByResource.get(r.id) ?? [] })
  }

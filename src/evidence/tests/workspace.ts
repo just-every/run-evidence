@@ -4,10 +4,11 @@ import { catalogueFor, CADENCE_MS, type TestRow } from './storage'
 import type { CatalogueEntry } from './catalogue'
 import type { TestSummary } from './view'
 import { explain } from './criteria'
+import { windowsProvider } from '../collector/profile'
 // The Tests screen: every test with its mapped control, the integration that
 // supplies its items, the control's accountable owner and its latest run; one
 // test opened beside the list with its failure, remediation and run history.
-export const providerNames: Record<string, string> = { github: 'GitHub', aws: 'AWS', gcp: 'Google Cloud', azure: 'Azure', okta: 'Okta', google: 'Google Workspace', entra: 'Microsoft Entra ID', jumpcloud: 'JumpCloud', knowbe4: 'KnowBe4', attestations: 'Attestations', policies: 'Policies', training: 'Training' }
+export const providerNames: Record<string, string> = { github: 'GitHub', aws: 'AWS', gcp: 'Google Cloud', azure: 'Azure', okta: 'Okta', google: 'Google Workspace', entra: 'Microsoft Entra ID', jumpcloud: 'JumpCloud', knowbe4: 'KnowBe4', attestations: 'Attestations', policies: 'Policies', training: 'Training', [windowsProvider]: 'Windows BitLocker' }
 export interface LatestRun { id: string; started_at: string; trigger: string; population: number; passed: number; failed: number; unknown: number; not_applicable: number }
 export interface WorkspaceRow extends TestSummary { control: { id: string; ref: string } | null; owner: string | null; integration: string; unit: string; run: LatestRun | null }
 export interface FailingItem { resource_id: string; display_name: string; reason: string; observed_at: string; obligation: { id: string; state: string; next_action: string; target_date: string | null; owner_name: string | null; sla_status: string; sla_due: string; retest_queued_at: string | null } | null }

@@ -1,3 +1,4 @@
+import { isCollector } from '../collector/profile'
 import type { Bindings } from '../../auth.server'
 import { auditStatement, type Actor, type Input } from '../door'
 import { Refusal } from '../upload'
@@ -5,7 +6,7 @@ import { requireConnection } from './storage'
 import { collectionMinutes } from './interval'
 export async function saveCollectionSchedule(env: Bindings, actor: Actor, id: string, input: Input, now: Date) {
  const connection = await requireConnection(env, id)
- if (connection.provider === 'private-git') throw new Refusal('Private Git collectors run on their own computer; configure their local scheduler.', 409)
+ if (isCollector(connection.provider)) throw new Refusal('Private collectors run on their own computer; configure their local scheduler.', 409)
  const minutes = typeof input.minutes === 'string' && /^\d+$/.test(input.minutes) ? Number(input.minutes) : input.minutes
  if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 5 || minutes > 60 || minutes % 5) throw new Refusal('Choose a whole multiple of five minutes, from 5 to 60.')
  const config = { ...JSON.parse(connection.config_json || '{}'), collection_minutes: minutes }

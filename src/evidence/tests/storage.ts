@@ -14,6 +14,8 @@ export interface TestRow { id: string; catalogue_id: string | null; name: string
 export interface Exclusion { resource_id: string; rationale: string }
 export interface Observation { id: string; run_id: string; test_id: string; revision: number; resource_id: string; result: 'pass' | 'fail' | 'unknown' | 'not applicable'; expected_json: string; actual_json: string; reason: string; source_kind: string; source_ref: string; observed_at: string; exception_id: string | null; interval_from: string | null }
 export const CADENCE_MS = { hourly: 3600000, daily: 86400000 } as const
+export const sourceReadStale = (observedAt: string | null, cadence: keyof typeof CADENCE_MS, now: Date) =>
+ !observedAt || now.getTime() - Date.parse(observedAt) > CADENCE_MS[cadence] * 1.5 + 3600000
 export const test = (env: Bindings, id: string) => env.DB.prepare('SELECT * FROM tests WHERE id=?').bind(id).first<TestRow>()
 export async function requireTest(env: Bindings, id: string) { const row = await test(env, id); if (!row) throw new Refusal('Test not found.', 404); return row }
 export const latestRevision = (env: Bindings, id: string) => env.DB.prepare('SELECT * FROM test_revisions WHERE test_id=? ORDER BY revision DESC LIMIT 1').bind(id).first<{ revision: number; criteria_json: string; excluded_json: string; cadence: string; reason: string; actor: string; at: string }>()
@@ -134,7 +136,7 @@ export async function controlTestStatus(env: Bindings, now: Date) {
   for (const o of results) {
    // Readiness never carries a pass across a missed run, revised definition,
    // changed resource, or stale collector, even before the next cron runs.
-   const stale = o.revision !== link.revision || now.getTime() - Date.parse(o.observed_at) > CADENCE_MS[link.cadence] * 1.5 || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && (!o.source_observed_at || now.getTime() - Date.parse(o.source_observed_at) > CADENCE_MS[link.cadence] * 1.5 + 3600000))
+   const stale = o.revision !== link.revision || now.getTime() - Date.parse(o.observed_at) > CADENCE_MS[link.cadence] * 1.5 || o.resource_updated_at > o.observed_at || (o.source_kind === 'source-observed' && sourceReadStale(o.source_observed_at, link.cadence, now))
    if(o.source_kind==='source-observed'&&sourceAuthorityGap(o.source_ref,authorities))status.unknown++
    else if (o.result === 'fail') { status.fail++; if (!status.failingSources.includes(o.source_label)) status.failingSources.push(o.source_label) }
    else if (stale || o.result === 'unknown') status.unknown++

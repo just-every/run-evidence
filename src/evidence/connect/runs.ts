@@ -7,6 +7,7 @@ import { collectionMinutes } from './interval'
 import type { Bindings } from '../../auth.server'
 import { auditStatement } from '../door'
 import type { Connection } from './storage'
+import { isCollector } from '../collector/profile'
 // COLLECTION-001 run bookkeeping shared by every connector: an interrupted run
 // is closed as failed (never resumed silently), one run per connection holds
 // the claim. Initial metadata survives early failures and interruption; every run ends with a terminal outcome and its coverage.
@@ -15,7 +16,10 @@ export async function startRun(env: Bindings, connection: Connection, revision: 
  metadata = { ...metadata, ...(sourceEvent.getStore() ? {source_event:sourceEvent.getStore()} : {}), interval_minutes: collectionMinutes(connection), context: pageContext() ?? await collectionContext(env, connection), source_event_at: null, attempt_started_at: now.toISOString(), source_read_started_at: null, received_at: null, cursor: null }
  const run = crypto.randomUUID(), at = now.toISOString(), system = { id: 'system', name: 'Evidence collector', kind: 'system' as const }
  await env.DB.prepare("UPDATE collection_runs SET finished_at=?,outcome='failed',error_code='interrupted' WHERE connection_id=? AND finished_at IS NULL AND started_at<?").bind(at, connection.id, new Date(now.getTime() - 15 * 60000).toISOString()).run()
- const claimed = await env.DB.prepare('INSERT INTO collection_runs(id,connection_id,trigger,connector_revision,started_at,coverage_json) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(run, connection.id, trigger, revision, at, JSON.stringify(metadata)).run()
+ // Local reports can arrive out of order while another request is finishing.
+ const claimed = await env.DB.prepare(`INSERT INTO collection_runs(id,connection_id,trigger,connector_revision,started_at,coverage_json)
+  SELECT ?,?,?,?,?,? WHERE NOT ? OR NOT EXISTS(SELECT 1 FROM collection_runs WHERE connection_id=? AND started_at>=?) ON CONFLICT DO NOTHING`)
+  .bind(run, connection.id, trigger, revision, at, JSON.stringify(metadata), isCollector(connection.provider) ? 1 : 0, connection.id, at).run()
  if (!claimed.meta.changes) return null
  attachPages(async()=>{
   const patch=JSON.stringify({resume_pages:await pageSnapshot()})

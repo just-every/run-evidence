@@ -1,3 +1,4 @@
+import { isCollector } from '../collector/profile'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Bindings } from '../../auth.server'
 import type { Connection } from './storage'
@@ -26,7 +27,7 @@ async function unpacked(data:string) {
  return value
 }
 export async function withPages<T>(env:Bindings,connection:Connection,now:Date,work:()=>Promise<T>):Promise<T> {
- if(connection.provider==='private-git'||connection.status!=='active')return work()
+ if(isCollector(connection.provider)||connection.status!=='active')return work()
  const context=await collectionContext(env,connection)
  const selected=['github','gitlab','bitbucket','azuredevops'].includes(connection.provider) ? (await env.DB.prepare('SELECT full_name FROM connection_repositories WHERE connection_id=? AND selected=1 ORDER BY full_name').bind(connection.id).all()).results : []
  const authority=await digest(JSON.stringify([selected,connection.id,connection.provider,connection.secret_ciphertext,connection.secret_iv,connection.config_json,context]))

@@ -1,3 +1,4 @@
+import { isCollector } from '../collector/profile'
 import type { Bindings } from '../../auth.server'
 import { auditStatement, list, text, type Actor, type Input } from '../door'
 import { digest } from '../api/tokens'
@@ -10,7 +11,7 @@ import { sourceEvent } from './event-context'
 // its owner explicitly grants that token, on that connection, with a reason.
 export async function grantEvents(env: Bindings, actor: Actor, id: string, input: Input, now: Date) {
  const connection = await requireConnection(env,id)
- if (connection.provider === 'private-git') throw new Refusal('Private Git uses its installed local collector.',409)
+ if (isCollector(connection.provider)) throw new Refusal('This source uses its installed local collector.',409)
  const tokens = list(input,'event_tokens',100), reason = text(input,'reason',500)
  for (const token of tokens) {
   const allowed = await env.DB.prepare("SELECT 1 FROM api_tokens WHERE id=? AND token_hash IS NOT NULL AND revoked_at IS NULL AND expires_at>? AND EXISTS(SELECT 1 FROM json_each(scopes) WHERE value='resource-push')").bind(token,now.toISOString()).first()
@@ -23,7 +24,7 @@ export async function grantEvents(env: Bindings, actor: Actor, id: string, input
 export async function queueEvent(env: Bindings, id: string, token: {id:string;name:string}, input: Record<string,unknown>, now: Date) {
  const connection = await requireConnection(env,id)
  const allowed = JSON.parse(connection.config_json).event_token_ids as unknown
- if (connection.provider === 'private-git' || connection.status !== 'active' || !await capabilityAllowed(env,'collections',id) || !Array.isArray(allowed) || !allowed.includes(token.id)) throw new Refusal('This token has no source-event grant for this active connection.',403)
+ if (isCollector(connection.provider) || connection.status !== 'active' || !await capabilityAllowed(env,'collections',id) || !Array.isArray(allowed) || !allowed.includes(token.id)) throw new Refusal('This token has no source-event grant for this active connection.',403)
  if (typeof input.event_id !== 'string' || !input.event_id.trim() || input.event_id.length > 200) throw new Refusal('Supply an opaque source event_id of at most 200 characters.')
  let reported: string | null = null
  if (input.reported_at !== undefined) {
