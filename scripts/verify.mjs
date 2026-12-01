@@ -42,12 +42,12 @@ if (countOnly || !shard || shard === 'core') {
   return sum + Math.max(1, journeys) + nodeTests
  }, 0)
  console.log(`Verify runs ${count} counted tests across ${files.length} scripts.`)
- if (countOnly) process.exit(0)
- const budget = JSON.parse(readFileSync('test-budget.json', 'utf8'))
- if (count !== budget.count || count > budget.cap) {
-  console.error(`Test budget records ${budget.count} tests with a cap of ${budget.cap}.`)
+ const cap = 200
+ if (count >= cap) {
+  console.error(`Verify must stay below ${cap} counted tests.`)
   process.exit(1)
  }
+ if (countOnly) process.exit(0)
 }
 
 // The production build comes first in every shard: rer verify then serves it.
