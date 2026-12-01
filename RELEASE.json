@@ -1,6 +1,6 @@
 {
   "version": "0.1.1",
-  "publicReleaseNotes": "Use the setup name on signed-in pages and in staff notification links. Builds and installs on @runeditrun/rer 0.2.156.",
+  "publicReleaseNotes": "Use the setup name on signed-in pages and in staff notification links. Builds and installs on @runeditrun/rer 0.2.158.",
   "previousVersion": "0.1.0",
   "breaking": false,
   "agentUpdateInstructions": "Preserve src/branding.json and private settings when updating to the tagged source, then rebuild. No database migrations are required.",
