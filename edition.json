@@ -3400,6 +3400,7 @@
           "tests/evidence.mjs",
           "tests/extended-programs-browser.mjs",
           "tests/failure-notices.mjs",
+          "tests/first-scan-browser.mjs",
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",

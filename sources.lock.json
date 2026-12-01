@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "dea58f54a71b937d46c2382287e0ac9c5bb3cbd6bab84eb003413a61e905dce9",
+  "manifest": "7a2c7b7f71f0a839db53c4d46cc0d1427379ea24f6e811c35173eafb3282799a",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3408,6 +3408,7 @@
           "tests/evidence.mjs",
           "tests/extended-programs-browser.mjs",
           "tests/failure-notices.mjs",
+          "tests/first-scan-browser.mjs",
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",
@@ -3594,7 +3595,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "02b95427f7b31f1ac5762b1cd57d02a050c353793710a42a2685dae38a94cff4",
       "executable": false
     },
     "DEMO.md": {
@@ -3702,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "dea58f54a71b937d46c2382287e0ac9c5bb3cbd6bab84eb003413a61e905dce9",
+      "sha256": "7a2c7b7f71f0a839db53c4d46cc0d1427379ea24f6e811c35173eafb3282799a",
       "executable": false
     },
     "LICENSE": {
@@ -4622,7 +4623,7 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "080689eb7fb44a9920c9c9170cc4e04391b1591f2ff346fbfb5dfdcf272b9347",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -8099,6 +8100,10 @@
     },
     "tests/failure-notices.mjs": {
       "sha256": "e289e9fbdd74cc586327016495f4b7541ac19a4102bee219de372f6bb22e82ea",
+      "executable": false
+    },
+    "tests/first-scan-browser.mjs": {
+      "sha256": "e92d817dd31db27eaf82dc278e97692f0ba762992e806599e6e34e9a2cab3158",
       "executable": false
     },
     "tests/fixtures/drata/evidence_manifest.html": {

@@ -13,7 +13,7 @@ const shards = {
  clouds: [['node', 'tests/clouds.mjs']],
  identity: [['node', 'tests/identity.mjs']],
  trackers: [['node', 'tests/trackers.mjs'], ['node', 'tests/trackers-browser.mjs'], ['node', 'tests/extended-programs-browser.mjs']],
- browser: [ ['node', 'tests/vendor-browser.mjs'], ['node', 'tests/program-documents-browser.mjs'], ['node', 'tests/period-agent-browser.mjs'], ['node', 'tests/ops-browser.mjs'], ['node', 'tests/email-link.mjs'], ['node', 'tests/browser.mjs'], ['node', 'tests/readiness-browser.mjs']],
+ browser: [ ['node', 'tests/vendor-browser.mjs'], ['node', 'tests/program-documents-browser.mjs'], ['node', 'tests/period-agent-browser.mjs'], ['node', 'tests/ops-browser.mjs'], ['node', 'tests/email-link.mjs'], ['node', 'tests/browser.mjs'], ['node', 'tests/readiness-browser.mjs'], ['node', 'tests/first-scan-browser.mjs']],
  // Custody restore and inventory each start multiple clean installations. Keep
  // them separate from the other browser journeys within the same 15-minute cap.
  'browser-data': [['node', 'tests/review-browser.mjs'], ['node', 'tests/inventory-browser.mjs']],
