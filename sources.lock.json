@@ -3592,7 +3592,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "c1503f1e632a749552eb737d112c586c4f3251c55c2e20ce0d4d9ca4340b3b98",
+      "sha256": "7e0ce6c80eb46e2c16ceaf5ddd2349b008ff5927053f666bc0e5162f5230e62c",
       "executable": false
     },
     "DEMO.md": {
@@ -3664,7 +3664,7 @@
       "executable": false
     },
     "docs/PORTAL-QUESTIONNAIRES.md": {
-      "sha256": "06f39a145761096937632a84da2ebc59a80cedd6c18cd07c3a31fb4a6419b53b",
+      "sha256": "ee2d116708506e9c1a57275b93ba40d35603ba097c50406fe407271bc0af94b9",
       "executable": false
     },
     "docs/PRIVATE-COLLECTOR.md": {
@@ -4132,15 +4132,15 @@
       "executable": false
     },
     "public/portal-extension/popup.html": {
-      "sha256": "31487199fb782759dce9f6624c44f07e16bbd00edc0868763e1a3d6fe1e9ba50",
+      "sha256": "3ce70b68710778e0db7cb0e4102a8b19de31b16b5842dc3b544e056ed21bf25e",
       "executable": false
     },
     "public/portal-extension/popup.js": {
-      "sha256": "862856f693a8effefc8000779c7334d3a49113eced125fa8b7956361ae900111",
+      "sha256": "d8c4f4fc2a840a47247a03d128d4167168029db1d5e34c26e2581695aaf3b8c1",
       "executable": false
     },
     "public/portal-extension/scan.js": {
-      "sha256": "d1c24376e29bbe20e89e445867144ce951c7a8b6ef14515d6e39b102a8bff0a6",
+      "sha256": "b3477a8ed8fa0adea934d581713ee401354a93eb017cb31275a12355ff6d91a4",
       "executable": false
     },
     "public/privacy.css": {
@@ -4576,7 +4576,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "dcc5e7b4e1b602d37c44600a943c223b0441441ec4aeef78a76225e458d0e374",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -4848,7 +4848,7 @@
       "executable": false
     },
     "src/evidence/answer/http.ts": {
-      "sha256": "b8630c21098d3f48062513a7c5191d0ed614423d15b518ac71538b0a0ab1d0bb",
+      "sha256": "6f381f727b2938eb9fb95b48a467aa663d67ab2ef157fd4d3d185d24343f5c99",
       "executable": false
     },
     "src/evidence/answer/portal-documents.ts": {
@@ -4856,7 +4856,7 @@
       "executable": false
     },
     "src/evidence/answer/portal.ts": {
-      "sha256": "45204f77bcf3d032e5781a73ccdac5b618b9e67c968b21a06a1b136df045cf37",
+      "sha256": "04b63ed09bc599de4d4472e9f238cb863a36629fe6d22b0e015397dbdc27a3b9",
       "executable": false
     },
     "src/evidence/answer/sources.ts": {
@@ -8124,7 +8124,7 @@
       "executable": false
     },
     "tests/helpers/answer-journey.mjs": {
-      "sha256": "51654f13c947a4b11103f6e60492231fc127bd3a4f0790c362cca4d626b1e41a",
+      "sha256": "1baebb8ef46fe9f39365239c9b66c4a39ea6801208f3fe6efb5e536521c0d149",
       "executable": false
     },
     "tests/helpers/archive-display-browser.mjs": {

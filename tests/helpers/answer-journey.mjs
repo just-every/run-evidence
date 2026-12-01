@@ -197,6 +197,23 @@ export async function portalBrowser(app,program,reviewer,source,quote,post,get){
  server=createServer(async(req,res)=>{try{
   const url=new URL(req.url,origin),portal=/^\/portal\/([123])$/.exec(url.pathname)
   if(portal){res.setHeader('content-type','text/html');res.end(html(Number(portal[1])));return}
+  if(url.pathname==='/portal/frames'){
+   res.setHeader('content-type','text/html')
+   res.end(`<title>Embedded questionnaire</title>
+    <iframe id="primary" src="/portal/embedded?private=synthetic-query"></iframe>
+    <iframe id="secondary" src="/portal/embedded"></iframe>
+    <iframe id="outer" src="/portal/nested"></iframe>
+    <iframe id="foreign" src="${origin.replace('127.0.0.1','localhost')}/portal/embedded"></iframe>`)
+   return
+  }
+  if(url.pathname==='/portal/nested'){
+   res.setHeader('content-type','text/html');res.end('<iframe name="inner" src="/portal/embedded"></iframe>');return
+  }
+  if(url.pathname==='/portal/embedded'){
+   res.setHeader('content-type','text/html')
+   res.end('<form id="procurement" onsubmit="window.submitted=true;event.preventDefault()"><label>Review cadence<select id="cadence"><option value="">Choose</option><option value="monthly">Monthly</option><option value="annual">Annual</option></select></label><button>Submit</button></form>')
+   return
+  }
   if(url.pathname==='/popup.html'){res.setHeader('content-type','text/html');res.setHeader('content-security-policy',"script-src 'none'");res.end(await readFile('public/portal-extension/popup.html'));return}
   const asset=resolve('public','.'+url.pathname)
   if(asset.startsWith(resolve('public')+'/')&&/\.(css|woff2?|svg|png|js)$/.test(asset)){res.setHeader('content-type',({'.css':'text/css','.js':'application/javascript','.woff2':'font/woff2','.svg':'image/svg+xml'})[extname(asset)]||'application/octet-stream');res.end(await readFile(asset));return}
@@ -354,8 +371,67 @@ async function installedPortalBrowsers({app,program,reviewer,source,quote,post,g
    assert.doesNotMatch(await fill(1),/filled/,'Revoked installation credential cannot fill')
    await popup.locator('#clear').click();await popup.waitForFunction(()=>document.querySelector('#status').textContent.includes('cleared'))
    assert.deepEqual(await popup.evaluate(()=>chrome.storage.session.get()),{})
+   await embeddedPortal({name,origin,program,reviewer,source,post,get,app,popup,portal,active})
    await context.close()
    console.log('PASS ANSWER-002 installed '+name+': permissions, session-only credential, typed three-page capture, exact approved fill and file bytes, changed and unapproved refusal, recapture and new approval, history, no submission, clear session')
   }finally{await browser.close()}
  }
+}
+
+async function embeddedPortal({name,origin,program,reviewer,source,post,get,app,popup,portal,active}){
+ const token=await post('/api/api-tokens',{name:name+' embedded questionnaire',scopes:['portal-capture','portal-fill'],expires_at:'2026-12-01'})
+ await popup.locator('[name=token]').fill(token.token)
+ await popup.locator('[name=name]').fill(name+' embedded questionnaire')
+ await popup.locator('form button').click()
+ await popup.waitForFunction(()=>document.querySelector('#status').textContent.includes('Connected'))
+ await portal.goto(origin+'/portal/frames')
+ const primary=portal.frameLocator('#primary').locator('#cadence'),secondary=portal.frameLocator('#secondary').locator('#cadence')
+ const nested=portal.frameLocator('#outer').frameLocator('iframe').locator('#cadence'),foreign=portal.frameLocator('#foreign').locator('#cadence')
+ await foreign.waitFor()
+ await active();await popup.locator('#page-id').fill('embedded');await popup.locator('#capture').click()
+ await popup.waitForFunction(()=>document.querySelector('#pages li')?.textContent.includes('3 fields'))
+ assert.match(await popup.locator('#pages li').textContent(),/1 inaccessible embedded frame was skipped/)
+ await popup.locator('#import').click()
+ await popup.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Imported.'))
+ const qid=await popup.locator('#questionnaire-id').inputValue(),{questions}=await get('/api/questionnaires/'+qid)
+ assert.equal(new Set(questions.map(q=>q.id)).size,3)
+ assert.deepEqual(questions.map(q=>q.portal.frame.map(frame=>frame.key)),[['id:primary'],['id:secondary'],['id:outer','name:inner']])
+ assert.ok(!JSON.stringify(questions).includes('synthetic-query'))
+ let draft=await post('/api/questionnaires/'+qid+'/drafts',{})
+ for(const [question,value] of questions.map((q,i)=>[q,['monthly','annual','monthly'][i]])){
+  draft=await post(`/api/questionnaires/${qid}/drafts/${draft.id}/edit`,{snapshot_hash:draft.snapshot_hash,question_id:question.id,source_id:source.id,answer_value:value,mapping_confirm:'yes',reason:'Reviewed the exact choice in this frame'})
+ }
+ const review=await (await app.fetch(`/app/questionnaires/${qid}/drafts/${draft.id}`)).text()
+ assert.match(review,/Embedded frame primary/)
+ assert.match(review,/Embedded frame outer › inner/)
+ await post(`/api/questionnaires/${qid}/drafts/${draft.id}/approve`,{snapshot_hash:draft.snapshot_hash,reviewer_person_id:reviewer.id,recipient:'buyer@customer.test',expires_on:'2026-12-01',reason:'Exact embedded questionnaire approval'},200)
+ await popup.locator('#draft-id').fill(draft.id);await popup.locator('#recipient').fill('buyer@customer.test')
+ const fill=async()=>{
+  await active();await popup.locator('#status').evaluate(el=>el.textContent='')
+  await popup.locator('#fill').click();await popup.waitForFunction(()=>document.querySelector('#status').textContent.length>0)
+  return popup.locator('#status').textContent()
+ }
+ // Changing frame order keeps explicit frame identity. The nested choice is
+ // changed before planning and the foreign lookalike never enters the plan.
+ await portal.evaluate(()=>document.body.prepend(document.querySelector('#secondary')))
+ await nested.evaluate(el=>el.add(new Option('Weekly','weekly')))
+ assert.match(await fill(),/inner.*refused.*changed/)
+ assert.deepEqual(await Promise.all([primary,secondary,nested,foreign].map(el=>el.inputValue())),['monthly','annual','',''])
+
+ // Change a different field after Evidence returns its ready plan, while
+ // keeping the real extension and the real API in the loop.
+ await portal.reload()
+ const planUrl='**/v1/questionnaires/'+qid+'/fill-plan'
+ await popup.route(planUrl,async route=>{
+  const response=await route.fetch()
+  await secondary.evaluate(el=>el.add(new Option('Weekly','weekly')))
+  await route.fulfill({response})
+ })
+ assert.match(await fill(),/secondary.*refused.*changed after approval scan/i)
+ await popup.unroute(planUrl)
+ assert.deepEqual(await Promise.all([primary,secondary,nested,foreign].map(el=>el.inputValue())),['monthly','','monthly',''])
+ for(const frame of portal.frames())assert.ok(!await frame.evaluate(()=>window.submitted),'No top-level or embedded form submission')
+ const history=await (await app.fetch('/app/questionnaires/'+qid)).text()
+ assert.equal((history.match(/questionnaire.portal-fill-reported/g)||[]).length,6)
+ console.log('PASS ANSWER-002 installed '+name+' embedded forms: frame-qualified duplicates, changed-field refusals, foreign frame untouched, no submission')
 }

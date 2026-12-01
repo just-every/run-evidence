@@ -15,6 +15,22 @@ const string = (v: unknown, max: number, name: string) => {
  if(typeof v !== 'string' || !v.trim() || v.length > max || /[\x00-\x1f\x7f]/.test(v)) throw new Refusal(`Invalid ${name}.`)
  return v.trim()
 }
+const framedIdLimit=4096
+function parsePortalFrame(value:unknown,fieldId:string,origin:string){
+ if(!Array.isArray(value)||!value.length||value.length>8)throw new Refusal('Invalid embedded frame path.')
+ const frame=value.map(step=>{
+  if(!step||typeof step!=='object'||Array.isArray(step))throw new Refusal('Invalid embedded frame.')
+  const key=string(step.key,200,'frame key'),rawUrl=string(step.url,2000,'frame URL')
+  if(!/^(?:(?:id|name):\S.*|index:\d+)$/.test(key))throw new Refusal('Invalid frame key.')
+  if(rawUrl==='about:blank'||rawUrl==='about:srcdoc')return {key,url:rawUrl}
+  let url:URL;try{url=new URL(rawUrl)}catch{throw new Refusal('Invalid frame URL.')}
+  if(!['http:','https:'].includes(url.protocol)||url.origin!==origin||url.username||url.password||url.search||url.hash)throw new Refusal('Frame URLs must belong to the portal origin and omit credentials, queries and fragments.')
+  return {key,url:url.href}
+ })
+ let parts:unknown;try{parts=JSON.parse(fieldId)}catch{throw new Refusal('Invalid frame-qualified field identifier.')}
+ if(!Array.isArray(parts)||parts.length!==2||JSON.stringify([frame.map(step=>step.key),string(parts[1],200,'local field identifier')])!==fieldId)throw new Refusal('Invalid frame-qualified field identifier.')
+ return frame
+}
 export async function capturePortal(env: Bindings, input: Record<string, unknown>, actor: Actor, now: Date) {
  const name=string(input.name,200,'questionnaire name'), program=string(input.program_id,36,'program')
  if(!await env.DB.prepare('SELECT 1 FROM programs WHERE id=?').bind(program).first())throw new Refusal('Choose an existing program.',404)
@@ -44,14 +60,15 @@ export function parsePortalPages(input:unknown,allowEmptyFields=false){
   if(!Array.isArray(p.unsupported)||p.unsupported.length)throw new Refusal('Resolve unsupported or unnamed fields before importing; no incomplete capture is admitted.')
   const fields=p.fields.map(v=>{
    if(!v||typeof v!=='object'||Array.isArray(v))throw new Refusal('Invalid field.')
-   const f=v as Record<string,unknown>,field=string(f.id,200,'field identifier'),id=JSON.stringify([pageId,field])
+   const f=v as Record<string,unknown>,field=string(f.id,f.frame===undefined?200:framedIdLimit,'field identifier'),id=JSON.stringify([pageId,field])
+   const frame=f.frame===undefined?undefined:parsePortalFrame(f.frame,field,url.origin)
    if(ids.has(id)||ids.size>=2000)throw new Refusal('Capture at most 2,000 unique page and field identifiers.');ids.add(id)
    const type=string(f.type,30,'field type'),label=string(f.label,1000,'question'),section=typeof f.section==='string'?f.section.slice(0,300):''
    if(!['text','choice','multi-select',['yes','no'].join('/'),'file'].includes(type))throw new Refusal('Unsupported field type.')
    if(!Array.isArray(f.options)||f.options.length>500||f.options.some(o=>!o||typeof o!=='object'||typeof o.value!=='string'||o.value.length>500||typeof o.label!=='string'||o.label.length>1000))throw new Refusal('Invalid field options.')
    const options=f.options.map(o=>({value:o.value,label:o.label}))
    if(new Set(options.map(o=>o.value)).size!==options.length||(['choice','multi-select'].includes(type)&&!options.length)||(['text','file'].includes(type)&&options.length))throw new Refusal('Options must be complete and unambiguous for the field type.')
-   const captured={id:field,label,type,section,options,required:f.required===true,multiple:f.multiple===true,accept:typeof f.accept==='string'?f.accept.slice(0,500):''}
+   const captured={id:field,label,type,section,options,required:f.required===true,multiple:f.multiple===true,accept:typeof f.accept==='string'?f.accept.slice(0,500):'',...(frame?{frame,control:string(f.control,30,'native field type')}:{})}
    questions.push({id,section,question:label,format:type==='text'?'text':type,row:questions.length+2,page:pageId,field_id:field,page_url:url.href,page_title:title,portal:captured})
    return captured
   })
@@ -108,7 +125,7 @@ export async function portalFillReport(env:Bindings,qid:string,input:Record<stri
  const fields=new Set<string>()
  const rows=input.results.map((value:any)=>{
   if(!value||typeof value!=='object'||!['filled','refused'].includes(value.state))throw new Refusal('Invalid client fill outcome.')
-  const field=string(value.id,200,'field');if(fields.has(field))throw new Refusal('Report each field once.');fields.add(field)
+  const field=string(value.id,framedIdLimit,'field');if(fields.has(field))throw new Refusal('Report each field once.');fields.add(field)
   return auditStatement(env,actor,'questionnaire.portal-fill-reported','questionnaire:'+qid,now,value.state==='filled'?'succeeded':'refused',JSON.stringify({page,field,state:value.state,reported_by:'extension',reason:typeof value.reason==='string'?value.reason.slice(0,200):''}),{revision:draft.snapshot_hash})
  })
  if(rows.length)await auditBatches(env,rows)
