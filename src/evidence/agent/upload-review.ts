@@ -7,10 +7,11 @@ import { Refusal } from '../upload'
 import { readPages } from '../vendor/review-model'
 
 const accessReview = /\baccess[\s-]+reviews?\b/i
-const dateLabel = /^(?:review date|access review date|reviewed on|review completed(?: on)?)\s*[:–-]?\s*(\d{4}-\d{2}-\d{2})\b/i
+const dateLabel = /^(?:(?:access )?review date|reviewed on|review completed(?: on|(?=\s*[:–-])))\b\s*[:–-]?\s*(.*)$/i
+const explicitDate = /^(\d{4}-\d{2}-\d{2})(?:\s+(?:UTC|\(UTC\)))?$/i
 const signOffLabel = /^(?:reviewer sign[ -]?off|reviewer signature|signed off by|approved by)\s*:\s*(.*)$/i
-const unsigned = /^(?:[-–—_]+\s*$|\[|\(|<)|\b(?:pending|missing|unsigned|not (?:yet )?(?:signed|approved|provided)|none|n\/?a|tbd|to be (?:signed|completed)|awaiting)\b/i
-const statusOnly = /^(?:yes|ok|approved|complete|completed|signed|confirmed)[.!]?$/i
+const personName = /^\p{L}[\p{L}\p{M}.'’\p{Pd}]*(?:\s+\p{L}[\p{L}\p{M}.'’\p{Pd}]*)+$/u
+const unsigned = /\b(?:pending|missing|unsigned|unapproved|required|draft|not|none|unknown|unassigned|n\/?a|tbd|awaiting|to be (?:signed|completed)|reviewer name|name here|sign here)\b/i
 const action = 'agent.evidence-review-decided'
 export const dispositions = ['accepted', 'dismissed'] as const
 type Disposition = typeof dispositions[number]
@@ -26,18 +27,18 @@ export type UploadReview = { unavailable: string } | (Finding & {
  wording: string; from: string; to: string; fingerprint: string; decision: Decision | null
 })
 
-function check(pages: string[], from: string, to: string, uploadedOn: string): Finding {
+function check(pages: string[], from: string, to: string, row: Receipt): Finding {
  const lines = pages.flatMap((text, index) => text.split('\n').map(quote => ({ page: index + 1, quote: quote.trim() })).filter(line => line.quote))
  const heading = lines.find(line => accessReview.test(line.quote))
  const dated = lines.flatMap(line => {
-  const date = dateLabel.exec(line.quote)?.[1]
-  return date ? [{ line, date }] : []
+  const value = dateLabel.exec(line.quote)?.[1]
+  return value === undefined ? [] : [{ line, date: explicitDate.exec(value)?.[1] }]
  })
  const dates = new Set(dated.map(row => row.date)), date = dated[0]
  const signOffs = lines.filter(line => signOffLabel.test(line.quote))
  const incomplete = signOffs.find(line => {
   const signer = signOffLabel.exec(line.quote)![1].trim()
-  return !/\p{L}/u.test(signer) || unsigned.test(signer) || statusOnly.test(signer)
+  return signer.length > 120 || !personName.test(signer) || unsigned.test(signer)
  })
  const cite = (...rows: (Citation | undefined)[]) => [...new Set(rows.filter((line): line is Citation => !!line))].map(line => {
   const start = line === heading ? Math.max(0, line.quote.search(accessReview) - 80) : 0
@@ -45,9 +46,10 @@ function check(pages: string[], from: string, to: string, uploadedOn: string): F
  })
 
  if (!heading) return { verdict: 'Missing element', explanation: 'No access review was identified in the readable text.', citations: cite(lines[0]) }
- if (dates.size !== 1 || !validDate(date?.date)) return { verdict: 'Missing element', explanation: 'A single explicit review date is needed in YYYY-MM-DD format.', citations: cite(heading, ...dated.slice(0, 2).map(row => row.line)) }
+ if (dates.size !== 1 || !validDate(date?.date)) return { verdict: 'Missing element', explanation: 'A single explicit review date is needed in YYYY-MM-DD format.', citations: cite(heading, date?.line, dated.find(other => other.date !== date?.date)?.line) }
  if (date.date < from) return { verdict: 'Outdated', explanation: 'The review date precedes the requirement period.', citations: cite(date.line) }
- if (date.date > to || date.date > uploadedOn) return { verdict: 'Missing element', explanation: 'The review date must fall within the requirement period and be on or before upload.', citations: cite(date.line) }
+ if (date.date > to || date.date > row.added_at.slice(0, 10)) return { verdict: 'Missing element', explanation: 'The review date must fall within the requirement period and be on or before upload.', citations: cite(date.line) }
+ if (date.date < row.covered_from || date.date > row.covered_to) return { verdict: 'Missing element', explanation: 'The review date falls outside the covered dates recorded on this receipt.', citations: cite(date.line) }
  if (!signOffs.length || incomplete) return { verdict: 'Missing element', explanation: 'A reviewer sign-off is missing or incomplete in the readable text, including a named reviewer.', citations: cite(date.line, incomplete) }
  return { verdict: 'Likely meets', explanation: 'The PDF records an access review dated within the requirement period and a named reviewer sign-off.', citations: cite(heading, date.line, signOffs[0]) }
 }
@@ -75,7 +77,7 @@ export async function uploadReview(env: Bindings, row: Receipt, bytes: ArrayBuff
  const { from, to } = schedule.anchor === 'effective-date'
   ? { from: row.covered_from, to: row.covered_to }
   : anchoredPeriod(schedule, row.covered_to)
- const finding = check(pages, from, to, row.added_at.slice(0, 10))
+ const finding = check(pages, from, to, row)
  const fingerprint = await hash(JSON.stringify(['access-review-v1', row.id, row.sha256, requirement.wording, requirement.control, from, to, finding]))
  const decision = await env.DB.prepare("SELECT detail,actor_name,at FROM product_audit WHERE action=? AND subject=? AND revision=? AND outcome='succeeded'")
   .bind(action, `receipt:${row.id}`, fingerprint).first<Decision>()

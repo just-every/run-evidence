@@ -3600,7 +3600,7 @@
       "executable": false
     },
     "ACCEPTANCE.md": {
-      "sha256": "74f891a2fb656ecdc20f76217eb1d34637fb50464aae6307a2835e64044ed063",
+      "sha256": "e6fa92baca37829bb3033a3dc5cdba46ccd3063128ad497b90024e0ce35a4a0b",
       "executable": false
     },
     "AGENTS.md": {
@@ -3616,7 +3616,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "8cbaa2d475a0ecab0362c2ed2ad117e043578df052f8f7b65d492466af7b36d7",
+      "sha256": "759bcf46d78717bd924c854b9e704e17edca7efc0847a6063c5515598e398c95",
       "executable": false
     },
     "DEMO.md": {
@@ -4604,7 +4604,7 @@
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
-      "sha256": "dfc023f1ab230d9c551dbe749fff39cce0b4b32bb27f0ffc5d030580926634c9",
+      "sha256": "368afe91744553bd68a0c0bf1db22fb44cf62b38ecf668d33da76e30e46b32d1",
       "executable": false
     },
     "scripts/install.mjs": {
@@ -4860,7 +4860,7 @@
       "executable": false
     },
     "src/evidence/agent/upload-review.ts": {
-      "sha256": "0b65bb2923658e6dacc63dc02e8fc6ec5150b0c60157fc611ca5b094d2e8a0af",
+      "sha256": "4d0fe28075c5bb763a932a3d8f4ec4ea85a8e1fa7efc2fc1df516cd379f3c5e0",
       "executable": false
     },
     "src/evidence/agent/view.ts": {
@@ -6896,7 +6896,7 @@
       "executable": false
     },
     "src/evidence/view.ts": {
-      "sha256": "697429880797a8ae29b212305a82549e4e79b317b1958b99fa4408b1a29e5464",
+      "sha256": "c4f58a9d91e1c2056f5c6fe0be50f90a8fd277048d3023dac2652bfbdecc8ca6",
       "executable": false
     },
     "src/evidence/visibility.ts": {
@@ -8072,7 +8072,7 @@
       "executable": false
     },
     "tests/agent.mjs": {
-      "sha256": "44761ce191c9dd17b2948c4e427b28c6a2b0b16b4615b9f0a904fc905ab7e91e",
+      "sha256": "48cc14546fa6aa41b024b45dba8aeaf26858a805a94308455aa7e9956f13af64",
       "executable": false
     },
     "tests/api.mjs": {
@@ -8152,7 +8152,7 @@
       "executable": false
     },
     "tests/helpers/answer-journey.mjs": {
-      "sha256": "51654f13c947a4b11103f6e60492231fc127bd3a4f0790c362cca4d626b1e41a",
+      "sha256": "44e25b71d1d9a0e7d6ec551e79d799bc9a59e126997fc9e8b2bcffc5b7f0b5e7",
       "executable": false
     },
     "tests/helpers/archive-display-browser.mjs": {
@@ -8480,7 +8480,7 @@
       "executable": false
     },
     "tests/helpers/upload-review-journey.mjs": {
-      "sha256": "008cc018df35094daa8ca53371b055d82695f1e5ec592f64f0a25ef3511a7ba2",
+      "sha256": "2ea46c587f9e7bb47c70038087a269715599e7e2b0fc9a50cda91d52d25cf00c",
       "executable": false
     },
     "tests/helpers/vendor-journey.mjs": {

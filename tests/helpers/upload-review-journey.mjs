@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { pdfFixture } from './pdf-fixture.mjs'
 
 export async function uploadReviewJourney(app) {
- const get = async (path, format = 'json') => {
-  const response = await app.fetch(path)
+ const get = async (path, format = 'json', installation = app) => {
+  const response = await installation.fetch(path)
   assert.equal(response.status, 200)
   return response[format]()
  }
@@ -25,14 +25,18 @@ export async function uploadReviewJourney(app) {
  const samples = [
   { filename: 'prior-quarter.pdf', verdict: 'Outdated', date: '2026-09-29', signOff, pages: [2] },
   { filename: 'unsigned-review.pdf', verdict: 'Missing element', date: '2026-10-08', signOff: 'Reviewer sign-off: Pending', pages: [2, 3] },
-  { filename: 'signed-review.pdf', verdict: 'Likely meets', date: '2026-10-09', signOff, pages: [1, 2, 3] },
+  { filename: 'signed-review.pdf', verdict: 'Likely meets', date: '2026-10-09', signOff, pages: [1, 2], samePage: true },
+  { filename: 'template-review.pdf', verdict: 'Missing element', date: '2026-10-09', signOff: 'Reviewer sign-off: Reviewer Name', pages: [2, 3] },
+  { filename: 'ambiguous-date.pdf', verdict: 'Missing element', date: '2026-10-09 or 2026-09-29', signOff, pages: [1, 2], issue: /single explicit review date/ },
+  { filename: 'outside-coverage.pdf', verdict: 'Missing element', date: '2026-10-09', signOff, pages: [2], coveredFrom: '2026-10-10', issue: /outside the covered dates/ },
  ]
  const exhibits = []
  for (const sample of samples) {
-  const pages = ['Customer data access review', `Review date: ${sample.date}`, sample.signOff]
-  const bytes = pdfFixture(pages.map(line => [line]))
+  const title = 'Customer data access review', date = `Review date: ${sample.date}`
+  const pages = sample.samePage ? [[title, date], [sample.signOff]] : [[title], [date], [sample.signOff]]
+  const bytes = pdfFixture(pages)
   const body = new FormData()
-  for (const [key, value] of Object.entries({ source: 'Quarterly review record', covered_from: '2026-10-01', covered_to: '2026-12-31' })) body.set(key, value)
+  for (const [key, value] of Object.entries({ source: 'Quarterly review record', covered_from: sample.coveredFrom ?? '2026-10-01', covered_to: '2026-12-31' })) body.set(key, value)
   body.set('file', new File([bytes], sample.filename, { type: 'application/pdf' }))
   const uploaded = await app.fetch(requirementPath + '/uploads', { method: 'POST', headers: { origin: app.origin }, body })
   assert.equal(uploaded.status, 303)
@@ -41,8 +45,10 @@ export async function uploadReviewJourney(app) {
   assert.ok(html.includes(`<strong>${sample.verdict}</strong>`))
   assert.ok(html.includes(`<a href="${requirementPath}?date=2026-10-01"><q>${wording}</q></a>`))
   assert.ok(html.includes('name="disposition" value="accepted"') && html.includes('name="disposition" value="dismissed"'))
-  for (const number of sample.pages) assert.ok(html.includes(`PDF page ${number} · <q>${pages[number - 1]}</q>`))
-  if (sample.verdict === 'Missing element') assert.match(html, /reviewer sign-off is missing or incomplete/)
+  for (const number of sample.pages) {
+   for (const quote of pages[number - 1]) assert.ok(html.includes(`PDF page ${number} · <q>${quote}</q>`))
+  }
+  if (sample.verdict === 'Missing element') assert.match(html, sample.issue ?? /reviewer sign-off is missing or incomplete/)
   assert.equal(receipt.origin, 'manually-asserted')
   exhibits.push({ path, api, bytes, receipt, fingerprint: html.match(/name="fingerprint" value="([a-f0-9]{64})"/)[1] })
  }
@@ -66,13 +72,29 @@ export async function uploadReviewJourney(app) {
  assert.match(await get(outdated.path, 'text'), /Finding dismissed by Evidence owner/)
  assert.match(await get(signed.path, 'text'), /Finding accepted by Evidence owner/)
  assert.match(await get(unsigned.path, 'text'), /Accept finding/)
- const audit = (await get('/api/audit?action=agent.evidence-review-decided')).entries
+ const auditPath = '/api/audit?action=agent.evidence-review-decided'
+ const audit = (await get(auditPath)).entries
  assert.deepEqual(Object.fromEntries(audit.map(row => [row.revision, row.detail])), { [outdated.fingerprint]: 'dismissed', [signed.fingerprint]: 'accepted' })
  assert.equal(audit.length, 2)
- for (const { path, api, bytes, receipt } of exhibits) {
-  assert.deepEqual(await get(api), receipt)
-  assert.deepEqual(Buffer.from(await get(path + '/download', 'arrayBuffer')), bytes)
+ const checkReceipts = async installation => {
+  for (const { path, api, bytes, receipt } of exhibits) {
+   assert.deepEqual(await get(api, 'json', installation), receipt)
+   assert.deepEqual(Buffer.from(await get(path + '/download', 'arrayBuffer', installation)), bytes)
+  }
  }
+ await checkReceipts(app)
  assert.deepEqual(await requirement(), requirementBefore)
  assert.deepEqual(await readiness(), before)
+ return {
+  async verifyIsolation(destination) {
+   assert.equal((await destination.fetch(signed.path)).status, 404)
+   assert.deepEqual((await get(auditPath, 'json', destination)).entries, [])
+  },
+  async verifyRestore(destination) {
+   await checkReceipts(destination)
+   assert.deepEqual((await get(auditPath, 'json', destination)).entries, audit)
+   assert.match(await get(outdated.path, 'text', destination), /Finding dismissed by Evidence owner/)
+   assert.match(await get(signed.path, 'text', destination), /Finding accepted by Evidence owner/)
+  },
+ }
 }
