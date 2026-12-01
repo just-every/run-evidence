@@ -8,6 +8,7 @@ import { azureCatalogue } from '../cloud/azure'
 import { identityCatalogue } from '../identity/catalogue'
 import { attestationTest, policyTests } from '../policy/templates'
 import { trainingTest } from '../training/courses'
+import { uptimeAvailability } from '../connect/uptime-catalogue'
 // The published LIBRARY-001 test catalogue for connectors Evidence ships. Each
 // entry names criteria, the evaluated resource type, mapped library controls,
 // cadence and remediation per provider. Classes the provider cannot expose are
@@ -21,6 +22,7 @@ export interface CatalogueEntry {
 }
 export const catalogueRevision = 1
 export const catalogue: CatalogueEntry[] = [
+ uptimeAvailability,
  { id: 'github.branch-protection', name: 'Default branch is protected', providers: ['github'], resourceType: 'github.repository', evidenceClass: 'Branch protection',
   criteria: [{ attribute: 'branch_protection', op: 'equals', value: true }], cadence: 'hourly', category: 'code', severity: 'high', controls: ['CHG-02', 'CHG-01'], configuration: true,
   remediation: { github: {

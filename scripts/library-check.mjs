@@ -46,12 +46,13 @@ for (const connector of new Set(catalogue.flatMap(entry => entry.providers))) {
 }
 // Every evidence class LIBRARY-001 lists for a connector family has, for each
 // connector of that family, a shipped test or an explicit unsupported entry.
-// Later families (CLOUD-002, APPS-001, VULN-001, ISSUES-001, MONITOR-001,
+// Later families (CLOUD-002, APPS-001, VULN-001, ISSUES-001,
 // HRIS-001, DEVICE-001) add their classes here before their connectors ship.
 const families = {
  cloud: { connectors: ['aws', 'gcp', 'azure'], classes: ['IAM and MFA', 'Public storage', 'Encryption at rest', 'Encryption in transit', 'Logging and monitoring', 'Backup', 'Network configuration'] },
  identity: { connectors: ['okta', 'google', 'entra', 'jumpcloud'], classes: ['MFA', 'Privileged roles', 'Inactive users', 'Departed users'] },
  code: { connectors: ['github','gitlab','bitbucket','azuredevops'], classes: ['Branch protection', 'Required review', 'Required checks', 'Membership and MFA', 'Repository privacy', 'Dependency alerts', 'Secret alerts'] },
+ monitoring: { connectors: ['uptime'], classes: ['Availability monitoring'] },
 }
 const ownSources = ['policies', 'attestations', 'training']
 let classes = 0

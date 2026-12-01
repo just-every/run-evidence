@@ -3,6 +3,7 @@ import type { Person } from '../program/people'
 import type { Resource } from '../resources'
 import { sourceKey, defaults, type SourceRecord } from './model'
 import { populationSources } from './uploads'
+import { productionType } from './production'
 
 interface ResourceRow extends Resource { person_id: string | null; match_state: string | null }
 interface Connection { id: string; status: string; last_error: string; last_success_at: string | null }
@@ -40,9 +41,10 @@ export async function collectSources(env: Bindings, now: Date): Promise<SourceRe
   // The daily source-read window used by the existing test engine is 37 hours.
   // This status is descriptive only; individual tests retain their own cadence.
   const stale = !!r.observed_at && now.getTime() - Date.parse(r.observed_at) > 37 * 3600000
-  const state = r.removed_at ? 'removed' : r.source_kind === 'source-observed' ? unread ? 'unread' : 'observed' : 'source-reported'
+  const provenance = r.type === productionType ? 'owner-recorded' : r.source_kind
+  const state = r.removed_at ? 'removed' : r.source_kind === 'source-observed' ? unread ? 'unread' : 'observed' : provenance
   const { person_id, match_state, ...source } = r
-  result.push({ ...defaults(), source_key: key, canonical_key: key, kind: resourceKind(r.type), source_type: r.type, source_ref: r.source_ref, source_label: r.source_label, source_id: r.id, name: r.display_name, provenance: r.source_kind, last_observation: r.source_kind === 'source-reported' ? r.updated_at : r.observed_at, collection_state: state, collection_problem: problem, latest: true, person_id: match_state === 'approved' ? person_id : null, attributes, source_rows: [{ ...source, match_state, person_id }], source_history: historyByResource.get(r.id) ?? [] })
+  result.push({ ...defaults(), source_key: key, canonical_key: key, kind: resourceKind(r.type), source_type: r.type, source_ref: r.source_ref, source_label: r.source_label, source_id: r.id, name: r.display_name, provenance, last_observation: r.source_kind === 'source-reported' ? r.updated_at : r.observed_at, collection_state: state, collection_problem: problem, latest: true, person_id: match_state === 'approved' ? person_id : null, attributes, source_rows: [{ ...source, match_state, person_id }], source_history: historyByResource.get(r.id) ?? [] })
  }
  for (const v of vendors.results) {
   const key = sourceKey('vendor', v.id)

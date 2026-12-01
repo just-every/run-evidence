@@ -52,6 +52,21 @@ criteria revision, source and interval. Exceptions expire; scope exclusions carr
 a rationale; neither rewrites history. A collector read older than the cadence
 allows is **unknown**, never a carried-forward pass.
 
+### Production availability coverage
+
+In **Connections**, connect the HTTPS origin of your self-hosted Uptime
+installation with a scoped [Monitoring read key](https://run-uptime.com/docs/read-api).
+Choose **Collect now**, then open **Inventory → Production services** to record
+your services and map each one to the availability monitors that check it.
+Mappings and removals keep the owner's reason and timestamp.
+
+Open a program's **Production availability coverage** section to see the
+business's in-scope services. A service is covered when a fresh authorized read
+shows at least one mapped availability monitor enabled. A missing mapping or
+disabled monitors leave a gap. An unreadable or stale source leaves coverage
+unknown when no other mapped monitor establishes it. The check measures monitor
+configuration. Uptime holds the check results and notification history.
+
 ## Remediation
 
 A failing item opens one obligation with its own SLA clock (defaults: critical

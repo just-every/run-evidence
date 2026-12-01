@@ -22,6 +22,8 @@ import { boardPage } from './board-view'
 import { boundaryPanel, handoffPack } from './boundary'
 import { acceptLibraryRevision, libraryReview } from './library'
 import { libraryPage } from './library-view'
+import { availabilityCoverage } from '../tests/engine'
+import { monitoringReadiness } from '../inventory/production-view'
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
 
@@ -54,8 +56,9 @@ export function programHandler(clock: () => Date) {
   } },
   { method: 'GET', pattern: both(`/programs/${id}`), run: async (c, m) => {
    const row = await requireProgram(c.env, m[1]), ready = await readiness(c.env, row, c.now)
-   if (c.isApi) return json({ program: row, readiness: ready, applicability: (await applicability(c.env, row.id)).history, history: await programHistory(c.env, row.id) })
-   return programPage(row, ready, await programHistory(c.env, row.id), await people(c.env), c.url.searchParams.get('show') || 'all', c.actor.name, await boundaryPanel(c.env, row, ready.framework.assessor))
+   const monitoring = c.delegate ? null : (await availabilityCoverage(c.env, c.now)).filter(service => service.result !== 'not applicable')
+   if (c.isApi) return json({ program: row, readiness: { ...ready, ...(monitoring ? { monitoring } : {}) }, applicability: (await applicability(c.env, row.id)).history, history: await programHistory(c.env, row.id) })
+   return programPage(row, ready, await programHistory(c.env, row.id), await people(c.env), c.url.searchParams.get('show') || 'all', c.actor.name, (monitoring ? monitoringReadiness(monitoring) : '') + await boundaryPanel(c.env, row, ready.framework.assessor))
   } },
   { method: 'POST', pattern: both(`/programs/${id}`), run: async (c, m) => { await updateProgram(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/programs/' + m[1], { updated: true }) } },
   { method: 'POST', pattern: both(`/programs/${id}/applicability`), run: async (c, m) => { await decideApplicability(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, `/app/programs/${m[1]}?show=excluded#requirements`, { recorded: true }) } },

@@ -21,6 +21,7 @@ import { isScopedCloud, scopedClouds } from '../cloud/clouds'
 import { runScopedCollection } from '../cloud/scoped'
 import { runKnowBe4 } from '../training/knowbe4'
 import { runUptimeCollection } from './uptime'
+import { productionType } from '../inventory/production'
 import { upsertResources, upsertRegister, upsertCollectedResources, type ResourceSchema } from '../resources'
 import { runForType } from '../tests/engine'
 import { unseal } from './custody'
@@ -39,7 +40,11 @@ async function collectConnection(env: Bindings, connection: Connection, trigger:
  if (connection.provider === 'gitlab') return runGitlab(env,connection,trigger,now)
  if (connection.provider === 'aws') return runAwsCollection(env, connection, trigger, now)
  if (connection.provider === 'knowbe4') return runKnowBe4(env, connection, trigger, now)
- if (connection.provider === 'uptime') return runUptimeCollection(env, connection, trigger, now)
+ if (connection.provider === 'uptime') {
+  const result = await runUptimeCollection(env, connection, trigger, now)
+  if (result.run) await runForType(env, productionType, now)
+  return result
+ }
  if (isDirectory(connection.provider)) return runDirectoryCollection(env, connection, trigger, now)
  if (isScopedCloud(connection.provider)) return runScopedCollection(env, connection, scopedClouds[connection.provider], trigger, now)
  const at = now.toISOString(), started = await startRun(env, connection, connectorRevision, trigger, now, { interval_minutes: collectionMinutes(connection), gaps: [] })

@@ -90,6 +90,7 @@ const rows: Row[] = [
  ['OPS-22','Failures of critical security controls are detected','Control failure alerts and responses','quarterly',{ pci:['10.7'] }],
  ['OPS-23','Multi-tenant customer environments are separated','Tenant isolation design and logging for customers','annual',{ pci:['A1.1','A1.2'] }],
  ['OPS-24','POI terminals do not rely on SSL or early TLS','POI terminal protocol inventory','annual',{ pci:['A2.1'] }],
+ ['OPS-25','Production services have availability monitoring','Production service inventory and monitor configuration','quarterly',{},['uptime.availability']],
  ['END-01','Laptops are encrypted, locked and managed','Device posture report','monthly',{ soc2:['CC6.1','CC6.8'], iso27001:['A.8.1'], hipaa:['164.310(b)','164.310(c)'], pci:['1.5'] },[],['Acceptable use policy']],
  ['END-02','Desks and screens are kept clear','Clear desk and screen standard','annual',{ iso27001:['A.7.7'] }],
  ['END-03','Removable media is controlled','Removable media register','annual',{ iso27001:['A.7.10'], pci:['9.4'] }],

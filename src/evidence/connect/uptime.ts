@@ -2,6 +2,7 @@ import type { Bindings } from '../../auth.server'
 import { auditStatement, text, type Actor, type Input } from '../door'
 import { publicBase } from '../net'
 import { scopedFetch } from '../ops/execution'
+import { catalogueStatements } from '../tests/storage'
 import { boundedBody, Refusal } from '../upload'
 import { seal, unseal } from './custody'
 import { startRun } from './runs'
@@ -20,6 +21,28 @@ export interface UptimeMonitor {
 }
 
 export const uptimeMonitorLink = (base: string, id: string) => base + endpoint + '/' + encodeURIComponent(id)
+export const isAvailabilityMonitor = (monitor: UptimeMonitor) => ['http', 'keyword', 'api', 'tcp', 'udp', 'ping', 'dns', 'flow', 'mail', 'heartbeat'].includes(monitor.kind)
+
+// Prefer the last finished attempt, even if it failed. Older successful runs
+// remain in history and cannot supply current coverage after a failed attempt.
+export async function uptimeSources(env: Bindings, now: Date) {
+ const rows = (await env.DB.prepare(`SELECT c.id,c.label,c.status,c.last_success_at,c.last_error,r.id AS run_id,
+  r.started_at,r.outcome,r.coverage_json FROM connections c LEFT JOIN collection_runs r ON r.id=(
+   SELECT x.id FROM collection_runs x WHERE x.connection_id=c.id AND x.finished_at IS NOT NULL
+   ORDER BY x.started_at DESC,x.rowid DESC LIMIT 1)
+  WHERE c.provider='uptime' ORDER BY c.label,c.id`).all<{
+   id: string; label: string; status: Connection['status']; last_success_at: string | null; last_error: string;
+   run_id: string | null; started_at: string | null; outcome: string | null; coverage_json: string | null;
+  }>()).results
+ return rows.map(row => {
+  const gap = row.status !== 'active' ? 'Uptime connection is ' + row.status + '.' :
+   row.last_error || (row.outcome !== 'complete' || !row.started_at || row.started_at !== row.last_success_at
+    ? 'A fresh authorized Uptime read is required.'
+    : now.getTime() - Date.parse(row.started_at) > 36 * 3600000 ? 'The last Uptime read is stale.' : null)
+  const monitors: UptimeMonitor[] = gap || !row.coverage_json ? [] : JSON.parse(row.coverage_json).monitors ?? []
+  return { id: row.id, label: row.label, run_id: row.run_id, observed_at: row.started_at, gap, monitors }
+ })
+}
 
 class UptimeReadError extends Error {
  constructor(message: string, readonly status = 0, readonly retryAfter = '') { super(message) }
@@ -38,7 +61,7 @@ async function monitorsPage(base: string, secret: string, limit: number, cursor:
   response = await scopedFetch(url, { method: 'GET', headers: { authorization: 'Bearer ' + secret, accept: 'application/json' }, redirect: 'manual', signal })
  } catch { throw new UptimeReadError('Uptime could not be reached.') }
  if (response.status !== 200) {
-  await response.body?.cancel()
+  await response.body?.cancel().catch(() => {})
   throw new UptimeReadError(`Uptime monitor read returned HTTP ${response.status}.`, response.status, response.headers.get('retry-after') ?? '')
  }
  let body: unknown
@@ -77,6 +100,7 @@ export async function connectUptime(env: Bindings, actor: Actor, input: Input, n
   env.DB.prepare(`INSERT INTO connections(id,provider,label,account,api_base,secret_ciphertext,secret_iv,granted_scopes,status,created_by,created_name,created_at)
     VALUES(?,'uptime',?,?,?,?,?,'["monitoring:read"]','active',?,?,?)`).bind(id, label, new URL(base).host, base, sealed.ciphertext, sealed.iv, actor.id, actor.name, now.toISOString()),
   auditStatement(env, actor, 'connection.authorized', 'connection:' + id, now, 'succeeded', 'Uptime monitoring:read'),
+  ...await catalogueStatements(env, 'uptime', actor, now),
  ])
  return { id }
 }

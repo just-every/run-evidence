@@ -35,7 +35,7 @@ export type IconName = keyof typeof paths
 export const icon = (name: IconName) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]}</svg>`
 export const iconTile = (name: IconName) => `<span class="icon-tile">${icon(name)}</span>`
 export const slab = (body: string, className = '') => `<div class="panel${className ? ' '+escape(className) : ''}">${body}</div>`
-export function stateChip(label: string) {
+export function stateChip(label: string, display = label) {
  const kind = ['covered', 'current', 'Open', 'Prepare only', 'pass', 'passing', 'verified', 'within SLA', 'resolved within SLA', 'active', 'included', 'proof current', 'accepted', 'complete', 'monitored'].includes(label) ? 'covered' : ['due soon', 'Awaiting your review', 'approaching', 'awaiting verification', 'unknown', 'risk accepted', 'partial', 'throttled', 'pending', 'uncertain', 'excepted', 'proposed', 'owner left'].includes(label) ? 'due' : ['overdue', 'unavailable bytes', 'fail', 'failing', 'SLA missed', 'resolved after SLA', 'revoked', 'failed', 'needs reconnect', 'stale', 'open', 'not current', 'rejected', 'handover overdue', 'escalated'].includes(label) ? 'overdue' : 'missing'
- return `<span class="state state-${kind}"><span class="state-dot" aria-hidden="true"></span>${escape(label)}</span>`
+ return `<span class="state state-${kind}"><span class="state-dot" aria-hidden="true"></span>${escape(display)}</span>`
 }
