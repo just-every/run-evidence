@@ -48,6 +48,14 @@ export async function engagementBrowser(app,{cookie,program,leaver,stage='open',
      const request=await page.request.get(origin+href)
      assert.equal(request.status(),200)
      assert.equal((await request.json()).state,'open')
+     const [download]=await Promise.all([
+      page.waitForEvent('download'),
+      sampled.getByRole('link',{name:'Download population CSV',exact:true}).click(),
+     ])
+     assert.match(download.suggestedFilename(),/^access-review-population-[a-f0-9-]{36}\.csv$/)
+     const csv=await readFile(await download.path(),'utf8')
+     assert.ok(csv.includes(seed),'download retains the recorded seed')
+     assert.ok(csv.includes(href),'download links to the sampled evidence request')
      assert.equal(new URL(page.url()).pathname,path)
      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sample results fit viewport')
     }

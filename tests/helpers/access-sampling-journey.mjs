@@ -48,7 +48,8 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
  const ownerBase='/api/audit-engagements/'+engagement.id, auditorBase='/api/auditor/'+engagement.id
  const defaults={control_id:input.control_ids[0],owner_person_id:owner.id,due_date:'2026-10-20',reason:'Share completed review summaries for sampling'}
  const grant={name:'Independent auditor',email:'auditor@example.test',reason:'Period sampling approval',expires_at:'2026-10-20T00:00:00Z'}
- for(const id of [engagement.id,empty.id])await call('/api/audit-engagements/'+id+'/auditors',grant,201)
+ const samplingGrant=await call(ownerBase+'/auditors',grant,201)
+ await call('/api/audit-engagements/'+empty.id+'/auditors',grant,201)
  const generate=auditorBase+'/access-review-populations', payload={seed:'fieldwork 2026',sample_size:2}
  await call(generate,{},401,'')
  await call(generate,{},404,auditorCookie)
@@ -151,5 +152,8 @@ export async function accessSamplingJourney(app, call, { input, other, auditorCo
   await browserProof(app,{cookie:auditorCookie,followLink:false,samplingForms:true,stage:'access-sampling',screens:[['sample','/auditor/'+engagement.id,'Recorded seed'],['incomplete','/auditor/'+empty.id,'does not establish complete coverage']]})
   await browserProof(app,{cookie:ownerCookie,followLink:false,stage:'access-sampling',screens:[['settings','/app/audit-engagements/'+engagement.id+'/access-review-sampling','Save request defaults'],['preview','/app/audit-engagements/'+engagement.id+'/preview','Recorded seed']]})
  }
+ await call(ownerBase+'/auditors/'+samplingGrant.id+'/revoke',{reason:'Sampling review ended'})
+ assert.equal((await app.fetch(exportPath(auditorBase),{headers:{cookie:auditorCookie}})).status,404)
+ assert.equal(await (await app.fetch(exportPath(ownerBase))).text(),ownerCsvBody)
  return {path:ownerBase+'/pack',pack:await call(ownerBase+'/pack'),csvPath:exportPath(ownerBase),csv:ownerCsvBody}
 }
