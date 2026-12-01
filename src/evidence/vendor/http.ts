@@ -7,13 +7,14 @@ import { addAssertion, addOwnerDocument, addSubprocessor, documentBytes, documen
 import { answersOf, approvalsOf, approve, closeCondition, closeLink, closeRequest, createTemplate, decideFinding, findingsOf, issueRequests, linkEvents, linksOf, needs, recordFinding, reminderLog, requestsOf, standing, templates } from './diligence'
 import { compare, vendorPage, vendorsPage, type VendorRow } from './view'
 import { importWorkbook } from './workbook'
+import { reassessmentsOf } from './reassessment'
 async function workbookForm(request: Request) {
  try { return await new Response(await boundedBody(request, MAX_FILE + 65536), { headers: { 'content-type': request.headers.get('content-type')! } }).formData() }
  catch (error) { if (error instanceof Refusal) throw error; throw new Refusal('Invalid workbook upload form.') }
 }
 const id = `(${uuid})`
 const both = (path: string) => new RegExp(`^/(?:app|api)${path}$`)
-export const vendorList = async (env: Bindings) => (await env.DB.prepare('SELECT v.id,v.name,v.criticality,v.data_access,v.review_due,p.name AS owner_name,(SELECT departed_at FROM people_departures d WHERE d.person_id=v.owner_person_id) AS owner_left_at FROM vendors v LEFT JOIN people p ON p.id=v.owner_person_id ORDER BY v.name').all<Omit<VendorRow, 'risk_tier' | 'approval' | 'reassessment' | 'missing'>>()).results
+export const vendorList = async (env: Bindings) => (await env.DB.prepare('SELECT v.id,v.name,v.criticality,v.data_access,v.review_due,p.name AS owner_name,(SELECT departed_at FROM people_departures d WHERE d.person_id=v.owner_person_id) AS owner_left_at,(SELECT count(*) FROM vendor_reassessments r WHERE r.vendor_id=v.id AND r.decision_id IS NULL) AS open_reassessments FROM vendors v LEFT JOIN people p ON p.id=v.owner_person_id ORDER BY v.name').all<Omit<VendorRow, 'risk_tier' | 'approval' | 'reassessment' | 'missing'>>()).results
 async function register(env: Bindings, now: Date): Promise<VendorRow[]> {
  return Promise.all((await vendorList(env)).map(async v => {
   const st = standing(await approvalsOf(env, v.id), now), profile = await profileOf(env, v.id)
@@ -22,11 +23,11 @@ async function register(env: Bindings, now: Date): Promise<VendorRow[]> {
  }))
 }
 async function detail(env: Bindings, vendorId: string, now: Date) {
- const vendor = await requireVendor(env, vendorId), [profile, docs, requests, approvals] = await Promise.all([profileOf(env, vendorId), documents(env, vendorId), requestsOf(env, vendorId), approvalsOf(env, vendorId)])
+ const vendor = await requireVendor(env, vendorId), [profile, docs, requests, approvals, reassessments] = await Promise.all([profileOf(env, vendorId), documents(env, vendorId), requestsOf(env, vendorId), approvalsOf(env, vendorId), reassessmentsOf(env, vendorId)])
  const owner = vendor.owner_person_id ? await env.DB.prepare('SELECT p.name,d.departed_at FROM people p LEFT JOIN people_departures d ON d.person_id=p.id WHERE p.id=?').bind(vendor.owner_person_id).first<{ name: string; departed_at: string | null }>() : null
  const answers = Object.fromEntries(await Promise.all(requests.filter(r => r.kind === 'questionnaire').map(async r => [r.id, await answersOf(env, r.id)] as const)))
  return {
-  vendor, owner_name: owner?.name ?? null, owner_left_at: owner?.departed_at ?? null, profile, documents: docs, requests, approvals, answers, templates: await templates(env),
+  vendor, owner_name: owner?.name ?? null, owner_left_at: owner?.departed_at ?? null, profile, documents: docs, requests, approvals, reassessments, answers, templates: await templates(env),
   subprocessors: (await env.DB.prepare('SELECT * FROM vendor_subprocessors WHERE vendor_id=? ORDER BY added_at,rowid').bind(vendorId).all<Record<string, string | null>>()).results,
   links: await linksOf(env, vendorId), events: await linkEvents(env, vendorId), findings: await findingsOf(env, vendorId),
   assertions: (await env.DB.prepare('SELECT * FROM vendor_assertions WHERE vendor_id=? ORDER BY recorded_at,rowid').bind(vendorId).all<Record<string, string | null>>()).results,

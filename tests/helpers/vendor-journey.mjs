@@ -185,7 +185,9 @@ export async function vendorJourney(app, owner, get, person, runtime) {
  // Reassess: closing the condition and deciding again.
  await owner(`/api/vendors/${acme.id}/approvals/${approval.id}/condition`, { note: 'MFA enforced; evidence attached' }, 200)
  await owner(`/api/vendors/${acme.id}/approvals/${approval.id}/condition`, { note: 'again' }, 404)
- const renewed = await owner(`/api/vendors/${acme.id}/approvals`, { decision: 'approved', rationale: 'Reassessed at renewal', approver_person_id: approver.id })
+ const due = detail.reassessments.find(c => c.kind === 'review_due')
+ assert.equal(due.prior_approval_id, approval.id)
+ const renewed = await owner(`/api/vendors/${acme.id}/approvals`, { decision: 'approved', rationale: 'Reassessed at renewal', approver_person_id: approver.id, reassessment_id: due.id })
  assert.ok(renewed.reassess_by > '2027-02-02'); assert.equal((await get(`/api/vendors/${acme.id}`)).standing.reassessment, 'current')
  // LOG-001: every sensitive action carries its actor, outcome and revision.
  const actions = (await app.db.prepare("SELECT action,actor_kind,revision FROM product_audit WHERE action LIKE 'vendor.%'").all()).results
@@ -201,7 +203,7 @@ export async function vendorJourney(app, owner, get, person, runtime) {
   const restored = await target.fetch('/api/archive/restore', { method: 'POST', headers: { origin: target.origin, 'content-type': 'application/octet-stream', 'x-evidence-confirm': 'restore', 'x-evidence-erasure-history': 'unverified acknowledged' }, body: exported })
   assert.equal(restored.status, 200, await restored.text())
   const copy = await (await target.fetch(`/api/vendors/${acme.id}`)).json()
-  for (const key of ['profile', 'documents', 'requests', 'findings', 'approvals', 'assertions', 'subprocessors', 'answers']) assert.deepEqual(copy[key], before[key], key)
+ for (const key of ['profile', 'documents', 'requests', 'findings', 'approvals', 'reassessments', 'assertions', 'subprocessors', 'answers']) assert.deepEqual(copy[key], before[key], key)
   for (const id of imported) assert.deepEqual((await (await target.fetch('/api/vendor-templates')).json()).templates.find(t => t.id === id), (await get('/api/vendor-templates')).templates.find(t => t.id === id))
   assert.equal(copy.links.length, before.links.length); assert.ok(copy.links.every(l => l.closed_at))
   assert.equal(sha(Buffer.from(await (await target.fetch(`/app/vendors/${acme.id}/documents/${soc2Row.id}/download`)).arrayBuffer())), sha(soc2v1))

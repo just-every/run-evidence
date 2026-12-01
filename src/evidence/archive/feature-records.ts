@@ -53,6 +53,13 @@ export async function validateFeatureRecords(env:Store,id:string) {
  }
  for(const [decision,proposal,key]of [['questionnaire_approvals','questionnaire_drafts','draft_id'],['tailoring_decisions','tailoring_proposals','proposal_id']])if(await env.DB.prepare(`SELECT 1 FROM ${t(decision)} d JOIN ${t(proposal)} p ON p.id=d.${key} WHERE d.snapshot_hash<>p.snapshot_hash LIMIT 1`).first())fail('Retained approval does not name its exact proposal.')
  if(await env.DB.prepare(`SELECT 1 FROM ${t('vendor_review_decisions')} d JOIN ${t('vendor_document_reviews')} r ON r.id=d.review_id WHERE d.snapshot_hash<>r.snapshot_hash LIMIT 1`).first())fail('Vendor decision does not approve its exact proposal.')
+ if(await env.DB.prepare(`SELECT 1 FROM ${t('vendor_reassessments')} r
+  JOIN ${t('vendor_approvals')} a ON a.id=r.prior_approval_id
+  LEFT JOIN ${t('vendor_approvals')} d ON d.id=r.decision_id
+  WHERE a.vendor_id<>r.vendor_id OR a.decision NOT IN ('approved','conditional') OR a.decided_at>r.opened_at
+   OR (r.kind='review_due' AND a.reassess_by>substr(r.opened_at,1,10))
+   OR d.vendor_id<>r.vendor_id OR d.decided_at<r.opened_at LIMIT 1`).first())fail('Invalid retained vendor reassessment approval or decision.')
+ if(await env.DB.prepare(`SELECT 1 FROM ${t('vendor_reassessments')} WHERE kind='review_due' GROUP BY prior_approval_id HAVING count(*)>1 LIMIT 1`).first())fail('Duplicate retained vendor review cycle.')
  if(await env.DB.prepare(`SELECT 1 FROM ${t('privacy_erased_exhibits')} e JOIN ${t('privacy_requests')} r ON r.id=e.request_id WHERE r.state NOT IN ('pending','complete','partial') OR
   (r.kind='exhibit' AND r.subject_id<>e.exhibit_id) OR
   (r.kind<>'exhibit' AND NOT EXISTS(SELECT 1 FROM json_each(r.snapshot_json,'$.items') item
