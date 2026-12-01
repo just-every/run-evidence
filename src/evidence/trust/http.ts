@@ -1,3 +1,5 @@
+import { approveReportRequest, exportNdaAcceptances, ownerReports, publishReport, revokeReportRequest, withdrawReport } from './reports'
+import { ownerReportsPage } from './report-view'
 import { approveNda, draftNda, ndaVersions } from './nda'
 import { ownerNdaPage } from './nda-view'
 import { linkDependency,assertDependencies,replacement } from '../agent/promises'
@@ -13,7 +15,21 @@ import { flushTrustDeliveries } from './delivery'
 import { ownerTrustPage,ownerUpdatePage } from './owner-view'
 const both=(p:string)=>new RegExp(`^/(?:app|api)/trust${p}$`),id=`(${uuid})`
 export function trustHandler(clock:()=>Date=()=>new Date()) {
+ const reportPage='/app/trust/reports'
  const routes:Route[]=[
+  {method:'GET',pattern:both('/reports'),run:async c=>{const data=await ownerReports(c.env);return c.isApi?json(data):ownerReportsPage(data,c.actor.name,c.now)}},
+  {method:'POST',pattern:both('/reports'),errorReturn:reportPage,run:async c=>done(c,reportPage,await publishReport(c.env,c.actor,await readInput(c.request),c.now),201)},
+  {method:'POST',pattern:both(`/reports/${id}/withdraw`),errorReturn:reportPage,run:async(c,m)=>done(c,reportPage,await withdrawReport(c.env,c.actor,m[1],c.now))},
+  {method:'POST',pattern:both(`/report-requests/${id}/revoke`),errorReturn:reportPage,run:async(c,m)=>done(c,reportPage,await revokeReportRequest(c.env,c.actor,m[1],c.now))},
+  {method:'POST',pattern:both(`/report-requests/${id}/approve`),errorReturn:reportPage,run:async(c,m)=>{
+   const result=await approveReportRequest(c.env,c.actor,m[1],await readInput(c.request),c.now)
+   return c.isApi?json(result,201):reviewFrame('Report access approved',`<h1>Report access approved</h1><p>Send this private link to ${escape(result.email)} after verifying the address. The link is shown once and expires ${escape(result.expires_at)}.</p><p><a href="${escape(result.url)}">${escape(result.url)}</a></p><p><a href="${reportPage}">Restricted reports</a></p>`,true,c.actor.name)
+  }},
+  {method:'GET',pattern:both('/nda/acceptances/export'),run:async c=>{
+   const result=json(await exportNdaAcceptances(c.env,c.actor,c.now))
+   result.headers.set('content-disposition','attachment; filename="nda-acceptances.json"')
+   return result
+  }},
   {method:'GET',pattern:both('/nda'),run:async c=>{const versions=await ndaVersions(c.env);return c.isApi?json({versions}):ownerNdaPage(versions,c.actor.name)}},
   {method:'POST',pattern:both('/nda'),errorReturn:'/app/trust/nda',run:async c=>done(c,'/app/trust/nda',await draftNda(c.env,c.actor,await readInput(c.request),c.now),201)},
   {method:'POST',pattern:both('/nda/([1-9]\\d{0,8})/approve'),errorReturn:'/app/trust/nda',run:async(c,m)=>done(c,'/app/trust/nda',await approveNda(c.env,c.actor,Number(m[1]),await readInput(c.request),c.now))},

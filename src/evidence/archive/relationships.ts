@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { validateEngagements } from '../review/engagement/validate'
 import { classIds } from '../import/bundle/classes'
 import { validateFeatureRecords } from './feature-records'
@@ -15,6 +16,8 @@ export function baseRow(table:string,row:Record<string,any>) {
   let source:any;try{source=JSON.parse(row.source_json)}catch{fail('Invalid promise source snapshot.')}
   if(!['answer','trust'].includes(row.subject_kind)||!source||typeof source.kind!=='string'||typeof source.source_id!=='string'||typeof source.quote!=='string'||typeof source.href!=='string'||!/^\/app\//.test(source.href)||! /^[a-f0-9]{64}$/.test(source.fingerprint))fail('Invalid promise dependency.')
  }
+ if(table==='trust_nda_versions'&&(!timestamp(row.drafted_at)||(row.approved_at!==null&&(!timestamp(row.approved_at)||row.approved_at<row.drafted_at))))fail('Invalid NDA version dates.')
+ if(table==='trust_nda_acceptances'&&(!timestamp(row.accepted_at)||(row.ip_address!==null&&(typeof row.ip_address!=='string'||!isIP(row.ip_address)))))fail('Invalid NDA acceptance facts.')
  if(!Object.hasOwn(columns,table))return
  for(const c of columns[table as keyof typeof columns]){const v=row[c];if(v===null&&nullable.has(table+'.'+c))continue;if(table==='exhibits'&&c==='size'){if(!Number.isSafeInteger(v)||v<1||v>10*1024*1024)fail('Invalid exhibit size.');continue}if(typeof v!=='string'||!v||v.length>(c==='source'?1000:1024))fail('Invalid custody field.');if((c==='id'||c.endsWith('_id')||['added_by','supersedes'].includes(c))&&!/^[A-Za-z0-9_-]{1,128}$/.test(v))fail('Invalid record identity.');if(c.endsWith('_at')&&!timestamp(v))fail('Invalid custody timestamp.')}
  if(table==='controls'&&!(groups as readonly unknown[]).includes(row.group_name))fail('Unknown control group.')
@@ -28,6 +31,9 @@ export async function validateRelationships(env:Store,id:string) {
  const checks:{statement:D1PreparedStatement;message:string}[]=[]
  const invalid=(sql:string,message:string)=>{checks.push({statement:env.DB.prepare(sql),message})}
  invalid(`SELECT 1 FROM ${t('promise_dependencies')} d WHERE (d.subject_kind='answer' AND NOT EXISTS(SELECT 1 FROM ${t('questionnaire_drafts')} a WHERE a.id=d.subject_id)) OR (d.subject_kind='trust' AND NOT EXISTS(SELECT 1 FROM ${t('trust_updates')} u WHERE u.id=d.subject_id)) LIMIT 1`,'Promise dependency has no exact subject revision.')
+ invalid(`SELECT 1 FROM ${t('trust_nda_acceptances')} a JOIN ${t('trust_nda_versions')} v ON v.version=a.version
+  JOIN ${t('trust_report_requests')} q ON q.id=a.request_id
+  WHERE v.approved_at IS NULL OR q.approved_at IS NULL OR a.accepted_at<v.approved_at OR a.accepted_at<q.approved_at OR a.accepted_at>=q.expires_at LIMIT 1`,'NDA acceptance does not match an approved version and request.')
  invalid(`SELECT 1 FROM ${t('exhibits')} e WHERE NOT EXISTS(SELECT 1 FROM ${t('receipts')} r WHERE r.exhibit_id=e.id) LIMIT 1`,'Exhibit has no immutable receipt.')
  invalid(`SELECT 1 FROM ${t('receipts')} r JOIN ${t('receipts')} old ON old.id=r.supersedes WHERE old.requirement_id<>r.requirement_id OR old.id=r.id LIMIT 1`,'Invalid receipt supersession.')
  invalid(`WITH RECURSIVE chain(start,id) AS (SELECT id,supersedes FROM ${t('receipts')} WHERE supersedes IS NOT NULL UNION SELECT chain.start,r.supersedes FROM chain JOIN ${t('receipts')} r ON r.id=chain.id WHERE r.supersedes IS NOT NULL) SELECT 1 FROM chain WHERE start=id LIMIT 1`,'Cyclic receipt supersession.')

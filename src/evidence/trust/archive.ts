@@ -21,7 +21,13 @@ export const trustTables=Object.keys(trustColumns)
 export const ndaColumns = {
  trust_nda_versions:['version','body','drafted_by','drafted_name','drafted_at','approved_by','approved_name','approved_at','approval_reason'],
 } as const
+export const reportColumns = {
+ trust_reports:['id','receipt_id','title','published_by','published_at','withdrawn_at'],
+ trust_report_requests:['id','report_id','name','email','company','requested_at','approved_by','approved_at','approval_reason','expires_at','revoked_at'],
+ trust_nda_acceptances:['request_id','version','ip_address','accepted_at','assent'],
+} as const
 export const trustLocal = {
+ trust_report_links:['request_id','token_hash'],
  trust_credentials:['id','kind','subject_id','token_hash','created_at','expires_at','used_at'],
  trust_mail_webhooks:['provider','secret_ciphertext','secret_iv','updated_by','updated_at'],
 } as const
