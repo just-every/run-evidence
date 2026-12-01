@@ -3595,7 +3595,7 @@
       "executable": false
     },
     "CONTRACT.md": {
-      "sha256": "479f13c5c4e2a87343204631a2739ab2a850385bbe8fc104680644d3a268319a",
+      "sha256": "c556b2c20297ce7728bd08a8bf4ecbd814046d1436ccfa5e4d364827158f1a2c",
       "executable": false
     },
     "DEMO.md": {
@@ -5031,7 +5031,7 @@
       "executable": false
     },
     "src/evidence/authz/roles.ts": {
-      "sha256": "efe339c64370b11d9284c013fef6232cc8c4290912cef26f4283c6a81f76e777",
+      "sha256": "578a159583e8f392272a88ec750825cbe4fcd4fbfeb5f55278325a5fd02e215f",
       "executable": false
     },
     "src/evidence/authz/scim.ts": {
@@ -6835,15 +6835,15 @@
       "executable": false
     },
     "src/evidence/vendor/diligence.ts": {
-      "sha256": "c16d973c63e5c03cb6df42a12069611b18f52daa06667d0ed39351a8a22d2ba4",
+      "sha256": "b8df706bdb61f2c9bc1b576d30026ff11ee7105d95488c1990c980bc04fe406d",
       "executable": false
     },
     "src/evidence/vendor/http.ts": {
-      "sha256": "784ecfe103153a54fa0d529a980a6680e5c447fc305e72ef6f6416a5572f2ece",
+      "sha256": "b24722c1c12fd43d753f736e0ffc86a3fcb36f53bb6c76cfa5935d84dd3da681",
       "executable": false
     },
     "src/evidence/vendor/reassessment.ts": {
-      "sha256": "271a8ba448444c48b20bd0b966cafe3e9a85a1b72e4827a56d3754aebceb10ac",
+      "sha256": "cc665d9058a9b93cc88c7ea9cbf3077e80726ce3f9445a03178e33018c016bd6",
       "executable": false
     },
     "src/evidence/vendor/review-http.ts": {
@@ -6859,7 +6859,7 @@
       "executable": false
     },
     "src/evidence/vendor/storage.ts": {
-      "sha256": "1ca37b4beb9689736e9d424ac4244d06ad166aa8e03c1dbf99ed987a2ad25102",
+      "sha256": "846491dd758c4d6f109d732a05a57516eea4577b3b871b67d11a54a1db1da7b9",
       "executable": false
     },
     "src/evidence/vendor/supplier-view.ts": {
@@ -6871,7 +6871,7 @@
       "executable": false
     },
     "src/evidence/vendor/view.ts": {
-      "sha256": "234ec172a64bc20112d36f0c4ee85ea7222db500346d48ffca82230f57af056b",
+      "sha256": "20e9160bdc116557a58e4cc39501c491828e13bf0fb450bdbc6d5311a9a20353",
       "executable": false
     },
     "src/evidence/vendor/workbook.ts": {
@@ -8463,11 +8463,11 @@
       "executable": false
     },
     "tests/helpers/vendor-journey.mjs": {
-      "sha256": "9cc46083161940bc3d16fdc964b5287a6337da7492f8ecfdb05145226a27e14c",
+      "sha256": "f07ab2dc27b3c536f603e5352bebbab5bd7e3e60ab373f4922db00a2e9634ca2",
       "executable": false
     },
     "tests/helpers/vendor-reassessment-journey.mjs": {
-      "sha256": "8cd678e068df3fdd4b94baf0ddbde366b1c5f765e107bcdc25fc8b323c99a32a",
+      "sha256": "4713dc165d766c8c0e663dbe0f3190c0928673028cb25ab3704ca4616c098113",
       "executable": false
     },
     "tests/helpers/vendor-review-journey.mjs": {
@@ -8639,7 +8639,7 @@
       "executable": false
     },
     "tests/vendor-browser.mjs": {
-      "sha256": "ac835dc11da830b07f600b786ee6ec14c6ada24ebe1e1023431692fac371008e",
+      "sha256": "f5f9b9f10137b585f021191cf8847fedbb4cf2cf8cc4ecb5b69341682c515ac9",
       "executable": false
     },
     "tests/vulns.mjs": {

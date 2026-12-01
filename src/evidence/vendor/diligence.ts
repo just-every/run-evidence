@@ -9,6 +9,7 @@ import { tokenDigest } from '../review/storage'
 import { shipped, type Question, type Template, type TemplateData } from './caiq'
 import { decodeAnswer } from './workbook'
 import { documentKinds, kindLabels, profileOf, requireVendor, type DocumentRow } from './storage'
+import { dueReassessment } from './reassessment'
 // VENDOR-001 diligence: requests sent through expiring supplier links, owner-built
 // templates, findings, approvals with expiring conditions and reassessment.
 export const requestKinds = [...documentKinds.filter(k => k !== 'contract' && k !== 'bridge'), 'contract', 'questionnaire'] as const
@@ -143,6 +144,7 @@ export interface ApprovalRow { id: string; vendor_id: string; decision: 'approve
 export const approvalsOf = async (env: Bindings, vendor: string) => (await env.DB.prepare('SELECT a.*,p.name AS approver_name FROM vendor_approvals a LEFT JOIN people p ON p.id=a.approver_person_id WHERE a.vendor_id=? ORDER BY a.decided_at,a.rowid').bind(vendor).all<ApprovalRow>()).results
 export async function approve(env: Bindings, actor: Actor, vendorId: string, input: Input, now: Date) {
  const vendor = await requireVendor(env, vendorId), profile = await profileOf(env, vendorId)
+ if (input.profile_revision !== undefined && input.profile_revision !== String(profile?.revision ?? 0)) throw new Refusal('The vendor profile changed. Refresh and review again.', 409)
  const caseId = text(input, 'reassessment_id', 80, true) || null
  const decision = oneOf(input, 'decision', ['approved', 'conditional', 'declined'] as const), rationale = text(input, 'rationale', 2000)
  const conditions = text(input, 'conditions', 1000, decision !== 'conditional')
@@ -162,17 +164,20 @@ export async function approve(env: Bindings, actor: Actor, vendorId: string, inp
  if (!(typeof input.reassess_by === 'string' && input.reassess_by) && profile?.renewal_date && profile.renewal_date > day(now) && profile.renewal_date < reassess) reassess = profile.renewal_date
  if (!validDate(reassess) || reassess <= day(now)) throw new Refusal('The reassessment date must be in the future.')
  const id = crypto.randomUUID()
- const saved = await env.DB.batch([
+ // The deadline applies even if Cron has yet to run. Open the case before a
+ // decision can supersede the due approval, in the same transaction.
+ const [, , saved] = await env.DB.batch([
+  ...dueReassessment(env, vendorId, now),
   env.DB.prepare(`INSERT INTO vendor_approvals(id,vendor_id,decision,rationale,approver_person_id,conditions,condition_expires_on,reassess_by,exceptions_json,decided_by,decided_at)
    SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11
    WHERE (SELECT revision FROM vendor_profiles WHERE vendor_id=?2) IS ?12 AND (
     (?13 IS NULL AND NOT EXISTS(SELECT 1 FROM vendor_reassessments WHERE vendor_id=?2 AND decision_id IS NULL)) OR
-    EXISTS(SELECT 1 FROM vendor_reassessments WHERE id=?13 AND vendor_id=?2 AND decision_id IS NULL)
+    EXISTS(SELECT 1 FROM vendor_reassessments WHERE id=?13 AND vendor_id=?2 AND decision_id IS NULL AND opened_at<=?11)
    )`).bind(id, vendorId, decision, rationale, approver, conditions, conditionExpires, reassess, JSON.stringify(exceptions), actor.name, now.toISOString(), profile?.revision ?? null, caseId),
   auditStatement(env, actor, 'vendor.' + decision, 'vendor:' + vendorId, now, 'succeeded', `${vendor.name}; reassess by ${reassess}${caseId ? '; reassessment ' + caseId : ''}${exceptions.length ? '; ' + exceptions.length + ' exception(s)' : ''}`, { reason: rationale, revision: id, afterChange: true }),
   ...(caseId ? [env.DB.prepare('UPDATE vendor_reassessments SET decision_id=?1 WHERE id=?2 AND vendor_id=?3 AND decision_id IS NULL AND EXISTS(SELECT 1 FROM vendor_approvals WHERE id=?1)').bind(id, caseId, vendorId)] : []),
  ])
- if (!saved[0].meta.changes) throw new Refusal(caseId ? 'This reassessment is no longer open for this vendor or its profile changed. Refresh and review again.' : 'The vendor profile changed or a reassessment needs a decision. Refresh and review again.', 409)
+ if (!saved.meta.changes) throw new Refusal(caseId ? 'This reassessment is no longer open for this vendor or its profile changed. Refresh and review again.' : 'The vendor profile changed or a reassessment needs a decision. Refresh and review again.', 409)
  return { id, reassess_by: reassess, exceptions, ...(caseId ? { reassessment_id: caseId } : {}) }
 }
 export async function closeCondition(env: Bindings, actor: Actor, vendor: string, approval: string, input: Input, now: Date) {

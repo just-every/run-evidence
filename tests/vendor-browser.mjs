@@ -1,3 +1,4 @@
+import { reassessmentBrowser } from './helpers/vendor-reassessment-journey.mjs'
 import { xlsx } from './helpers/xlsx.mjs'
 import { socReport,pdfFixture } from './helpers/pdf-fixture.mjs'
 // VENDOR-001: the vendor register, a vendor's diligence page and the supplier link screens.
@@ -140,6 +141,7 @@ try {
   await page.getByLabel('Named approver', { exact: true }).selectOption({ label: 'Dana Okafor · dana@northstar.test' })
   await page.getByRole('button', { name: 'Record decision' }).click()
   await page.getByText('conditionally approved').first().waitFor(); await capture('vendor-approved')
+  await reassessmentBrowser(page, person.id, width, capture)
   await page.goto(origin+`/app/vendors/${vendor.id}`)
   const response=page.locator('details').filter({has:page.locator('summary').filter({hasText:/submitted.*supplier-asserted/})}).last()
   await response.locator('summary').click()

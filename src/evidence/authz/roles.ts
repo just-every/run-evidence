@@ -24,6 +24,7 @@ const approvalPath = /\/(?:decision|acceptances)$/
 const policyDecision = /^\/(?:app|api)\/policies\/([a-f0-9-]{36})\/revisions\/([a-f0-9-]{36})\/decision$/
 const tailoringDecision = /^\/(?:app|api)\/tailoring\/([a-f0-9-]{36})\/decision$/
 const riskAcceptance = /^\/(?:app|api)\/risks\/([a-f0-9-]{36})\/acceptances$/
+const vendorApproval = /^\/(?:app|api)\/vendors\/[a-f0-9-]{36}\/approvals(?:\/[a-f0-9-]{36}\/condition)?$/
 export const rolesPath = /^\/(?:app|api)\/roles(?:\/|$)/
 const exportPath = /(?:\/export|\.csv|\.xlsx)(?:$|\?)/
 
@@ -35,6 +36,7 @@ export function doorOf(method: string, path: string): Door {
  if (rolesPath.test(path)) return 'roles'
  if (evidencePath.test(path) && (['GET', 'HEAD'].includes(method) || path.endsWith('/uploads'))) return 'evidence'
  if (exportPath.test(path)) return 'owner'
+ if (method === 'POST' && vendorApproval.test(path)) return 'owner'
  if (policyDecision.test(path) && method === 'POST') return 'approve-policy'
  if (riskAcceptance.test(path) && method === 'POST') return 'approve-risk'
  if (tailoringDecision.test(path) && method === 'POST') return 'approve-tailoring'
