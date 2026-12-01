@@ -63,7 +63,7 @@ export function programHandler(clock: () => Date) {
    const row = await requireProgram(c.env, m[1])
    if (row.framework !== 'soc2') throw new Refusal('First scan is available for SOC 2 programs.', 404)
    const result = await scanProgram(c.env, row, c.now)
-   await auditStatement(c.env, c.actor, 'program.scanned', 'program:' + row.id, c.now, 'succeeded', `${result.checks.length} enabled checks run`).run()
+   await auditStatement(c.env, c.actor, 'program.scanned', 'program:' + row.id, c.now, result.incompleteChecks.length ? 'failed' : 'succeeded', `${result.checks.length} enabled checks completed, ${result.incompleteChecks.length} did not complete`).run()
    return c.isApi ? json(result) : scanPage(row, result, c.actor.name)
   } },
   { method: 'POST', pattern: both(`/programs/${id}`), run: async (c, m) => { await updateProgram(c.env, c.actor, m[1], await readInput(c.request), c.now); return done(c, '/app/programs/' + m[1], { updated: true }) } },

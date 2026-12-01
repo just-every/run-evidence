@@ -14,8 +14,8 @@ const gaps: [MarkName | 'policies', string, number, string][] = [
 
 export function FirstScan() {
   return <Band id="first-scan" className="band-half band-scan">
-    <Head id="first-scan" eyebrow="Mar 4&nbsp;· Day one" title="Every gap, found on day one."
-      lede="Connect your cloud, code, identity, HR and device systems once. The first scan tests every SOC&nbsp;2&nbsp;control and names what fails." />
+    <Head id="first-scan" eyebrow="Mar 4&nbsp;· Day one" title="Find your first SOC 2 gaps."
+      lede="Run the enabled checks in your SOC 2 program. See failed checks, unavailable sources, missing proof and controls that still need testing." />
     <div className="scan-figure">
       <div className="card scan-card">
         <p className="scan-when">First scan&nbsp;· Mar 4, 10:12&nbsp;AM</p>
