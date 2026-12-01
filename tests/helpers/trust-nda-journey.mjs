@@ -88,7 +88,7 @@ export async function trustNdaJourney(app) {
   assert.deepEqual((await get(exportPath)).acceptances,[])
   await app.setSettings({AUTH_LOCAL:'false'})
   try {
-   assert.equal((await send(access+'/accept',{version:1,assent:'yes'},{cookie:'','x-forwarded-for':'198.51.100.2'})).status,503)
+   assert.equal((await send(access+'/accept',{version:1,assent:'yes'},{cookie:'','cf-connecting-ip':'invalid','x-forwarded-for':'198.51.100.2'})).status,503)
    assert.equal((await visitor(access+'/download')).status,403)
   } finally { await app.setSettings({AUTH_LOCAL:'true'}) }
   const accepted=await app.fetch(access+'/accept',{method:'POST',headers:{cookie:'',origin:'null','sec-fetch-site':'same-origin','content-type':'application/x-www-form-urlencoded','cf-connecting-ip':'203.0.113.7','x-forwarded-for':'198.51.100.2'},body:'version=1&assent=yes'})
