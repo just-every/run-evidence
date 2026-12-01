@@ -26,6 +26,7 @@ const tailoringDecision = /^\/(?:app|api)\/tailoring\/([a-f0-9-]{36})\/decision$
 const riskAcceptance = /^\/(?:app|api)\/risks\/([a-f0-9-]{36})\/acceptances$/
 export const rolesPath = /^\/(?:app|api)\/roles(?:\/|$)/
 const exportPath = /(?:\/export|\.csv|\.xlsx)(?:$|\?)/
+const programScanPath = /^\/(?:app|api)\/programs\/[a-f0-9-]{36}\/scan$/
 
 export type Door = 'privacy' | 'owner' | 'evidence' | 'read' | 'write' | 'approve-policy' | 'approve-risk' | 'approve-tailoring' | 'roles'
 // The proof desk: requirements, receipts and uploads. Scoped roles reach only their controls here.
@@ -34,7 +35,7 @@ export function doorOf(method: string, path: string): Door {
  if (/^\/(?:app|api)\/privacy(?:\/|$)/.test(path)) return 'privacy'
  if (rolesPath.test(path)) return 'roles'
  if (evidencePath.test(path) && (['GET', 'HEAD'].includes(method) || path.endsWith('/uploads'))) return 'evidence'
- if (exportPath.test(path)) return 'owner'
+ if (exportPath.test(path) || programScanPath.test(path)) return 'owner'
  if (policyDecision.test(path) && method === 'POST') return 'approve-policy'
  if (riskAcceptance.test(path) && method === 'POST') return 'approve-risk'
  if (tailoringDecision.test(path) && method === 'POST') return 'approve-tailoring'

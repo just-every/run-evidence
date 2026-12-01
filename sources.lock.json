@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "dea58f54a71b937d46c2382287e0ac9c5bb3cbd6bab84eb003413a61e905dce9",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3218,6 +3218,8 @@
           "src/evidence/program/readiness-view.ts",
           "src/evidence/program/readiness.ts",
           "src/evidence/program/report-filters.ts",
+          "src/evidence/program/scan-view.ts",
+          "src/evidence/program/scan.ts",
           "src/evidence/program/schedule.ts",
           "src/evidence/program/storage.ts",
           "src/evidence/program/view.ts",
@@ -3700,7 +3702,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "dea58f54a71b937d46c2382287e0ac9c5bb3cbd6bab84eb003413a61e905dce9",
       "executable": false
     },
     "LICENSE": {
@@ -4576,7 +4578,7 @@
       "executable": false
     },
     "scripts/generate-edition.mjs": {
-      "sha256": "e4efa1d0809d9d244cb2fc22bb7282b659aa89aed6c0dab4a350b53ea9d43a6f",
+      "sha256": "ced56cc4696503e35facf6de63f4ccea989b193ff32638cb9bd8535228c727bb",
       "executable": false
     },
     "scripts/install-portal-browsers.mjs": {
@@ -5024,7 +5026,7 @@
       "executable": false
     },
     "src/evidence/authz/roles.ts": {
-      "sha256": "efe339c64370b11d9284c013fef6232cc8c4290912cef26f4283c6a81f76e777",
+      "sha256": "6161615a44ec0a838de5162401e02fbe7e6304da2afd1782548bcbe0df7dda50",
       "executable": false
     },
     "src/evidence/authz/scim.ts": {
@@ -6464,7 +6466,7 @@
       "executable": false
     },
     "src/evidence/program/http.ts": {
-      "sha256": "d891bf44a044ade6fe83a54fb6a28f5f329f1e752fda3572651fbea92f42c475",
+      "sha256": "b0c663f526629933a9c06b9c3da4da8fa2278160bda4dbab693acedf9b9d285c",
       "executable": false
     },
     "src/evidence/program/labels.ts": {
@@ -6503,6 +6505,14 @@
       "sha256": "f5543792881c91995341ba02fcea61b1781b60d94cf419ced20a2b44776e8809",
       "executable": false
     },
+    "src/evidence/program/scan-view.ts": {
+      "sha256": "40bdebd08eb244cba2be2a1c64a023ca1dd54404194ca3b67e972af671952f98",
+      "executable": false
+    },
+    "src/evidence/program/scan.ts": {
+      "sha256": "c000d84d79896b94002c42c5d5a572fd461853a575547fa2b561e4285f3934d6",
+      "executable": false
+    },
     "src/evidence/program/schedule.ts": {
       "sha256": "cf31ff2979bd2eade876f6c2d5f94f8b5df9bf5610153f8c0ce53b4c8495d481",
       "executable": false
@@ -6512,7 +6522,7 @@
       "executable": false
     },
     "src/evidence/program/view.ts": {
-      "sha256": "df36a5a14ad154c71554b72a4866ff7db0b21fa70f32396555fe5a75c9480434",
+      "sha256": "a5401fbc07fdfc1d6a20acf3160586eb6b9fa0619b4b1c117f8c176e62363b00",
       "executable": false
     },
     "src/evidence/remedy/http.ts": {
