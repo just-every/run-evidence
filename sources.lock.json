@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "a5b4a295204d698cba0c22f78bd8884942e8e8ca0420176ea1e197cf8fd3140d",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3117,6 +3117,7 @@
           "src/evidence/import/bundle/records.ts",
           "src/evidence/import/bundle/rows.ts",
           "src/evidence/import/bundle/secureframe.ts",
+          "src/evidence/import/bundle/vanta-documents.ts",
           "src/evidence/import/bundle/vanta.ts",
           "src/evidence/import/bundle/view.ts",
           "src/evidence/import/context.ts",
@@ -3496,6 +3497,7 @@
           "tests/helpers/training-browser.mjs",
           "tests/helpers/trust-availability-browser.mjs",
           "tests/helpers/trust-journey.mjs",
+          "tests/helpers/vanta-documents-journey.mjs",
           "tests/helpers/vendor-journey.mjs",
           "tests/helpers/vendor-review-journey.mjs",
           "tests/helpers/worker.ts",
@@ -3656,7 +3658,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "c3c459b97ee7586f085be1b0b443a9f485f673f1c7213847fdafc0278acfbc07",
+      "sha256": "50d89ff91eac06e0702c93f4886f92e116ed4a1c1e76f449891df68a464a8a05",
       "executable": false
     },
     "docs/OPERATIONS.md": {
@@ -3700,7 +3702,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "a5b4a295204d698cba0c22f78bd8884942e8e8ca0420176ea1e197cf8fd3140d",
       "executable": false
     },
     "LICENSE": {
@@ -6084,7 +6086,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/plan.ts": {
-      "sha256": "57d61d97e1c5794c91de06b4c35195ad6468c0d240c175812f8734b8859e31be",
+      "sha256": "3234e9d6f1402af659d9e424ef2f2e6c60a6b4e876adb9c29db0b35f2e6de9a5",
       "executable": false
     },
     "src/evidence/import/bundle/records.ts": {
@@ -6099,16 +6101,20 @@
       "sha256": "68e23202573476ca14ee0f9a5fe8c789c1caade7a9612ef14468101f7af92bfa",
       "executable": false
     },
+    "src/evidence/import/bundle/vanta-documents.ts": {
+      "sha256": "181f6afb315926e952d6b8c885ce5f9c65f713e8cacaf4cf1422694be9602087",
+      "executable": false
+    },
     "src/evidence/import/bundle/vanta.ts": {
       "sha256": "d9922f42cefbfba425496e6591c761901384d9a606f9ac4338bd2def4f62fd75",
       "executable": false
     },
     "src/evidence/import/bundle/view.ts": {
-      "sha256": "fd63714746379704354d9c36ec64196e40fd58fdab3eef0109db53ec8315ba13",
+      "sha256": "a424af1d093c84aba3fc9d03896e073639c5bb4b8634ab8befe1c5af99da2d56",
       "executable": false
     },
     "src/evidence/import/context.ts": {
-      "sha256": "610631b121389858a8012ce48bd17baa9f994589644b3e507395d3283be4dad7",
+      "sha256": "b85ca8255fc587b447418c69d63a3efd0f886c78d5b1258800d793c5b2a1b165",
       "executable": false
     },
     "src/evidence/import/html.ts": {
@@ -6116,7 +6122,7 @@
       "executable": false
     },
     "src/evidence/import/http.ts": {
-      "sha256": "0366ef26f777552b39eddc8c7d5612c3bbf784ff2bb323da70b1c469e08c8c72",
+      "sha256": "87d55bd683e6a95d404869ec7c52c8fda606bab455d6c02aa864c63a3b762248",
       "executable": false
     },
     "src/evidence/import/manifest.ts": {
@@ -6132,7 +6138,7 @@
       "executable": false
     },
     "src/evidence/import/storage.ts": {
-      "sha256": "247987a13e070f11513dd121f957dd2821bbe99a82edb6d5b01b28ca7cbd64a6",
+      "sha256": "3fc0097e1b31ace34f8e2dd90cd7ab9fe134a6e58001d97e7036508355127f4d",
       "executable": false
     },
     "src/evidence/import/targets.ts": {
@@ -6144,7 +6150,7 @@
       "executable": false
     },
     "src/evidence/import/view.ts": {
-      "sha256": "96ade9ad26ae08e319a3d5e82733b793f9a5f23462ef189a862fefde900a98c3",
+      "sha256": "9b7f35ded024fbc53ad560dc62da03eecb16c911a26fcf453ed98fd7b50f0d6e",
       "executable": false
     },
     "src/evidence/import/zip.ts": {
@@ -7892,7 +7898,7 @@
       "executable": false
     },
     "src/site/docs/pages.ts": {
-      "sha256": "e2cf17d982d8d5fe32689cba50dd6973b735ff1eeaa7d6cb5d3df168443f322b",
+      "sha256": "bc17164ff30b716bf1aab60292e57b8d2facfac34d73ca87bfbca5bdd6271c60",
       "executable": false
     },
     "src/site/document.tsx": {
@@ -8292,7 +8298,7 @@
       "executable": false
     },
     "tests/helpers/move-in-browser.mjs": {
-      "sha256": "e052475cc732bd44bb04363405ca057bf680ae451714ac0ca232e1e3a1281d98",
+      "sha256": "95ce112b6d59b1b0af0548a568846d730a361e44df74d4ab3543e9c0adbfb1ad",
       "executable": false
     },
     "tests/helpers/native-fields-fixture.mjs": {
@@ -8451,6 +8457,10 @@
       "sha256": "fc30c9008f90619872769f90e5d694434f6fe67ecf24f0e6843eef983c350f1d",
       "executable": false
     },
+    "tests/helpers/vanta-documents-journey.mjs": {
+      "sha256": "16ee748a432014cb3b4d1d1deb60066f4341006efdfd3090ed4bde488246ed74",
+      "executable": false
+    },
     "tests/helpers/vendor-journey.mjs": {
       "sha256": "24e968479b49200c77a4b8ddfa6f36c2ded2eab49b4f2e637881ad1ee0b23d13",
       "executable": false
@@ -8472,7 +8482,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "0d87d070bcade1eed258ebcf334bfbc7f63f51c77624a8648286a077592cb20c",
+      "sha256": "059bf0f3ac41a21c5ba48ab15f5acccd1dd665667cbe1e5ec2bc804df5f7938c",
       "executable": false
     },
     "tests/inventory-browser.mjs": {

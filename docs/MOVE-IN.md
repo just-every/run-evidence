@@ -1,8 +1,16 @@
 # Move in from Vanta, Drata or Secureframe
 
-Evidence reads each incumbent separately from its documented export, makes no provider calls and is not affiliated with any of them. Compatibility has been checked against fixtures built from each provider's published schema (Vanta's Manage and Auditor API responses, Secureframe's API responses, Drata's evidence package); this release has not been run against a live tenant, and the live-account journey is a named gap. Credentials are never read from a ZIP and nothing is connected by importing: reconnect each source from **Connections** to start fresh observations.
+Evidence reads each incumbent separately and makes no provider calls. The import tests use synthetic fixtures based on the published formats. Live tenant exports remain unverified. Keep credentials out of the source files and reconnect each source from **Connections** to start fresh observations.
 
-## Vanta and Secureframe
+## Vanta Documents
+
+In Vanta, open **Documents → More options → Export All**. In Evidence, open **Move in** and upload the downloaded ZIP under **Vanta Documents ZIP**. Review the file paths, sizes and SHA-256 digests. Select **Save review for approval**, confirm the inventory and select **Approve and import**. [Vanta export guide](https://help.vanta.com/en/articles/14998654-exporting-your-data-from-vanta)
+
+The ZIP and every document's original bytes and path are retained. After approval, select **Original exhibits** to download individual files. Evidence records the documents as imported history and leaves the proof desk unchanged. ZIP header metadata stays in the original ZIP. Vanta record IDs, owners, upload timestamps, control links and audit periods cannot be established from this export. Use the API pages import for available Vanta records and links.
+
+The ZIP may have up to 150 entries, 20 MiB compressed, 25 MiB expanded and 10 MiB per file. Unsafe paths, duplicate paths, encrypted entries, links and damaged archives are refused before staging. Uploading the same bytes reopens the existing review. **Undo** removes its active links while retaining the original files and import history.
+
+## Vanta and Secureframe API pages
 
 Upload one ZIP per incumbent under **Move in**. It holds the API list responses exactly as returned, one JSON file per page, under `vanta/` or `secureframe/` (see **Supported export shapes** in the product for the folder layout), plus any downloaded files (`vanta/documents/<id>/files/<upload id>`, `secureframe/files/<evidence id>`) and an optional `export-info.json` with `exported_at`. A malformed page refuses the whole ZIP; a malformed record is refused alone.
 
