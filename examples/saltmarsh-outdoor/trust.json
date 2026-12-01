@@ -1,0 +1,25 @@
+{
+  "settings": {
+    "postal_address": "Saltmarsh Outdoor Co., 10 Example Wharf, Rockland, ME 04841, USA (demo)",
+    "notice_days": 45,
+    "public_enabled": true,
+    "confirmations_enabled": false
+  },
+  "category": {
+    "name": "Returns & Refunds",
+    "slug": "returns-refunds"
+  },
+  "update": {
+    "category": "returns-refunds",
+    "title": "Handling return labels",
+    "body": "Our Rockland warehouse uses the order number to match returned gear to the original order. Staff remove shipping labels before packaging is recycled.",
+    "visibility": "public"
+  },
+  "subprocessor": {
+    "action": "add",
+    "name": "Example Returns Service",
+    "purpose": "Match returned packages to refund requests during the holiday peak.",
+    "data_categories": "Order numbers, return tracking numbers and customer contact details",
+    "location": "United States"
+  }
+}

@@ -12,7 +12,13 @@ import { ownerTrustPage,ownerUpdatePage } from './owner-view'
 const both=(p:string)=>new RegExp(`^/(?:app|api)/trust${p}$`),id=`(${uuid})`
 export function trustHandler(clock:()=>Date=()=>new Date()) {
  const routes:Route[]=[
-  {method:'GET',pattern:both(''),run:async c=>{const data=await trustOverview(c.env,c.now);return c.isApi?json(data):ownerTrustPage(data,c.actor.name,new URL(c.env.AUTH_ORIGIN).protocol==='https:')}},
+  {method:'GET',pattern:both(''),run:async c=>{
+   const data=await trustOverview(c.env,c.now)
+   const query=(c.url.searchParams.get('q')??'').trim().slice(0,200), needle=query.toLowerCase()
+   const names=new Map(data.categories.map(category=>[category.slug,category.name]))
+   const updates=query?data.updates.filter(update=>[update.title,update.category,names.get(update.category)??''].some(value=>value.toLowerCase().includes(needle))):data.updates
+   return c.isApi?json({...data,updates}):ownerTrustPage(data,c.actor.name,new URL(c.env.AUTH_ORIGIN).protocol==='https:',{query,updates})
+  }},
   {method:'POST',pattern:both('/settings'),run:async c=>done(c,'/app/trust',await saveSettings(c.env,c.actor,await readInput(c.request),c.now))},
   {method:'POST',pattern:both('/categories'),run:async c=>done(c,'/app/trust',await addCategory(c.env,c.actor,await readInput(c.request),c.now),201)},
   {method:'POST',pattern:both('/subscribers'),run:async c=>done(c,'/app/trust',await addSubscriptions(c.env,c.actor,await readInput(c.request),c.now),201)},

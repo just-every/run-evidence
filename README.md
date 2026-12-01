@@ -44,6 +44,26 @@ rer dev
 ```
 
 Check `package.json` for the current Node and pnpm pins if using a newer checkout.
+The first owner entry also provisions headless Chromium. Allow time for that
+download before looking for `RER_READY` and `RER_OPEN`.
+
+In a Linux container with a PID 1 that does not reap children, setup can
+report `Your application is running locally failed (Error).` after claiming
+the owner. Start the container with an init process if you control its launch.
+In an existing container, retry from the same checkout under a child reaper:
+
+```sh
+python3 scripts/with-child-reaper.py rer dev --foreground
+```
+
+Keep this command running while using the app. Stop it with `rer dev --stop`
+from another shell or interrupt the foreground command.
+
+## Adapt the seed
+
+Start with the [adaptation guide](docs/ADAPT-EVIDENCE.md). Follow the
+[Saltmarsh Outdoor Co. example](examples/saltmarsh-outdoor/README.md) to
+apply a local brand, a Trust update category and a notice policy.
 
 ## Run site and guides
 
@@ -95,7 +115,14 @@ rer run test:evidence
 rer verify
 ```
 
-Run touched test files during development; GitHub Verify runs all public-door checks. `tests/import.mjs` and `tests/agent.mjs` cover the new trust boundaries. Browser journeys use Chromium (`pnpm exec playwright install chromium`) at 1440 and 390. The integration checks use real local D1/R2, native sessions and the production HTTP handler. [ACCEPTANCE.md](ACCEPTANCE.md) is the first-release scope; [CONTRACT.md](CONTRACT.md) describes receipt and review semantics.
+Run touched test files during development. To check the adaptation example,
+run `node tests/adaptation.mjs` with the pinned Node and installed dependencies.
+RER installs the headless browser on first use. If pnpm is on PATH,
+`pnpm exec playwright install chromium` prefetches the checkout’s browser.
+Use `VERIFY_SHARD=core rer verify` for the quick Verify shard. Stop dev before
+Verify. The integrations use real local D1/R2, native sessions and the
+production HTTP handler. See [Operations](OPERATIONS.md) for source locks
+and [CONTRACT.md](CONTRACT.md) for receipt and review semantics.
 
 Local data is in `.wrangler/state`; credentials and runtime state are ignored. Research and acceptance screenshots are kept outside this public repository. No policy templates, framework mappings, certification, live collectors or payment features are included.
 

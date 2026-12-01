@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+  "manifest": "148673dd37062d3cf3db5ec632f4ba900603947074d3b373dd3909992b5cb019",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2734,6 +2734,7 @@
           "deploy-site.json",
           "deploy.json",
           "docs/ACCESS.md",
+          "docs/ADAPT-EVIDENCE.md",
           "docs/AGENT-COMMANDS.md",
           "docs/API.md",
           "docs/AUDITOR-API.md",
@@ -2755,6 +2756,9 @@
           "docs/TRACKERS.md",
           "docs/TRUST-UPDATES.md",
           "docs/USDP-CITATIONS.md",
+          "examples/saltmarsh-outdoor/README.md",
+          "examples/saltmarsh-outdoor/branding.json",
+          "examples/saltmarsh-outdoor/trust.json",
           "management/integration/deployment-spec.json",
           "migrations/core/0001_owner.sql",
           "migrations/core/0002_outbox.sql",
@@ -2935,9 +2939,11 @@
           "scripts/private-collector.mjs",
           "scripts/private-collector/git.mjs",
           "scripts/verify.mjs",
+          "scripts/with-child-reaper.py",
           "seed.json",
           "src/app.server.ts",
           "src/auth.server.ts",
+          "src/brand.ts",
           "src/branding.json",
           "src/demo-data.ts",
           "src/demo-tests.ts",
@@ -3394,6 +3400,7 @@
           "src/site/styles/timeline.css",
           "src/site/styles/trust.css",
           "tests/access.mjs",
+          "tests/adaptation.mjs",
           "tests/agent.mjs",
           "tests/api.mjs",
           "tests/archive.mjs",
@@ -3580,7 +3587,7 @@
       "executable": false
     },
     "AGENTS.md": {
-      "sha256": "c229c49253f098eaafca93502580bcd05d1ef2e61b23fcc3b520463f3e23bb1c",
+      "sha256": "216b5724cae53bdacfd7ed5de09c6b1d664ae208acf938a71ec53be0f00f0ff5",
       "executable": false
     },
     "base-copies.json": {
@@ -3613,6 +3620,10 @@
     },
     "docs/ACCESS.md": {
       "sha256": "88739edfb558a0c487f809b501562bfa97294ce4c264ffca51551d07c9112f87",
+      "executable": false
+    },
+    "docs/ADAPT-EVIDENCE.md": {
+      "sha256": "7b11d3f1cd535d03c81dd08fe67c9daddb0a7b13cca476c844ddc3d9485dd8be",
       "executable": false
     },
     "docs/AGENT-COMMANDS.md": {
@@ -3692,7 +3703,7 @@
       "executable": false
     },
     "docs/TRUST-UPDATES.md": {
-      "sha256": "fa1338b7724057d4e1cbca3e3e16fbc61d3d35e998c30a1300ae7a3638878ae8",
+      "sha256": "96e567bfadd096523f18e6da3f2989a75f4393958bc06a8fe9f3ecd6029d4e5d",
       "executable": false
     },
     "docs/USDP-CITATIONS.md": {
@@ -3700,7 +3711,19 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "71ec370d30b50d38872d2d0e643b24a9278e3df7f11b985b4f66e05aca618935",
+      "sha256": "148673dd37062d3cf3db5ec632f4ba900603947074d3b373dd3909992b5cb019",
+      "executable": false
+    },
+    "examples/saltmarsh-outdoor/branding.json": {
+      "sha256": "9dd6ccd71de42195b4a2340860e67b0d41b9248b6638a4a77ab2870d8508dc19",
+      "executable": false
+    },
+    "examples/saltmarsh-outdoor/README.md": {
+      "sha256": "4e72ecd8a34d73f53d22b12b26301a17c513d34597455090eab306cb66bc5f8e",
+      "executable": false
+    },
+    "examples/saltmarsh-outdoor/trust.json": {
+      "sha256": "fa81159e65694304b89e3fc77a58d808b5063fdc4b0a95472b098701ea704f7b",
       "executable": false
     },
     "LICENSE": {
@@ -4016,7 +4039,7 @@
       "executable": false
     },
     "OPERATIONS.md": {
-      "sha256": "8b90b374c4df3f2d51bf1d9a99cae1939773c65fa248cd1c3d507861faaa1363",
+      "sha256": "5779ccdd867945408012bef279fc6823123426394dabd1dff089c4ad23da6f25",
       "executable": false
     },
     "package.json": {
@@ -4072,7 +4095,7 @@
       "executable": false
     },
     "public/components.css": {
-      "sha256": "5cce733634a745a6969ed0489a5ab348f754662fc2a789526f878cb98b7251c6",
+      "sha256": "54af5a55daa1d6db1a098fa50bd899fcaecc98e207ef9a2ebd7be17bfc455117",
       "executable": false
     },
     "public/desk.css": {
@@ -4152,7 +4175,7 @@
       "executable": false
     },
     "public/review.css": {
-      "sha256": "8af952b49de3599c1e79427f95a2841dccff6b972630bf9fcde5f17a5a5b830e",
+      "sha256": "43cac337d00cc6dc9debfad7af9f062c9d35bf37927c45a7663bcdbe5ee6e640",
       "executable": false
     },
     "public/review.js": {
@@ -4372,7 +4395,7 @@
       "executable": false
     },
     "README.md": {
-      "sha256": "57c8d1eb6e92801060ee655c025733c4495757b8244fefc7a415324ea48714f7",
+      "sha256": "5a1c6217a22955cd01e96fafa86e19b5e67ed813dac1c0ab8830a401a202d64d",
       "executable": false
     },
     "RELEASE.json": {
@@ -4620,7 +4643,11 @@
       "executable": false
     },
     "scripts/verify.mjs": {
-      "sha256": "86c0b27f59c8c46422c31f59d73d4c99f6bf9ddea00e6536d4721e86f5107ec0",
+      "sha256": "9a3da025ca794cde7c7a191b41afa95ad32f8c504f00ea03cd97a920e72c6b4d",
+      "executable": false
+    },
+    "scripts/with-child-reaper.py": {
+      "sha256": "e058faaedd0c683bac793cdef4a9b3fdb06e156b0e29a1e30d982ded35faccb9",
       "executable": false
     },
     "SEED-COMMAND-CONTRACT.md": {
@@ -4733,6 +4760,10 @@
     },
     "src/base/theme-frame.ts": {
       "sha256": "b65a43496156ee6ebe86ab9d0158ea0d18659146aa1d22aaa380ac14d83d64d0",
+      "executable": false
+    },
+    "src/brand.ts": {
+      "sha256": "7ef7d776115ad372c92ca1bbfd98067f74ce5f00965e20dd29604d0a173a73bf",
       "executable": false
     },
     "src/branding.json": {
@@ -6596,7 +6627,7 @@
       "executable": false
     },
     "src/evidence/review/frame.ts": {
-      "sha256": "c1d7dad881b20bf7ec7c8f27a973a838351a85b6c688fedcbe5a967f16c919e3",
+      "sha256": "29f5c3b2358877d13bec16cfe86deccdefb83fe79c7b7a7447d61eb5f9549b5e",
       "executable": false
     },
     "src/evidence/review/http.ts": {
@@ -6684,7 +6715,7 @@
       "executable": false
     },
     "src/evidence/shell.ts": {
-      "sha256": "f181b373662726fa767bd0cbc632d1d34779cc94aad302f6c9a70098bb2c94bb",
+      "sha256": "22191baf242cb7f0a80d5be34e3d7f22ac7ed13ba062fd86cc8fe31c388de7b2",
       "executable": false
     },
     "src/evidence/storage.ts": {
@@ -6776,7 +6807,7 @@
       "executable": false
     },
     "src/evidence/trust/http.ts": {
-      "sha256": "41c76b9c716dddf68ce7d990d282d51656f145053f12d3d634a6c7fc6d2c7e7e",
+      "sha256": "1d013fb13aa6967cf041b71e2db1276408d502bafd4149aa327b4986382a5bcc",
       "executable": false
     },
     "src/evidence/trust/mail-verifier.d.mts": {
@@ -6792,7 +6823,7 @@
       "executable": false
     },
     "src/evidence/trust/owner-view.ts": {
-      "sha256": "c9b26aae7d66a289fdc46e4b022a715f30ee9f32dfa3ebb0bc5f4e9520d58ccf",
+      "sha256": "69e739d0f0173a14621d2fe070effb7425d48f15c9e89afd04f7b45ea4b7f78b",
       "executable": false
     },
     "src/evidence/trust/public-http.ts": {
@@ -6800,7 +6831,7 @@
       "executable": false
     },
     "src/evidence/trust/public-view.ts": {
-      "sha256": "0cda6f0169f494a5ba453f7d523bdf72bfdba25cc41163a8c02e5b4c34791163",
+      "sha256": "ad4a806efd669ff9b777e3ea6830651ed86d34eb2b7f7a52fa1df305d87249fe",
       "executable": false
     },
     "src/evidence/trust/subscribers.ts": {
@@ -6868,7 +6899,7 @@
       "executable": false
     },
     "src/evidence/view.ts": {
-      "sha256": "2a149f88ced2c6f1d992c79d6d4ce62a033afc18befadd225389eec7f6e53e18",
+      "sha256": "3aaae027f02afc37211dfe282cc7b6e5444986489609595dc15c0daa27f9622f",
       "executable": false
     },
     "src/evidence/visibility.ts": {
@@ -8041,6 +8072,10 @@
     },
     "tests/access.mjs": {
       "sha256": "7b2974a5b196cb6039cad30ba43b3cc19e9b5e20b4d926d6a472768951d30e93",
+      "executable": false
+    },
+    "tests/adaptation.mjs": {
+      "sha256": "2b2541ff8e8a6e6f0bcd6490de25c727eb1df87bd97e3757faf7808817b297d6",
       "executable": false
     },
     "tests/agent.mjs": {

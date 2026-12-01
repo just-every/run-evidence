@@ -2,9 +2,15 @@
 
 The owner opens `/app/trust` to draft category updates, approve publication and notification, add subscribers with a recorded reason, and prepare dated subprocessor changes. Settings holds the public switch, explicit visitor-confirmation authorization, business postal address, notice period and provider webhook configuration. The public center starts disabled. The homepage is unchanged.
 
+Add a category with a display name and a unique lowercase slug, then choose it
+when drafting an update. Search the owner update list by title, category name,
+or slug. `GET /api/trust?q=...` applies the same search to the returned updates.
+Use `/trust?category=<slug>` to filter published updates. The update JSON export
+retains the slug, and the full archive carries the display name and slug.
+
 Visitors use `/trust` to request categories and then explicitly confirm the emailed link. Confirmation GETs do not activate consent. Disabling public publication prevents notification sends; disabling publication or visitor confirmations also refuses activation of pending confirmation links. Neither switch changes existing consent history. Every message includes the postal address and a one-click unsubscribe. An owner cannot override withdrawal; a new visitor double opt-in is required. Subscriber and consent history exports are available at `/api/trust/subscribers/export`.
 
-Subprocessor approval publishes and queues the approved notice. Pending changes show their effective UTC date and become active only on that date. The notice period is rechecked at approval. Update publication cannot send a notification the owner did not approve. `/api/trust/updates/{id}/export` retains the exact draft, approver, publication and send times, notice fields and per-recipient delivery evidence.
+Subprocessor approval publishes and queues the approved notice. Pending changes show their effective UTC date and become active only on that date. The initial notice period is 30 days. A change to the setting applies to new drafts, and approval checks the period stored with that draft. Update publication cannot send a notification the owner did not approve. `/api/trust/updates/{id}/export` retains the exact draft, approver, publication and send times, notice fields and per-recipient delivery evidence.
 
 Mail uses the existing FOLLOWUP-001 Resend or SendGrid sender. Provider acceptance remains pending until a verified delivery event arrives. Resend Svix and SendGrid signatures protect the respective delivery-event doors under `/trust/mail/events/`. Repeated events are idempotent, conflicting identities are refused, and ambiguous sends are uncertain without automatic resend. The scheduler drains owner-approved queued notices; it never prepares or approves a notice.
 

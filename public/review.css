@@ -195,3 +195,5 @@ html.rer-themed main.public-review-main { width: 100%; max-width: 1440px; margin
  .rer-themed .import-evidence td::before { content: attr(data-label); display: block; margin-bottom: 4px; color: var(--app-label); font-size: 14px; }
 }
 .rer-themed .import-history-row .state-dot { background: var(--site-amber); border: 0; }
+
+.rer-themed .reviewer-header .app-brand { box-shadow: 0 2px var(--rer-brand-accent, transparent); }

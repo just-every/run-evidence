@@ -2,7 +2,7 @@ import type { OverdueHold } from './erase/holds'
 import type { RefusedForm } from './form-state'
 import { themeFrame } from '../base/theme-frame'
 import { fontHead } from '../base/font-head'
-import branding from '../branding.json'
+import { branding, brandTheme } from '../brand'
 import { cadences, groups, period, type Receipt } from './model'
 import type { desk } from './storage'
 import { appShell, shellFacts, type PageOptions } from './shell'
@@ -13,15 +13,16 @@ export type { PageOptions } from './shell'
 export const headers = { 'cache-control': 'no-store', 'referrer-policy': 'strict-origin', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' }
 
 export async function page(title: string, body: string, status = 200, options: PageOptions = {}) {
- const frame = await themeFrame({ href: '/rer-theme.css', productName: 'Evidence', accentColor: '#16181d' })
+ const frame = await themeFrame(brandTheme)
  const styles = ['/shell.css', '/components.css', '/desk.css', ...(options.styles ?? [])].map(href=>`<link rel="stylesheet" href="${escape(href)}">`).join('')
  const scripts = (options.scripts ?? []).map(src=>`<script src="${escape(src)}" defer></script>`).join('')
- return new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · Evidence</title>${fontHead}${frame.head}${styles}${scripts}</head><body class="evidence-app">${appShell(title, body, options, options.member ? null : await shellFacts())}</body></html>`, { status, headers: { ...headers, 'content-type':'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${scripts ? "script-src 'self'; connect-src 'self'; " : ''}${frame.policy}` } })
+ return new Response(`<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · ${escape(branding.name)}</title>${fontHead}${frame.head}${styles}${scripts}</head><body class="evidence-app">${appShell(title, body, options, options.member ? null : await shellFacts())}</body></html>`, { status, headers: { ...headers, 'content-type':'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${scripts ? "script-src 'self'; connect-src 'self'; " : ''}${frame.policy}` } })
 }
 // Signed out: the sign-in frame Base draws for /setup and local sign-in, never the owner chrome.
 export async function signedOutPage(request: Request) {
- const frame = await themeFrame({ href: '/rer-theme.css', productName: branding.name, accentColor: branding.primaryColor }), url = new URL(request.url)
- const body = `<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in required · Evidence</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>Owner sign-in required</h1><p>This page belongs to the owner of this Evidence installation. Sign in to open it.</p><p><a href="/signin?returnTo=${encodeURIComponent(url.pathname + url.search)}">Sign in to Evidence</a></p></main></body></html>`
+ const frame = await themeFrame(brandTheme), url = new URL(request.url)
+ const name = escape(branding.name)
+ const body = `<!doctype html><html lang="en"${frame.htmlClass}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Owner sign-in required · ${name}</title>${fontHead}${frame.head}</head><body><main>${frame.brand}<h1>Owner sign-in required</h1><p>This page belongs to the owner of this ${name} installation. Sign in to open it.</p><p><a href="/signin?returnTo=${encodeURIComponent(url.pathname + url.search)}">Sign in to ${name}</a></p></main></body></html>`
  return new Response(request.method === 'HEAD' ? null : body, { status: 401, headers: { ...headers, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': `default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; ${frame.policy}` } })
 }
 const options = (values: readonly string[]) => values.map(value => `<option>${escape(value)}</option>`).join('')
