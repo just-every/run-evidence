@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "54dce531bd86c00550fdd337c20e1f9b2c2f779d795a26e5aa376b6aa3b3430c",
+  "manifest": "6976c989b3a35ecf99476670e4a7b271fba95908a8d55987fc7b2ddd05f812d7",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3410,6 +3410,7 @@
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",
+          "tests/fixtures/sprinto/controls-report.csv",
           "tests/fixtures/vanta/bundle.mjs",
           "tests/followup.mjs",
           "tests/github.mjs",
@@ -3488,6 +3489,7 @@
           "tests/helpers/runtime.mjs",
           "tests/helpers/shortcut-webhook-journey.mjs",
           "tests/helpers/site-runtime.mjs",
+          "tests/helpers/sprinto-journey.mjs",
           "tests/helpers/step.mjs",
           "tests/helpers/tailoring-journey.mjs",
           "tests/helpers/tracker-fields-browser.mjs",
@@ -3657,7 +3659,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "c3c459b97ee7586f085be1b0b443a9f485f673f1c7213847fdafc0278acfbc07",
+      "sha256": "c29073d88d6d196ff330a48903acfc48491951fa97df8f6cd8b09af0c884ebbe",
       "executable": false
     },
     "docs/OPERATIONS.md": {
@@ -3701,7 +3703,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "54dce531bd86c00550fdd337c20e1f9b2c2f779d795a26e5aa376b6aa3b3430c",
+      "sha256": "6976c989b3a35ecf99476670e4a7b271fba95908a8d55987fc7b2ddd05f812d7",
       "executable": false
     },
     "LICENSE": {
@@ -7897,7 +7899,7 @@
       "executable": false
     },
     "src/site/docs/pages.ts": {
-      "sha256": "e2cf17d982d8d5fe32689cba50dd6973b735ff1eeaa7d6cb5d3df168443f322b",
+      "sha256": "d607baf2808a4bd8728d18133f6af443d6001bb9d8da950c1fc9512b1fb55221",
       "executable": false
     },
     "src/site/document.tsx": {
@@ -8106,6 +8108,10 @@
     },
     "tests/fixtures/secureframe/bundle.mjs": {
       "sha256": "17a2aba239ae25296e6df44c7164fcb632b449ad832fd2efd3e105b4a8df8768",
+      "executable": false
+    },
+    "tests/fixtures/sprinto/controls-report.csv": {
+      "sha256": "7f722f545ed2aa14885a0bffc91288c7e07ee5811956d0120d8afa13978b00de",
       "executable": false
     },
     "tests/fixtures/vanta/bundle.mjs": {
@@ -8420,6 +8426,10 @@
       "sha256": "3b184a4eab3797a7f55f0f54ec74cca184bd66d286113bc5b9e9dbd5b214f9d1",
       "executable": false
     },
+    "tests/helpers/sprinto-journey.mjs": {
+      "sha256": "867fa4a8f2d7555c698f0a2aefac4be59b12e9fdf6a5906d7448ea9a168f8a67",
+      "executable": false
+    },
     "tests/helpers/step.mjs": {
       "sha256": "b13e0dc9d408fe1d08da910e1ac5d55fa5aded7f4a0e2590ebc31ab9f6c2f1ec",
       "executable": false
@@ -8477,7 +8487,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "1b58ccf9f9cf7b40c85ce83e176925e689d102ab96133cdedea82da26510bf8c",
+      "sha256": "c4515c80ef33c7c4fa49fff25f5ea03461768fcfa6e4507fe8619e3e176d16e0",
       "executable": false
     },
     "tests/inventory-browser.mjs": {

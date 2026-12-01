@@ -1,6 +1,6 @@
-# Move in from Vanta, Drata or Secureframe
+# Move in from Vanta, Drata, Secureframe or Sprinto
 
-Evidence reads each incumbent separately from its documented export, makes no provider calls and is not affiliated with any of them. Compatibility has been checked against fixtures built from each provider's published schema (Vanta's Manage and Auditor API responses, Secureframe's API responses, Drata's evidence package); this release has not been run against a live tenant, and the live-account journey is a named gap. Credentials are never read from a ZIP and nothing is connected by importing: reconnect each source from **Connections** to start fresh observations.
+Evidence reads each incumbent separately from its documented export, makes no provider calls and is not affiliated with any of them. Compatibility has been checked against fixtures built from the published formats. Live-tenant compatibility remains unverified. Keep credentials out of import files. Reconnect each source from **Connections** to start fresh observations.
 
 ## Vanta and Secureframe
 
@@ -11,6 +11,12 @@ The preview reconciles ten record classes separately: frameworks, controls and m
 People who share an email in the export, and people whose email already exists in People, are groups you decide (same person, different people, or link to the existing person). Nothing is merged or matched automatically, and People is never changed.
 
 After approval the records are history: labeled imported, with the incumbent's name, original ids, original timestamps and the export date, never verified, never current proof and never counted as a source observation. **Export imported records** downloads them (JSON or CSV, audited); original exhibit bytes download with their SHA-256. **Undo** removes the live links and keeps the retained additions, the source ZIP and every later decision. Import custody travels in the Evidence archive.
+
+## Sprinto Controls report
+
+In **Reports**, create a report from **Controls** with **Control name**, **Status**, **Framework**, **Owner** and **Last checked**. Download it as CSV and upload it directly under **Move in → Sprinto**. Check the counts and refused rows, then select **Save review for approval** and **Approve and import**. [Sprinto report builder](https://sprinto.com/features/reports/)
+
+The import keeps the five fields as control history, along with the original CSV and its fingerprint. Blank optional fields stay unknown. **Last checked** is kept as written. Identical rows are refused as duplicates, and re-uploading the same file opens its existing review. The CSV can hold up to 2,000 rows and 2 MiB. The report contains control summaries only. The fixture follows Sprinto's documented report fields and uses invented values.
 
 ## Drata
 

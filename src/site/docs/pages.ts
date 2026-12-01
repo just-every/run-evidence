@@ -15,7 +15,7 @@ export interface DocsPage { slug: string; file: string; title: string; summary: 
 export interface DocsSection { title: string; pages: DocsPage[] }
 export interface TocEntry { id: string; text: string }
 
-export const docsLead = 'Owner guides for running Evidence on your own computer: controls and proof, framework programs, tests and remediation, review folders, moving in from Drata and keeping a complete archive.'
+export const docsLead = 'Owner guides for running Evidence on your own computer: controls and proof, framework programs, tests and remediation, review folders, moving in and keeping a complete archive.'
 export const docsSections: DocsSection[] = [
   { title: 'Start', pages: [
     { slug: 'getting-started', file: 'docs/GETTING-STARTED.md', title: 'Getting started', summary: 'Start Evidence with one line, confirm your owner account and keep your first proof.', source: gettingStarted },
@@ -26,7 +26,7 @@ export const docsSections: DocsSection[] = [
     { slug: 'programs', file: 'docs/PROGRAMS.md', title: 'Programs, tests and remediation', summary: 'SOC 2, ISO 27001, HIPAA and PCI DSS programs, continuous tests, remediation clocks and risks.', source: programs },
   ] },
   { title: 'Move in', pages: [
-    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from Drata', summary: 'Check a Drata evidence ZIP, review the mapping, approve admission and undo it.', source: moveIn },
+    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from another provider', summary: 'Review and approve historical data from Vanta, Drata, Secureframe or Sprinto.', source: moveIn },
     { slug: 'drata-import', file: 'docs/DRATA-IMPORT.md', title: 'Drata import reference', summary: 'The supported package shape, limits and the provenance each admitted file keeps.', source: drataImport },
   ] },
   { title: 'Reference', pages: [
