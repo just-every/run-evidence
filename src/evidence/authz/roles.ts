@@ -21,6 +21,7 @@ export const delegableByAdministrator: readonly Role[] = ['compliance_manager', 
 const areas = 'tailoring|programs|controls|frameworks|tests|remediation|vulnerabilities|policies|people|vendors|risks|access-reviews|attestations|training|populations|handover|library|reviews|identities'
 const areaPath = new RegExp(`^/(?:app|api)/(?:${areas})(?:/|$)`)
 const approvalPath = /\/(?:decision|acceptances)$/
+const policyReviewerPath = /^\/(?:app|api)\/policies\/[a-f0-9-]{36}\/revisions\/[a-f0-9-]{36}\/reviewer$/
 const policyDecision = /^\/(?:app|api)\/policies\/([a-f0-9-]{36})\/revisions\/([a-f0-9-]{36})\/decision$/
 const tailoringDecision = /^\/(?:app|api)\/tailoring\/([a-f0-9-]{36})\/decision$/
 const riskAcceptance = /^\/(?:app|api)\/risks\/([a-f0-9-]{36})\/acceptances$/
@@ -33,6 +34,7 @@ const evidencePath = /^\/(?:app|api\/desk|app\/requirements\/[a-f0-9-]{36}(?:\/u
 export function doorOf(method: string, path: string): Door {
  if (/^\/(?:app|api)\/privacy(?:\/|$)/.test(path)) return 'privacy'
  if (rolesPath.test(path)) return 'roles'
+ if (policyReviewerPath.test(path)) return 'owner'
  if (evidencePath.test(path) && (['GET', 'HEAD'].includes(method) || path.endsWith('/uploads'))) return 'evidence'
  if (exportPath.test(path)) return 'owner'
  if (policyDecision.test(path) && method === 'POST') return 'approve-policy'
@@ -65,13 +67,10 @@ export const label = (who: Delegate) => `${who.name} (${[...new Set(who.grants.m
 export async function grantsFor(env: Bindings, email: string) {
  return (await env.DB.prepare('SELECT id,email,role,scope_kind,scope_ref,source,granted_name,reason,granted_at FROM access_grants WHERE email=? AND revoked_at IS NULL ORDER BY granted_at,id').bind(email.toLowerCase()).all<Grant>()).results
 }
-// Two people may not close their own work: the policy drafter cannot approve the
-// draft and the residual assessor cannot accept the residual risk.
+// The residual assessor and tailoring preparer cannot decide their own work.
 export async function selfApproval(env: Bindings, path: string, name: string) {
  // Delegates are recorded as "Name (role)", the owner as "Name"; either way it is the same person.
  const same = (recorded?: string | null) => !!recorded && (recorded === name || recorded.startsWith(name + ' ('))
- const policy = policyDecision.exec(path)
- if (policy) return same((await env.DB.prepare('SELECT drafted_by FROM policy_revisions WHERE id=?').bind(policy[2]).first<{ drafted_by: string }>())?.drafted_by)
  const tailoring = tailoringDecision.exec(path)
  if (tailoring) return same((await env.DB.prepare('SELECT created_by FROM tailoring_proposals WHERE id=?').bind(tailoring[1]).first<{ created_by: string }>())?.created_by)
  const risk = riskAcceptance.exec(path)

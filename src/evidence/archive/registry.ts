@@ -21,6 +21,9 @@ export const registry:Record<string,readonly string[]> = {...columns,...promiseC
 // LOG-001: v10 archives written before audit reasons and revisions list
 // product_audit without them; their entries restore with both empty.
 export const auditColumnsBefore:readonly string[] = programColumns.product_audit
+// Keep review assignments in custody without the local account binding.
+registry.policy_revisions = [...programColumns.policy_revisions, 'drafted_by_id']
+registry.policy_revision_reviewers = ['revision_id', 'person_id']
 // The destination owner's own sign-in is recorded before a restore, so audit
 // entries of destination authentication (auth.*) never make it non-empty.
 export const businessRows=(t:string,table=quote(t))=>t==='product_audit'?`(SELECT COUNT(*) FROM ${table} WHERE action NOT LIKE 'auth.%')`:`(SELECT COUNT(*) FROM ${table})`
@@ -31,6 +34,7 @@ export const portableLocal:Record<string,readonly string[]> = {
  credential_displays:['id','session_id','operator_id','destination','ciphertext','iv','expires_at'],
  tailoring_guard:['singleton','allowed'],
  privacy_guard:['singleton','allowed'],
+ policy_review_guard:['singleton','allowed'],
  operation_recovery:['singleton','restored_at'],
  portable_journal_stage:['session_id','lineage','sequence','recorded_at','receipt'],
  portable_state:['singleton','lineage','generation'], portable_journal:['lineage','sequence','recorded_at','receipt'],

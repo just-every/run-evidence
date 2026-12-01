@@ -20,9 +20,25 @@ The owner grants a role to an account that already exists, with a reason, in Acc
 
 A scope is the whole business, a team, one control or a restricted record area. A
 control owner or contributor with the business scope reaches the controls they are
-named on; a team grant reaches the controls the owner placed in that team. Nobody
-approves what they drafted, assessed or prepared. Connections, trackers, collectors,
+named on; a team grant reaches the controls the owner placed in that team.
+Delegated approvers cannot decide what they drafted, assessed or prepared. Connections, trackers, collectors,
 API tokens, archives and trust stay with the owner. Privacy requires the separate owner-issued area grant below.
+
+## Named policy reviews
+
+From a draft revision in Policies, the installation owner can assign a reviewer.
+Choose a current person with an active owner account or a business-wide
+administrator or compliance manager grant. The drafter cannot take the assignment.
+The reviewer opens that exact revision from **My compliance tasks** to approve or
+reject it. The assignment ends when the reviewer records a decision, and only the
+assigned reviewer can make that decision while their access is current.
+
+Record the reviewer's departure in People to flag their pending drafts in Handover.
+The installation owner can transfer each review there with a reason. Completed
+decisions keep their original attribution. Drafts without an assignment keep the
+existing decision flow. Custody restore keeps the assignment record. The owner
+must assign a reviewer on the restored installation before the pending review can
+be decided.
 
 ## Single sign-on
 

@@ -22,6 +22,6 @@ export async function authorize(env: Bindings, operator: SessionOperator, method
  if (!holds(delegate, door) && !(door === 'read' && readsRisks(delegate, path))) return deny(403, 'Your role does not allow this.')
  // Personnel records, findings and connector data stay private until an area grant names them.
  if (door === 'read' || door === 'write') { const cls = restrictedClassOf(path); if (cls && !holdsClass(delegate, cls)) return deny(403, `This is a restricted record area (${cls}). The owner grants it by name.`) }
- if (door === 'approve-policy' || door === 'approve-risk' || door === 'approve-tailoring') if (await selfApproval(env, path, operator.displayName)) return deny(403, 'You cannot approve your own work.')
+ if (door === 'approve-risk' || door === 'approve-tailoring') if (await selfApproval(env, path, operator.displayName)) return deny(403, 'You cannot approve your own work.')
  return { ok: true, actor: { id: operator.id, name: label(delegate) }, delegate }
 }

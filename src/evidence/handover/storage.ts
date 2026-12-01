@@ -3,12 +3,14 @@ import { Refusal } from '../upload'
 import { auditStatement, list, parseList, text, type Actor, type Input } from '../door'
 import { sendFollowup, sent } from '../followup/send'
 import { local, settings as followupSettings, type Settings } from '../followup/settings'
+import { assignReviewerStatements, commitPolicyReview } from '../policy/reviewers'
+import type { RevisionRow } from '../policy/storage'
 // LIFECYCLE-002: when a person leaves, every responsibility they still hold is
 // flagged "owner left" from the departure itself, and stays flagged until an
 // owner reassigns it with a reason. The manager (or the compliance owner) is
 // asked to hand over within a business-day window and escalated after it.
 // Past observations, approvals and decisions are never reattributed.
-export const kinds = ['control', 'policy', 'risk', 'treatment', 'vendor', 'obligation', 'access-item', 'audit-request'] as const
+export const kinds = ['control', 'policy', 'policy-review', 'risk', 'treatment', 'vendor', 'obligation', 'access-item', 'audit-request'] as const
 export type Kind = typeof kinds[number]
 export interface Held { kind: Kind; item_id: string; role: 'owner' | 'contributor' | 'reviewer'; label: string; link: string; person_id: string }
 export interface Flagged extends Held { person_name: string; person_email: string; departed_at: string; deadline: string; state: 'owner left' | 'handover overdue' | 'escalated' }
@@ -21,6 +23,7 @@ const heldSql = [
  `SELECT 'control' AS kind,o.control_id AS item_id,'owner' AS role,c.name AS label,'/app/controls/'||o.control_id AS link,o.owner_person_id AS person_id FROM control_owners o JOIN controls c ON c.id=o.control_id WHERE ${latestOwner}`,
  `SELECT 'control' AS kind,o.control_id AS item_id,'contributor' AS role,c.name AS label,'/app/controls/'||o.control_id AS link,j.value AS person_id FROM control_owners o JOIN controls c ON c.id=o.control_id JOIN json_each(o.contributors) j WHERE ${latestOwner}`,
  "SELECT 'policy' AS kind,id AS item_id,'owner' AS role,title AS label,'/app/policies' AS link,owner_person_id AS person_id FROM policies WHERE owner_person_id IS NOT NULL",
+ "SELECT 'policy-review' AS kind,r.id AS item_id,'reviewer' AS role,p.title||' (version '||r.version||')' AS label,'/app/policies/'||p.id||'/revisions/'||r.id AS link,a.person_id FROM policy_revision_reviewers a JOIN policy_revisions r ON r.id=a.revision_id JOIN policies p ON p.id=r.policy_id WHERE r.status='draft'",
  "SELECT 'risk' AS kind,id AS item_id,'owner' AS role,title AS label,'/app/risks/'||id AS link,owner_person_id AS person_id FROM risks WHERE owner_person_id IS NOT NULL",
  "SELECT 'treatment' AS kind,t.id AS item_id,'owner' AS role,r.title||' · '||t.title AS label,'/app/risks/'||r.id AS link,t.owner_person_id AS person_id FROM risk_treatments t JOIN risks r ON r.id=t.risk_id WHERE t.owner_person_id IS NOT NULL AND t.status!='verified'",
  "SELECT 'vendor' AS kind,id AS item_id,'owner' AS role,name AS label,'/app/vendors' AS link,owner_person_id AS person_id FROM vendors WHERE owner_person_id IS NOT NULL",
@@ -60,7 +63,7 @@ async function successor(env: Bindings, id: unknown, from: string) {
  return to
 }
 // The statements that move one flagged item to its successor and record it.
-async function move(env: Bindings, actor: Actor, item: Flagged, to: { id: string; email: string }, reason: string, now: Date, bulk: boolean) {
+async function move(env: Bindings, actor: Actor, item: Flagged, to: { id: string; email: string }, reason: string, now: Date, bulk: boolean, isOwner: boolean) {
  const at = now.toISOString(), note = `Handover from ${item.person_name} (left ${item.departed_at.slice(0, 10)}): ${reason}`, statements: D1PreparedStatement[] = []
  const owned = (table: string) => env.DB.prepare(`UPDATE ${table} SET owner_person_id=?,updated_at=? WHERE id=? AND owner_person_id=?`).bind(to.id, at, item.item_id, item.person_id)
  if (item.kind === 'control') {
@@ -69,6 +72,12 @@ async function move(env: Bindings, actor: Actor, item: Flagged, to: { id: string
   const next = [...new Set(contributors.map(c => c === item.person_id && item.role === 'contributor' ? to.id : c))].filter(c => c !== owner)
   statements.push(env.DB.prepare('INSERT INTO control_owners(id,control_id,owner_person_id,contributors,due_date,actor_id,actor_name,reason,at) VALUES(?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), item.item_id, owner, JSON.stringify(next), last.due_date, actor.id, actor.name, note, at))
  } else if (item.kind === 'policy') statements.push(owned('policies'))
+ else if (item.kind === 'policy-review') {
+  if (!isOwner) throw new Refusal('Only the installation owner can transfer a policy review.', 403)
+  const draft = await env.DB.prepare('SELECT id,version,body_sha256,status,drafted_by,drafted_by_id FROM policy_revisions WHERE id=?').bind(item.item_id).first<RevisionRow>()
+  if (!draft) throw new Refusal('Policy revision not found.', 404)
+  statements.push(...await assignReviewerStatements(env, actor, draft, to.id, item.person_id, now))
+ }
  else if (item.kind === 'risk') statements.push(owned('risks'))
  else if (item.kind === 'vendor') statements.push(owned('vendors'))
  else if (item.kind === 'treatment') statements.push(owned('risk_treatments'))
@@ -82,7 +91,7 @@ async function move(env: Bindings, actor: Actor, item: Flagged, to: { id: string
  const id = crypto.randomUUID()
  statements.push(
   env.DB.prepare('INSERT INTO handover_events(id,person_id,kind,item_id,role,label,to_person_id,reason,bulk,actor_id,actor_name,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(id, item.person_id, item.kind, item.item_id, item.role, item.label, to.id, reason, bulk ? 1 : 0, actor.id, actor.name, at),
-  auditStatement(env, actor, 'handover.reassigned', `${item.kind}:${item.item_id}`, now, 'succeeded', `${item.role} ${item.person_email} -> ${to.email}: ${reason}`.slice(0, 400), { reason }),
+  auditStatement(env, actor, 'handover.reassigned', `${item.kind}:${item.item_id}`, now, 'succeeded', `${item.role} ${item.person_email} -> ${to.email}: ${reason}`.slice(0, 400), { reason, ...(item.kind === 'policy-review' ? { revision: item.item_id } : {}) }),
  )
  return { id, statements }
 }
@@ -92,22 +101,22 @@ const notify = (env: Bindings, to: { email: string }, subject: string, items: Fl
  text: `${actor.name} handed over to you, from ${items[0].person_name} who left on ${items[0].departed_at.slice(0, 10)}:\n${items.map(i => `- ${i.kind} ${i.role}: ${i.label} (${env.AUTH_ORIGIN}${i.link})`).join('\n')}\n\nReason: ${reason}`,
 }, now)
 const find = (items: Flagged[], key: string) => items.find(i => `${i.kind}:${i.item_id}:${i.role}` === key)
-export async function reassign(env: Bindings, actor: Actor, input: Input, now: Date) {
+export async function reassign(env: Bindings, actor: Actor, input: Input, now: Date, isOwner: boolean) {
  const person = text(input, 'person_id', 36), item = find(await flagged(env, now, person), `${text(input, 'kind', 20)}:${text(input, 'item_id', 36)}:${text(input, 'role', 20)}`)
  if (!item) throw new Refusal('That responsibility is not waiting for handover.', 404)
- const to = await successor(env, input.to_person_id, person), reason = text(input, 'reason', 500), moved = await move(env, actor, item, to, reason, now, false)
- await env.DB.batch(moved.statements)
+ const to = await successor(env, input.to_person_id, person), reason = text(input, 'reason', 500), moved = await move(env, actor, item, to, reason, now, false, isOwner)
+ await commitPolicyReview(env, moved.statements)
  return { id: moved.id, notified: await notify(env, to, moved.id, [item], actor, reason, now) }
 }
 // A bulk handover moves the chosen items (all of them unless some are named)
 // to one successor, each recorded as its own reassignment.
-export async function bulkHandover(env: Bindings, actor: Actor, person: string, input: Input, now: Date) {
+export async function bulkHandover(env: Bindings, actor: Actor, person: string, input: Input, now: Date, isOwner: boolean) {
  const open = await flagged(env, now, person), chosen = list(input, 'items', 500)
  const items = chosen.length ? chosen.map(k => find(open, k) ?? (() => { throw new Refusal('One of the chosen responsibilities is not waiting for handover.', 409) })()) : open
  if (!items.length) throw new Refusal('Nothing is waiting for handover from this person.', 409)
  const to = await successor(env, input.to_person_id, person), reason = text(input, 'reason', 500), batch = crypto.randomUUID()
- const moves = []; for (const item of items) moves.push(await move(env, actor, item, to, reason, now, true))
- await env.DB.batch(moves.flatMap(m => m.statements))
+ const moves = []; for (const item of items) moves.push(await move(env, actor, item, to, reason, now, true, isOwner))
+ await commitPolicyReview(env, moves.flatMap(m => m.statements))
  return { moved: moves.length, notified: await notify(env, to, 'bulk:' + batch, items, actor, reason, now) }
 }
 // The leaver's manager is the manager_email on their latest reviewed roster
