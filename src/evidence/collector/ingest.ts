@@ -38,7 +38,7 @@ export function collectorHandler(clock: () => Date) {
    const report = validateReport(input, row.account, now, profile, reviewedRevision)
    const live = await authenticateCollector(env, row.id, request.headers.get('authorization'))
    if (!live) return json({ error: 'Collector credential refused.' }, 401)
-   const sourceTime = new Date(report.observedAt), started = await startRun(env, row, reviewedRevision, 'manual', sourceTime)
+   const sourceTime = new Date(report.observedAt), started = await startRun(env, row, reviewedRevision, 'manual', sourceTime, {}, now)
    if (!started) return json({ error: 'A collection is running, or this read has already been recorded or superseded.' }, 409)
    const source: Source = { kind: 'source-observed', ref: sourceRef, label: row.label }
    if (!report.complete) {

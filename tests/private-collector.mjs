@@ -41,7 +41,7 @@ const collect = async request => {
  assert.equal((await cli(issued.token, repo, issued.id, 'Production service', flags)).code, 0)
 }
 const scenario = async (name, fn, clause = 'CONNECT-001') => { await fn(); console.log('PASS ' + clause + ': ' + name); passed++ }
-let sdkRecordPath
+let sdkRecordPath, sdkCollectorId
 try {
  await app.signin(); await clockNow(app)
  await scenario('Review private Git metadata and opt-in SDK discovery, keeping original source and removal history',async()=>{
@@ -102,9 +102,10 @@ try {
    assert.match(await (await app.fetch('/app/collectors')).text(), /name="scan_ai_sdks"/)
    const label = 'AI service', flags = ['--scan-ai-sdks']
    const collector = await post('/api/collectors', { label, reviewed: 'yes', scan_ai_sdks: 'yes' })
+   sdkCollectorId = collector.id
    assert.match(await (await app.fetch('/app/connections/' + collector.id)).text(), /--scan-ai-sdks/)
    const collect = async () => { await clockNow(app); return cli(collector.token, repo, collector.id, label, flags) }
-   const inventory = async () => (await get('/api/inventory')).records.filter(r => r.source_type === 'private.git.ai-sdk')
+   const inventory = async (id = collector.id) => (await get('/api/inventory')).records.filter(r => r.source_type === 'private.git.ai-sdk' && r.source_ref === `private-git:${id}`)
    const commitManifest = async contents => {
     await writeFile(join(repo, 'package.json'), contents)
     git('add', 'package.json'); git('commit', '-m', 'Update test repository manifest')
@@ -112,7 +113,7 @@ try {
    }
    assert.equal((await collect()).code, 0, 'a missing committed manifest yields an empty scan')
    assert.deepEqual(await inventory(), [])
-   const added = await commitManifest(JSON.stringify({ dependencies: { openai: 'private-dependency-version', react: '1.0.0' }, devDependencies: { openai: 'other-version' }, scripts: { prepare: 'private-script' } }))
+   const added = await commitManifest('\uFEFF' + JSON.stringify({ dependencies: { openai: 'private-dependency-version', react: '1.0.0' }, devDependencies: { openai: 'other-version' }, scripts: { prepare: 'private-script' } }))
    await writeFile(join(repo, 'package.json'), JSON.stringify({ dependencies: { langchain: '1.0.0' } }))
    assert.equal((await cli(issued.token, repo, issued.id, 'Production service', flags)).code, 1, 'metadata-only connection refuses scans')
    assert.equal((await cli(collector.token, repo, collector.id, label)).code, 1, 'opted-in profile requires a scan result')
@@ -122,6 +123,10 @@ try {
    assert.deepEqual(lastPayload.aiSdkScan, { packages: ['openai'] })
    const discoveredReport = lastPayload
    assert.ok(!/private-dependency-version|private-script|langchain|react/.test(JSON.stringify(lastPayload)))
+   const other = await post('/api/collectors', { label, reviewed: 'yes', scan_ai_sdks: 'yes' })
+   assert.equal((await cli(other.token, repo, other.id, label, flags)).code, 0)
+   assert.equal((await inventory(other.id))[0].attributes.commit, added)
+   assert.notEqual((await inventory(other.id))[0].source_key, discovered[0].source_key)
    assert.equal((await app.fetch('/api/inventory', { headers: { cookie: '' } })).status, 401)
    const activePage = await (await app.fetch('/app/inventory')).text()
    assert.match(activePage, /Current AI SDK discoveries/); assert.match(activePage, /Pending review/)
@@ -130,23 +135,31 @@ try {
    sdkRecordPath = '/inventory/record?source_key=' + encodeURIComponent(sdk.source_key)
    const finding = await (await app.fetch('/app' + sdkRecordPath)).text()
    assert.ok(finding.includes('Pending review') && finding.includes(added))
-   await commitManifest('{invalid json'); assert.equal((await collect()).code, 1)
+   await commitManifest(Buffer.concat([Buffer.from('{"description":"'), Buffer.from([0xff]), Buffer.from('"}')]))
+   assert.equal((await collect()).code, 1)
    assert.equal((await get('/api/connections/' + collector.id)).runs[0].outcome, 'partial')
+   assert.ok((await (await app.fetch('/app/connections/' + collector.id)).text()).includes('AI SDK coverage incomplete'))
    assert.deepEqual((await inventory()).map(r => [r.name, r.collection_state, r.latest]), [['openai', 'unread', true]])
    const removed = await commitManifest(JSON.stringify({ dependencies: { react: '1.0.0' } }))
    assert.equal((await collect()).code, 0)
    assert.deepEqual((await inventory()).filter(r => r.latest), [])
+   assert.deepEqual((await inventory(other.id)).map(r => [r.name, r.latest]), [['openai', true]])
    const record = (await get('/api' + sdkRecordPath)).record
    assert.equal(record.collection_state, 'removed')
    assert.deepEqual(record.source_history.map(v => [v.change, JSON.parse(v.attributes_json).commit]), [['created', added], ['removed', added]])
    const run = (await get('/api/connections/' + collector.id)).runs[0]
-   assert.deepEqual(JSON.parse(run.coverage_json).ai_sdk_scan, { manifest_path: 'package.json', commit: removed, count: 0 })
+   const coverage = JSON.parse(run.coverage_json)
+   assert.deepEqual(coverage.ai_sdk_scan, { manifest_path: 'package.json', commit: removed, count: 0 })
+   assert.equal(coverage.attempt_started_at, coverage.received_at)
+   assert.equal(coverage.source_read_started_at, run.started_at)
    const replay = await app.fetch(`/collectors/${collector.id}/observations`, { method: 'POST', headers: { authorization: 'Bearer ' + collector.token, 'content-type': 'application/json' }, body: JSON.stringify(discoveredReport) })
    assert.equal(replay.status, 409)
    assert.deepEqual((await inventory()).filter(r => r.latest), [])
    const retiredPage = await (await app.fetch('/app/inventory')).text()
-   assert.doesNotMatch(retiredPage, /Pending review/)
-   assert.match(retiredPage, /Removed AI SDKs/); assert.ok(retiredPage.includes(added))
+   const [currentSection, removedSection] = retiredPage.split('<h3>Removed AI SDKs</h3>')
+   assert.ok(!currentSection.slice(currentSection.indexOf('Current AI SDK discoveries')).includes(encodeURIComponent(sdk.source_key)))
+   assert.ok(removedSection.includes(encodeURIComponent(sdk.source_key)) && removedSection.includes(added))
+   assert.doesNotMatch(removedSection, /Pending review/)
   }
  })
  await scenario('AGENT-003 / only the owner issues the exact branch request and a fresh qualifying re-test verifies it', async () => {
@@ -341,7 +354,17 @@ try {
    assert.equal((await cli(issued.token)).code, 1)
    const state = await (await target.fetch('/api/connections/' + issued.id)).json()
    assert.equal(state.connection.status, 'inactive after restore')
-   assert.deepEqual((await (await target.fetch('/api' + sdkRecordPath)).json()).record.source_history, (await get('/api' + sdkRecordPath)).record.source_history)
+   const sdkConnectionPath = '/connections/' + sdkCollectorId
+   const sourceSdk = await get('/api' + sdkConnectionPath), targetSdk = await (await target.fetch('/api' + sdkConnectionPath)).json()
+   assert.equal(targetSdk.connection.config_json, sourceSdk.connection.config_json)
+   assert.equal(targetSdk.connection.granted_scopes, sourceSdk.connection.granted_scopes)
+   assert.deepEqual(targetSdk.runs, sourceSdk.runs)
+   const sourceRecord = (await get('/api' + sdkRecordPath)).record
+   const restoredRecord = (await (await target.fetch('/api' + sdkRecordPath)).json()).record
+   assert.deepEqual(restoredRecord.source_rows, sourceRecord.source_rows)
+   assert.deepEqual(restoredRecord.source_history, sourceRecord.source_history)
+   const install = await (await target.fetch('/app' + sdkConnectionPath)).text()
+   assert.ok(install.includes(target.origin) && !install.includes(app.origin) && install.includes('--scan-ai-sdks'))
    const restoredLaptop = await (await target.fetch('/api/connections/' + laptop.id)).json()
    assert.equal(restoredLaptop.connection.status, 'inactive after restore')
    assert.deepEqual(restoredLaptop.runs, beforeRestore.runs)

@@ -4,11 +4,14 @@ import { Refusal } from './upload'
 // of an XLSX workbook. Cells come back as trimmed text keyed by header.
 export interface Table { headers: string[]; rows: Record<string, string>[] }
 export const MAX_ROWS = 2000
-export function parseCsv(text: string): Table {
- const records: string[][] = []; let field = '', record: string[] = [], quoted = false
+export function parseCsv(text: string, { strict = false } = {}): Table {
+ const records: string[][] = []; let field = '', record: string[] = [], quoted = false, closedQuote = false
  for (let i = 0; i < text.length; i++) {
   const c = text[i]
-  if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++ } else if (c === '"') quoted = false; else field += c; continue }
+  if (quoted) { if (c === '"' && text[i + 1] === '"') { field += '"'; i++ } else if (c === '"') { quoted = false; closedQuote = true } else field += c; continue }
+  const separator = c === ',' || c === '\n' || c === '\r'
+  if (strict && ((closedQuote && !separator) || (c === '"' && field !== ''))) throw new Refusal(`CSV record ${records.length + 1} contains an unexpected quote or text after a quoted field.`)
+  closedQuote = false
   if (c === '"' && field === '') quoted = true
   else if (c === ',') { record.push(field); field = '' }
   else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; record.push(field); records.push(record); record = []; field = '' }
@@ -16,7 +19,12 @@ export function parseCsv(text: string): Table {
  }
  if (quoted) throw new Refusal('The CSV has an unterminated quoted field.')
  if (field !== '' || record.length) { record.push(field); records.push(record) }
- return table(records.filter(r => r.some(cell => cell.trim() !== '')))
+ const nonempty = records.filter(r => r.some(cell => cell.trim() !== ''))
+ if (strict && nonempty.length) {
+  const index = nonempty.findIndex(r => r.length !== nonempty[0].length)
+  if (index !== -1) throw new Refusal(`CSV record ${index + 1} has a different number of fields than the header.`)
+ }
+ return table(nonempty)
 }
 const xmlText = (value: string) => value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, '&')
 const column = (ref: string) => [...ref.replace(/\d+$/, '')].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1

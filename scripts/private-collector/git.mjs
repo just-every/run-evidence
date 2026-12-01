@@ -28,10 +28,13 @@ export async function collectGitReport(repository, verification, scanAiSdks = fa
   try {
     const cwd = await realpath(repository)
     const options = { cwd, env: gitEnvironment(), encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 }
-    const git = async (args) => (await execute('git', [
-      '--no-pager', '--no-optional-locks', '-c', 'core.fsmonitor=false',
-      '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.allow=never', ...args,
-    ], options)).stdout.trimEnd()
+    const git = async (args, encoding = 'utf8') => {
+      const { stdout } = await execute('git', [
+        '--no-pager', '--no-optional-locks', '-c', 'core.fsmonitor=false',
+        '-c', 'core.hooksPath=/dev/null', '-c', 'protocol.allow=never', ...args,
+      ], { ...options, encoding })
+      return typeof stdout === 'string' ? stdout.trimEnd() : stdout
+    }
 
     const bareValue = await git(['rev-parse', '--is-bare-repository'])
     if (!['true', 'false'].includes(bareValue)) throw new Error()

@@ -1,0 +1,16 @@
+Control name,Status,Framework,Owner,Last checked
+"Privileged access, ""break glass"" accounts",Passing,SOC 2,María Núñez,"Oct 9, 2026, 09:30 AM"
+Offboarding access review,Failing,SOC 2,João Pereira,"Oct 9, 2026, 10:10 AM"
+Production backup restore,Passing,ISO 27001,Amira Okafor,2026-10-10T15:16:00Z
+Security training completion,Passing,SOC 2,Chloë Martin,"Oct 8, 2026, 02:30 PM"
+Endpoint disk encryption,Passing,ISO 27001,李美玲,"Oct 7, 2026, 08:12 AM"
+Annual supplier review,Due,SOC 2,,
+Production database access,Passing,SOC 2,Renée Fontaine,"Oct 6, 2026, 12:00 PM"
+Production database access,Failing,ISO 27001,Renée Fontaine,"Oct 6, 2026, 12:00 PM"
+Incident response exercise,Passing,SOC 2,José Ramos,"Oct 5, 2026, 03:30 PM"
+"Network segmentation
+and firewall review",Passing,PCI DSS,Samira Haddad,"Oct 5, 2026, 11:00 AM"
+Emergency change approval,Due,,,
+Log retention and alerting,Passing,SOC 2,Mika Tanaka,"Oct 3, 2026, 10:00 AM"
+"Privileged access, ""break glass"" accounts",Passing,SOC 2,María Núñez,"Oct 9, 2026, 09:30 AM"
+,Failing,ISO 27001,Test reviewer,"Oct 2, 2026, 09:00 AM"

@@ -28,7 +28,7 @@ export const docsSections: DocsSection[] = [
     { slug: 'private-collector', file: 'docs/PRIVATE-COLLECTOR.md', title: 'Private Git collector', summary: 'Collect local Git evidence and verify an approved branch-count fix.', source: privateCollector },
   ] },
   { title: 'Move in', pages: [
-    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in from Vanta, Drata or Secureframe', summary: 'Review an export, approve admission and undo it. Includes the ZIP from Vanta Documents.', source: moveIn },
+    { slug: 'move-in', file: 'docs/MOVE-IN.md', title: 'Move in to Evidence', summary: 'Review an export, approve admission and undo it. Includes Vanta Documents, Comp AI and Sprinto.', source: moveIn },
     { slug: 'drata-import', file: 'docs/DRATA-IMPORT.md', title: 'Drata import reference', summary: 'The supported package shape, limits and the provenance each admitted file keeps.', source: drataImport },
   ] },
   { title: 'Reference', pages: [

@@ -20,6 +20,12 @@ People who share an email in the export, and people whose email already exists i
 
 After approval the records are history: labeled imported, with the incumbent's name, original ids, original timestamps and the export date, never verified, never current proof and never counted as a source observation. **Export imported records** downloads them (JSON or CSV, audited); original exhibit bytes download with their SHA-256. **Undo** removes the live links and keeps the retained additions, the source ZIP and every later decision. Import custody travels in the Evidence archive.
 
+## Sprinto Controls report
+
+In **Reports**, create a **Controls** report with **Control name**, **Status**, **Framework**, **Owner** and **Last checked**. Upload the original UTF-8 CSV under **Move in → Sprinto**. Review the counts, refused rows and columns retained only in the original CSV. Select **Save review for approval** and **Approve and import**. [Sprinto report builder](https://sprinto.com/features/reports/)
+
+Evidence preserves those five fields as imported control history and retains the original CSV. Blank optional fields stay unknown. **Last checked** stays as written. Duplicate rows are refused. Uploading the same bytes reopens the existing review. The CSV can hold up to 2 MiB and 2,000 rows.
+
 ## Drata
 
 ## Before you start

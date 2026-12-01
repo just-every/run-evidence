@@ -105,17 +105,18 @@ export async function main(args = process.argv.slice(2)) {
 
   let observation
   const revision = options.linux ? 'linux-root/v1' : options.scanAiSdks ? 'private-git/v2' : 'private-git/v1'
+  const observedAt = new Date().toISOString()
   try {
     if (options.linux) {
       const attributes = await collectLinuxRoot()
-      observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes } }
+      observation = { revision, outcome: 'complete', observedAt, resource: { uniqueId: options.label, displayName: options.label, attributes } }
     } else if (options.rules) observation = await collectSemgrep(options.repository, options.rules, options.label)
     else {
       const { attributes, aiSdkScan, verification } = await collectGitReport(options.repository, options.verification, options.scanAiSdks)
-      observation = { revision, outcome: 'complete', observedAt: new Date().toISOString(), resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}), ...(verification ? { verification } : {}) }
+      observation = { revision, outcome: 'complete', observedAt, resource: { uniqueId: options.label, displayName: options.label, attributes }, ...(aiSdkScan ? { aiSdkScan } : {}), ...(verification ? { verification } : {}) }
     }
   } catch {
-    observation = { revision, outcome: 'failed', observedAt: new Date().toISOString(), error: options.linux ? 'root_encryption_unreadable' : 'repository_unreadable' }
+    observation = { revision, outcome: 'failed', observedAt, error: options.linux ? 'root_encryption_unreadable' : 'repository_unreadable' }
   }
 
   try {

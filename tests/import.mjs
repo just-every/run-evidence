@@ -1,5 +1,6 @@
 process.env.RER_SERVER_JOURNEY='1'
 import assert from 'node:assert/strict'
+import { migrateSprinto } from './helpers/sprinto-journey.mjs'
 import { migrateCompAI, migrateCompAIPdfOnly } from './helpers/comp-ai-journey.mjs'
 import { readFile } from 'node:fs/promises'
 import { runtime } from './helpers/runtime.mjs'
@@ -32,7 +33,7 @@ try{
     ...['records','export','source','manifest',`exhibit/${review.id}`].map(action=>`${batch}/${action}`),
    ]
    const actions=[
-    'drata','vanta','secureframe','vanta-documents','comp-ai',
+    'drata','vanta','secureframe','vanta-documents','comp-ai','sprinto',
     ...['mapping','commit','resume','undo'].map(action=>`${review.id}/${action}`),
    ]
    const writes=[api,page].flatMap(root=>actions.map(action=>`${root}/${action}`))
@@ -181,6 +182,9 @@ try{
  })
  await scenario('MIGRATE-001 / Vanta: an API-pages export is previewed, identities are resolved by the owner, every record class reconciles as source, admitted, unsupported and refused, exhibits keep bytes and digest, imported history stays distinct from a reconnected source, and export, restore and undo keep the additions',migrateVanta)
  await scenario('MIGRATE-001 / Secureframe: its API-pages export reconciles the same ten classes, names what Secureframe does not export, and undoes without deleting custody',migrateSecureframe)
- await scenario('MIGRATE-001 / Vanta Documents: preview and admit original files, deduplicate uploads, isolate installations and preserve custody through undo and restore',()=>migrateVantaDocuments(app))
+ await scenario('MIGRATE-001 / Vanta Documents and Sprinto: review original exports, deduplicate uploads and preserve custody', async () => {
+  await migrateVantaDocuments(app)
+  await migrateSprinto(app)
+ })
  console.log(`${passed} import scenarios passed`)
 }finally{await app?.close();await target?.close()}

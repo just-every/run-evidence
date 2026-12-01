@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "36e517d31f238e3bd22bd50ba79e63a02ed3e416479d7283cb0e16b114de395c",
+  "manifest": "ca1d7ac6e94eef41903dc22240098bc90cc0b18705ee37e7e1cab3e0ffa9ee1d",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -3151,6 +3151,7 @@
           "src/evidence/import/bundle/records.ts",
           "src/evidence/import/bundle/rows.ts",
           "src/evidence/import/bundle/secureframe.ts",
+          "src/evidence/import/bundle/sprinto.ts",
           "src/evidence/import/bundle/vanta-documents.ts",
           "src/evidence/import/bundle/vanta.ts",
           "src/evidence/import/bundle/view.ts",
@@ -3465,6 +3466,7 @@
           "tests/fixtures/drata/evidence_manifest.html",
           "tests/fixtures/drata/fixture.mjs",
           "tests/fixtures/secureframe/bundle.mjs",
+          "tests/fixtures/sprinto/controls-report.csv",
           "tests/fixtures/vanta/bundle.mjs",
           "tests/followup.mjs",
           "tests/github.mjs",
@@ -3549,6 +3551,7 @@
           "tests/helpers/runtime.mjs",
           "tests/helpers/shortcut-webhook-journey.mjs",
           "tests/helpers/site-runtime.mjs",
+          "tests/helpers/sprinto-journey.mjs",
           "tests/helpers/step.mjs",
           "tests/helpers/tailoring-journey.mjs",
           "tests/helpers/tracker-fields-browser.mjs",
@@ -3742,7 +3745,7 @@
       "executable": false
     },
     "docs/MOVE-IN.md": {
-      "sha256": "b9bd70df74e9aa7c37546982a9728b4418e08feae9d9516909e2610c5d4bdd8a",
+      "sha256": "0418bc9e4be56926063e6c3252c77e9da8352c9b2613a91a266c57802c2affe5",
       "executable": false
     },
     "docs/OPERATIONS.md": {
@@ -3790,7 +3793,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "36e517d31f238e3bd22bd50ba79e63a02ed3e416479d7283cb0e16b114de395c",
+      "sha256": "ca1d7ac6e94eef41903dc22240098bc90cc0b18705ee37e7e1cab3e0ffa9ee1d",
       "executable": false
     },
     "examples/harbour-and-vine/branding.json": {
@@ -4746,7 +4749,7 @@
       "executable": false
     },
     "scripts/private-collector.mjs": {
-      "sha256": "7448ef1ab8c3513a27e1cc596a8176a0d07eacc00ef88586accaa2fc08a008a5",
+      "sha256": "f8143d7c5df8c6c1709a286c23c4586f550c5c47561081a8e34f791481cd3708",
       "executable": false
     },
     "scripts/private-collector/ai-sdks.json": {
@@ -4754,7 +4757,7 @@
       "executable": false
     },
     "scripts/private-collector/git.mjs": {
-      "sha256": "da6271bbcee996c2b5d9a6e9c5b3c855556fdd5683b5d1fa07e5d2a2aa9644d1",
+      "sha256": "4113829cd48035ba573ac117cb46ca3449f8cb0541fba73e9476f3ad27b304d5",
       "executable": false
     },
     "scripts/private-collector/linux.mjs": {
@@ -4762,7 +4765,7 @@
       "executable": false
     },
     "scripts/private-collector/manifest.mjs": {
-      "sha256": "e2cad8ffa4f05cd4112ab3827a8b38a857d8fa4a672d6219d744474ef33a8a5a",
+      "sha256": "265917b8efcbbe9e6b1f44791f74f19976e16d0844a4342fc68eaa53828eb407",
       "executable": false
     },
     "scripts/private-collector/semgrep.mjs": {
@@ -5282,11 +5285,11 @@
       "executable": false
     },
     "src/evidence/collector/http.ts": {
-      "sha256": "2ed8210e07f3597f7ea4fc59e14f386fcb5bfb9fa06112724a8d75c34a33d820",
+      "sha256": "22e515edb69769fbc0d2cad17b23e5c37faae8674ca084bd38cf2151a73cc234",
       "executable": false
     },
     "src/evidence/collector/ingest.ts": {
-      "sha256": "ecc83dd5f7de67dcb37c47f4ae800e769efcedf953a041aa4f0d70cb55362dbb",
+      "sha256": "7bb1f320d3505ea490c5f83ba2546713ff8ce8dfaf442d5c8b6409d83089c701",
       "executable": false
     },
     "src/evidence/collector/profile.ts": {
@@ -5298,7 +5301,7 @@
       "executable": false
     },
     "src/evidence/collector/view.ts": {
-      "sha256": "e214900b62729c465cb0e957056487de57955fe604f6377e922875784133f16e",
+      "sha256": "2f009bc3bd6a971a44263f98b0b78b40b4ea44dbbed8895d1d7381522e65836f",
       "executable": false
     },
     "src/evidence/connect/azuredevops-catalogue.ts": {
@@ -5390,7 +5393,7 @@
       "executable": false
     },
     "src/evidence/connect/http.ts": {
-      "sha256": "168e5f568abd325eb2dd0b49c216744c78ca18f517d2bb9d68bd0c1b9fd66210",
+      "sha256": "84a1a0612ae1c82069e1b736a7ae1e0d41a281ae5377ae7135143c25d76679e4",
       "executable": false
     },
     "src/evidence/connect/interval.ts": {
@@ -5426,7 +5429,7 @@
       "executable": false
     },
     "src/evidence/connect/runs.ts": {
-      "sha256": "5d6fa2ec6020e3f397463be761aa351c1c7e44b404805d0b45b1cb959d6d13bf",
+      "sha256": "3efdc943a2bd757c385fdbb2a9ad58904a9f4c3048f7de79b90defafb10dfe8d",
       "executable": false
     },
     "src/evidence/connect/schedule.ts": {
@@ -5454,7 +5457,7 @@
       "executable": false
     },
     "src/evidence/connect/view.ts": {
-      "sha256": "0b4234af5e361ebc13c6d97812ff2dc146e794cdb597040a2d78282d9e7a3efc",
+      "sha256": "0629461789353370030f0189a4d4f966a4f24de39e90b84300d1bd5c2434f25f",
       "executable": false
     },
     "src/evidence/control-definition/storage.ts": {
@@ -6278,7 +6281,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/classes.ts": {
-      "sha256": "d19d3bae1a72192044ba44f797e69b8b428e764c250b3e41ece1005744e701aa",
+      "sha256": "34eef4aa26b8f34b70444d6f9d74d067b70e4308cea4c458a9f8b426540003a4",
       "executable": false
     },
     "src/evidence/import/bundle/comp-ai.ts": {
@@ -6290,7 +6293,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/plan.ts": {
-      "sha256": "3234e9d6f1402af659d9e424ef2f2e6c60a6b4e876adb9c29db0b35f2e6de9a5",
+      "sha256": "69bad51d8c83f8d31f7ce8c5eb6102e0f40baf6ccc1cae1c32b13903aa1c2760",
       "executable": false
     },
     "src/evidence/import/bundle/records.ts": {
@@ -6305,6 +6308,10 @@
       "sha256": "68e23202573476ca14ee0f9a5fe8c789c1caade7a9612ef14468101f7af92bfa",
       "executable": false
     },
+    "src/evidence/import/bundle/sprinto.ts": {
+      "sha256": "ea89f11df3c10d3cb7cd52b8abf82418773defaf72b637ac093e677293adad92",
+      "executable": false
+    },
     "src/evidence/import/bundle/vanta-documents.ts": {
       "sha256": "181f6afb315926e952d6b8c885ce5f9c65f713e8cacaf4cf1422694be9602087",
       "executable": false
@@ -6314,7 +6321,7 @@
       "executable": false
     },
     "src/evidence/import/bundle/view.ts": {
-      "sha256": "9ce4f37371182ff414de7833113cedec534029087ecdc706efd97446be5f8464",
+      "sha256": "ebb1c03cc3c3acc0eb36652e01ea6bbe4a5f801a47bb49d39a0a8cd99a41c218",
       "executable": false
     },
     "src/evidence/import/context.ts": {
@@ -6326,7 +6333,7 @@
       "executable": false
     },
     "src/evidence/import/http.ts": {
-      "sha256": "c4003a736532985ebd14b545c3ef5468ad1d3b5bffc56e86f210d98ebe85a41e",
+      "sha256": "596a7abc3c2c57512acf82138b33669496f458835cc31109effbb9d7c2b2790f",
       "executable": false
     },
     "src/evidence/import/manifest.ts": {
@@ -6342,7 +6349,7 @@
       "executable": false
     },
     "src/evidence/import/storage.ts": {
-      "sha256": "2eee5f2be046513e3c3cd4b8e5e7443ab17fb4421f064abe36ef237615072152",
+      "sha256": "59ac4937beade5be4c5061923367a5cab130fd9850862ca15d935d075e1191b7",
       "executable": false
     },
     "src/evidence/import/targets.ts": {
@@ -6354,7 +6361,7 @@
       "executable": false
     },
     "src/evidence/import/view.ts": {
-      "sha256": "3eea433cca7389f7f0397a2d86ac77efc309bb4ddad7012c7a2d7e8c47ac63cb",
+      "sha256": "0cfaf6e3c8c7fd8e521a581d20d9a1f44413b86b3fd2828632733dbf839e1f5b",
       "executable": false
     },
     "src/evidence/import/zip.ts": {
@@ -6398,7 +6405,7 @@
       "executable": false
     },
     "src/evidence/inventory/view.ts": {
-      "sha256": "a2f506c71873c7a8f3b4ccc36e402473402b03fef24a6f04155c327d19781d50",
+      "sha256": "bc810bf4af0ee0bebb087451de6793b3611a5cd450247127a42974dead8ffb4b",
       "executable": false
     },
     "src/evidence/library/controls.ts": {
@@ -6934,7 +6941,7 @@
       "executable": false
     },
     "src/evidence/tabular.ts": {
-      "sha256": "0b72e8fab078060886a567cf27ea84f8b1e5e04b57d19258df21801e12a1e190",
+      "sha256": "86e37f036242b23570ce513931a41e36d32401e7c853f2640c22bf128433a220",
       "executable": false
     },
     "src/evidence/tests/catalogue.ts": {
@@ -8174,7 +8181,7 @@
       "executable": false
     },
     "src/site/docs/pages.ts": {
-      "sha256": "737ce8cc68d8b9fe0726ad5466e50025ab51acbb094b3a91a4ad846a01dbb7b9",
+      "sha256": "bd0bb506d5ce9768e013dd2d184272809b44db760bcd4ba20a8ba170cc6eb9a0",
       "executable": false
     },
     "src/site/document.tsx": {
@@ -8395,6 +8402,10 @@
     },
     "tests/fixtures/secureframe/bundle.mjs": {
       "sha256": "17a2aba239ae25296e6df44c7164fcb632b449ad832fd2efd3e105b4a8df8768",
+      "executable": false
+    },
+    "tests/fixtures/sprinto/controls-report.csv": {
+      "sha256": "7f722f545ed2aa14885a0bffc91288c7e07ee5811956d0120d8afa13978b00de",
       "executable": false
     },
     "tests/fixtures/vanta/bundle.mjs": {
@@ -8733,6 +8744,10 @@
       "sha256": "3b184a4eab3797a7f55f0f54ec74cca184bd66d286113bc5b9e9dbd5b214f9d1",
       "executable": false
     },
+    "tests/helpers/sprinto-journey.mjs": {
+      "sha256": "6d603aab4d24d5894a56a0bb60d734fa4733ee772bcef88a620c40ac1ea2556b",
+      "executable": false
+    },
     "tests/helpers/step.mjs": {
       "sha256": "b13e0dc9d408fe1d08da910e1ac5d55fa5aded7f4a0e2590ebc31ab9f6c2f1ec",
       "executable": false
@@ -8806,7 +8821,7 @@
       "executable": false
     },
     "tests/import.mjs": {
-      "sha256": "d334f7fe1929d30ead1d51453185b684ce76f34adbed722e5d6957e2e070b88d",
+      "sha256": "0b677a40e6e479d2c5037561d97ce0bfac67eb9210275431db6f91af6fd0cc40",
       "executable": false
     },
     "tests/inventory-browser.mjs": {
@@ -8894,7 +8909,7 @@
       "executable": false
     },
     "tests/private-collector.mjs": {
-      "sha256": "a55650533695ea6249fbb66d73b4cd8f3b031029ecb0467fbd643b00bcd37704",
+      "sha256": "ecf2cc2dc5386990b48b8f1e366e1abab5f02e2aef74f1275a26865d39832ff5",
       "executable": false
     },
     "tests/program-documents-browser.mjs": {

@@ -45,7 +45,7 @@ export function connectHandler(clock: () => Date) {
    const row = stored.provider === 'private-git' ? { ...stored, api_base: c.env.AUTH_ORIGIN } : stored
    const repos = await repositories(c.env, row.id), history = await runs(c.env, row.id)
    const events = await eventHistory(c.env, row.id)
-   return c.isApi ? json({ connection: safe(row), repositories: repos, runs: history, source_events: events }) : connectionPage(row, repos, history, c.actor.name, await apiTokens(c.env), events)
+   return c.isApi ? json({ connection: safe(row), repositories: repos, runs: history, source_events: events }) : connectionPage(row, repos, history, c.actor.name, c.env.AUTH_ORIGIN, await apiTokens(c.env), events)
   } },
   { method: 'GET', pattern: both(`/connections/${id}/report`), run: async (c, m) => { const report = await collectionReport(c.env, m[1], c.url.searchParams.get('from') ?? '', c.url.searchParams.get('to') ?? '', c.now); return c.isApi ? json(report) : collectionReportPage(report, c.actor.name, c.url.searchParams.get('run')) } },
   { method: 'GET', pattern: both(`/connections/${id}/diagnosis`), run: async (c, m) => {
