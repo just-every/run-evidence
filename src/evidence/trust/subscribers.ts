@@ -8,7 +8,7 @@ export async function subscribe(env:Bindings,input:Input,now:Date) {
  const rules=await settings(env)
  if(!rules.public_enabled||!rules.confirmations_enabled)throw new Refusal('Subscriptions are unavailable.',409)
  await mailReady(env)
- const email=emailOf(input),chosen=await selectedCategories(env,input),subscriber=await subscriberFor(env,email,now)
+ const email=emailOf(input),chosen=await selectedCategories(env,input,true),subscriber=await subscriberFor(env,email,now)
  const prior=(await env.DB.prepare('SELECT * FROM trust_subscriptions WHERE subscriber_id=?').bind(subscriber.id).all<Subscription>()).results
  const requested=chosen.filter(c=>!prior.some(p=>p.category===c&&p.state==='active')||!!subscriber.unsubscribed_at)
  if(!requested.length)return {requested:true}

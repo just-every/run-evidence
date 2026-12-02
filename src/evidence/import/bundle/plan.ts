@@ -8,6 +8,7 @@ import type { Review } from '../types'
 import { emailKey } from './check'
 import type { IdentityGroup, ParsedBundle } from './parse'
 import { identityGroups } from './parse'
+import { VANTA_PEOPLE, vantaPeopleSource } from './vanta-people'
 import { sprintoSource } from './sprinto'
 import { VANTA_DOCUMENTS } from './vanta-documents'
 import type { AccessDecision } from './vanta-access'
@@ -54,7 +55,7 @@ export async function validateBundleMapping(env: Bindings, parsed: ParsedBundle,
 }
 export function bundleInputs(review: Review, parsed: ParsedBundle, mapping: BundleMapping, existing: Map<string, string>, access: Map<string, AccessDecision>) {
  const namespace = importNamespace(parsed.provider, parsed.summary.shape, review.archive_sha256)
- const original = parsed.provider === 'Sprinto' ? sprintoSource : 'export.zip'
+ const original = parsed.provider === 'Sprinto' ? sprintoSource : parsed.summary.shape === VANTA_PEOPLE ? vantaPeopleSource : 'export.zip'
  const source: SourceBundle = { records: [], artifacts: [artifact(original, parsed.archive)], diagnostics: parsed.summary.warnings.map(message => ({ severity: 'warning' as const, code: 'EXPORT_WARNING', message })) }
  const artifactHash = sha256(parsed.archive)
  for (const row of parsed.rows) {

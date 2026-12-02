@@ -1,7 +1,7 @@
 import { Refusal } from '../../upload'
 import { sha256 } from '../base/provenance/identity'
 import { unzip } from '../zip'
-import { emailKey, parseJson } from './check'
+import { checkVantaCredentials, emailKey, parseJson } from './check'
 import { classes, type AbsentField, type ClassId, type Provider, type SourceRow } from './classes'
 import { Rows } from './rows'
 import { parseCompAI } from './comp-ai'
@@ -59,7 +59,7 @@ export function parseBundle(archive: Uint8Array, expected?: Provider, legacyVant
  if (expected && provider !== expected) throw new Refusal('This ZIP holds ' + provider + ' pages, not ' + expected + '.')
  let exportedAt: string | null = null
  const info = files.get('export-info.json')
- if (info) { const j = parseJson('export-info.json', info) as any; if (j && typeof j.exported_at === 'string' && !Number.isNaN(Date.parse(j.exported_at))) exportedAt = j.exported_at; else throw new Refusal('export-info.json needs an exported_at date-time.') }
+ if (info) { const j = parseJson('export-info.json', info) as any; if (provider === 'Vanta' && !legacyVanta) checkVantaCredentials(j); if (j && typeof j.exported_at === 'string' && !Number.isNaN(Date.parse(j.exported_at))) exportedAt = j.exported_at; else throw new Refusal('export-info.json needs an exported_at date-time.') }
  const rows = new Rows(files)
  if (provider === 'Vanta') parseVanta(rows, !legacyVanta); else parseSecureframe(rows)
  if (!rows.rows.length) throw new Refusal('No ' + provider + ' API pages with records were found under ' + provider.toLowerCase() + '/.')

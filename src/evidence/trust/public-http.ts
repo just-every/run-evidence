@@ -103,7 +103,7 @@ export function trustPublicHandler(clock:()=>Date=()=>new Date()) {
     return wantsJson?json(result,201):new Response(null,{status:303,headers:{...safeHeaders,location:'/trust/customer/'+customer[1]}})
    }
    if(!['GET','HEAD'].includes(request.method))throw new Refusal('Method not allowed.',405)
-   const category=url.searchParams.get('category'),categoryRows=await categories(env)
+   const category=url.searchParams.get('category'),categoryRows=await categories(env,true)
    if(category&&!categoryRows.some(c=>c.slug===category))throw new Refusal('Choose a listed category.')
    if(path==='/trust/subprocessors')return json(await subprocessorList(env,now))
    const [updates,subprocessors,controlStatus,reports]=await Promise.all([publicFeed(env,grant?.id??null,category,now),subprocessorList(env,now),publicControlStatus(env,now),publicReports(env)])

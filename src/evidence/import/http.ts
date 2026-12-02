@@ -9,6 +9,7 @@ import { moveInPage, bundleReviewPage } from './bundle/view'
 import { BUNDLE_MAPPING_VERSION, identityReview, validateBundleMapping, type BundleMapping } from './bundle/plan'
 import { importedRecords, reconcile, mappedExisting, recordsCsv } from './bundle/records'
 import { classes } from './bundle/classes'
+import { VANTA_PEOPLE, vantaPeopleSource, VANTA_CSV_LIMIT } from './bundle/vanta-people'
 import { SPRINTO_CSV_LIMIT, sprintoSource } from './bundle/sprinto'
 import { VANTA_DOCUMENTS } from './bundle/vanta-documents'
 import { VANTA_API, type BundleSummary } from './bundle/parse'
@@ -66,12 +67,14 @@ export function importHandler(clock:()=>Date=()=>new Date()){
    if(path==='/app/import/shape'&&['GET','HEAD'].includes(request.method))return shapePage(session.operator.displayName)
    if(upload&&request.method==='POST'){
     const source=uploadSources[upload[1] as keyof typeof uploadSources]
-    const csv=source==='Sprinto',limit=csv?SPRINTO_CSV_LIMIT:MAX_ARCHIVE,format=csv?'CSV':'ZIP'
+    const csv=source==='Sprinto',limit=csv?SPRINTO_CSV_LIMIT:MAX_ARCHIVE,format=csv?'CSV':source==='Vanta'?'API ZIP or People CSV':'ZIP'
     if(!request.headers.get('content-type')?.startsWith('multipart/form-data;'))throw new Refusal('Upload a '+format+' using the file form.')
     const bytes=await boundedBody(request,limit+65536)
     let form:FormData;try{form=await new Response(bytes,{headers:{'content-type':request.headers.get('content-type')!}}).formData()}catch{throw new Refusal('Invalid upload form.')}
     const file=form.get('file');if(!(file instanceof File)||!file.size||file.size>limit)throw new Refusal('Choose a nonempty '+format+' up to '+(csv?2:20)+' MiB.')
-    const review=await stage(env,new Uint8Array(await file.arrayBuffer()),session,clock(),source);note.detail=(source===VANTA_DOCUMENTS?'Vanta Documents':source)+' export staged: '+review.archive_size+' bytes, sha256 '+review.archive_sha256.slice(0,16);note.revision=source==='Drata'?MAPPING_VERSION:BUNDLE_MAPPING_VERSION
+    const peopleCsv=source==='Vanta' && (/\.csv$/i.test(file.name)||file.type==='text/csv')
+    if(peopleCsv && file.size>VANTA_CSV_LIMIT)throw new Refusal('Vanta People CSV must be at most 2 MiB.',413)
+    const review=await stage(env,new Uint8Array(await file.arrayBuffer()),session,clock(),peopleCsv?VANTA_PEOPLE:source);note.detail=(source===VANTA_DOCUMENTS?'Vanta Documents':source)+' export staged: '+review.archive_size+' bytes, sha256 '+review.archive_sha256.slice(0,16);note.revision=source==='Drata'?MAPPING_VERSION:BUNDLE_MAPPING_VERSION
     return api?json({review,summary:JSON.parse(review.summary_json)},201):redirect(review.id)
    }
    if(['/api/import/records'].includes(path)&&['GET','HEAD'].includes(request.method)){
@@ -83,10 +86,10 @@ export function importHandler(clock:()=>Date=()=>new Date()){
    const review=await reviewById(env,match[1],session.operatorId),action=match[2]
    if(['GET','HEAD'].includes(request.method)){
     const provider=providerOf(review),summary=JSON.parse(review.summary_json) as BundleSummary,documents=summary.shape===VANTA_DOCUMENTS
-    if(action==='source')return download(await readBytes(env,review),provider==='Sprinto'?sprintoSource:documents?'vanta-documents.zip':provider.toLowerCase().replace(' ','-')+'-source.zip')
+    if(action==='source')return download(await readBytes(env,review),provider==='Sprinto'?sprintoSource:summary.shape===VANTA_PEOPLE?vantaPeopleSource:documents?'vanta-documents.zip':provider.toLowerCase().replace(' ','-')+'-source.zip')
     if(action==='manifest'&&provider==='Drata')return download((await readSource(env,review)).manifestBytes,'evidence_manifest.html')
     const cls=url.searchParams.get('class')??undefined;if(cls&&!classes.some(c=>c.id===cls))throw new Refusal('Unknown record class.')
-    if(action==='issues' && summary.shape===VANTA_API){
+    if(action==='issues' && [VANTA_API,VANTA_PEOPLE].includes(summary.shape)){
      const bundle=await readBundle(env,review)
      return json({issues:bundle.rows.filter(r=>r.verdict!=='admit'&&(!cls||r.class===cls))
       .map(r=>({class:r.class,type:r.type,id:r.id,path:r.path,verdict:r.verdict,reason:r.reason}))})
@@ -96,7 +99,7 @@ export function importHandler(clock:()=>Date=()=>new Date()){
      const records=await importedRecords(env,{review:review.id,class:cls}),csv=action==='export.csv',job=review.job_id?await jobAction(env,review,session,'read'):undefined
      await auditStatement(env,{id:session.operatorId,name:session.operator.displayName},'import.exported','import:'+review.id,clock(),'succeeded',csv?'csv':'json').run()
      if(csv)return new Response(recordsCsv(records),{headers:{...headers,'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="import-${review.id.slice(0,8)}.csv"`}})
-     return json({format:'evidence-import-export',version:1,review:{id:review.id,incumbent:provider,received_at:review.staged_at,approved_at:review.approved_at,archive_sha256:review.archive_sha256,exported_at:summary.exported_at??null},reconciliation:reconcile(review,summary,await importedRecords(env,{review:review.id}),{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:summary.shape===VANTA_API}),records})
+     return json({format:'evidence-import-export',version:1,review:{id:review.id,incumbent:provider,received_at:review.staged_at,approved_at:review.approved_at,archive_sha256:review.archive_sha256,exported_at:summary.exported_at??null},reconciliation:reconcile(review,summary,await importedRecords(env,{review:review.id}),{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:[VANTA_API,VANTA_PEOPLE].includes(summary.shape)}),records})
     }
     if(action?.startsWith('exhibit/')){
      const record=(await importedRecords(env,{review:review.id,class:'exhibits'})).find(r=>r.id===action.slice(8)&&r.file&&r.incumbent!=='Drata')
@@ -106,13 +109,13 @@ export function importHandler(clock:()=>Date=()=>new Date()){
      return download(bytes,name.replace(/[^\w.-]+/g,'_').slice(0,120)||'exhibit',documents||summary.shape===VANTA_API?name:undefined)
     }
     if(action)return json({error:'Method not allowed.'},405)
-    const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:summary.shape===VANTA_API})
+    const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:[VANTA_API,VANTA_PEOPLE].includes(summary.shape)})
     const parsed=provider==='Drata'||provider==='Comp AI'||provider==='Sprinto'?null:await readBundle(env,review)
     const groups=parsed&&!documents?await identityReview(env,parsed):[]
     const documentFiles=documents?parsed!.rows.map(row=>row.file!):undefined
     const access=summary.shape===VANTA_API
      ? review.approved_at ? await liveVantaAccess(env,review.id)
-      : [...await vantaAccess(env,parsed!.rows)].map(([key,decision])=>({type:key.slice(0,key.indexOf(':')),source_id:key.slice(key.indexOf(':')+1),decision}))
+      : [...await vantaAccess(env,parsed!.rows,review.mapping_json?JSON.parse(review.mapping_json):undefined)].map(([key,decision])=>({type:key.slice(0,key.indexOf(':')),source_id:key.slice(key.indexOf(':')+1),decision}))
      : undefined
     if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job,...(documentFiles?{document_files:documentFiles}:{}),...(access?{access}:{})})
     if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName,documentFiles,access)

@@ -16,8 +16,15 @@ export interface CustomerGrant { id:string;subscriber_id:string;reason:string;ap
 export interface Credential { id:string;kind:string;subject_id:string;created_at:string;expires_at:string|null;used_at:string|null }
 export const flag=(value:unknown)=>['1','true','on','yes'].includes(String(value))
 export const settings=async(env:Bindings):Promise<Settings>=>await env.DB.prepare('SELECT * FROM trust_settings WHERE singleton=1').first<Settings>()??{postal_address:'',notice_days:30,public_enabled:0,confirmations_enabled:0}
-export const categories=async(env:Bindings)=>[...builtinCategories,...(await env.DB.prepare('SELECT slug,name FROM trust_categories ORDER BY name').all<{slug:string;name:string}>()).results]
-export async function selectedCategories(env:Bindings,input:Input) { const chosen=list(input,'categories',30),known=await categories(env);if(!chosen.length||chosen.some(x=>!known.some(k=>k.slug===x)))throw new Refusal('Choose at least one listed category.');return chosen }
+export async function categories(env:Bindings, publicOnly = false) {
+ // Older imports used owner-creatable slugs. Identify their categories from retained custody, including after Undo.
+ const visibility = publicOnly ? `WHERE c.slug NOT LIKE 'vanta:%' AND NOT (c.slug LIKE 'vanta-%' AND EXISTS (
+  SELECT 1 FROM import_additions a, json_each(a.value_json,'$.access.categories') group_item
+  WHERE a.kind='record' AND group_item.value->>'slug'=c.slug AND group_item.value->>'name'=c.name
+  AND c.created_by=a.value_json->>'$.import_actor.id' AND c.created_at=a.value_json->>'$.received_at'))` : ''
+ return [...builtinCategories,...(await env.DB.prepare(`SELECT slug,name FROM trust_categories c ${visibility} ORDER BY name`).all<{slug:string;name:string}>()).results]
+}
+export async function selectedCategories(env:Bindings,input:Input,publicOnly = false) { const chosen=list(input,'categories',30),known=await categories(env,publicOnly);if(!chosen.length||chosen.some(x=>!known.some(k=>k.slug===x)))throw new Refusal('Choose at least one listed category.');return chosen }
 export function emailOf(input:Input) { const email=text(input,'email',254).toLowerCase();if(!/^[^\s@<>\x00-\x1f]+@[^\s@<>\x00-\x1f]+\.[^\s@<>\x00-\x1f]+$/.test(email))throw new Refusal('Provide a valid email address.');return email }
 export async function requireUpdate(env:Bindings,id:string) { const row=await env.DB.prepare('SELECT * FROM trust_updates WHERE id=?').bind(id).first<Update>();if(!row)throw new Refusal('Update not found.',404);return row }
 export async function requireSubscriber(env:Bindings,id:string) { const row=await env.DB.prepare('SELECT * FROM trust_subscribers WHERE id=?').bind(id).first<Subscriber>();if(!row)throw new Refusal('Subscriber not found.',404);return row }

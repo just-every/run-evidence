@@ -4,7 +4,7 @@ import { Refusal } from './upload'
 // of an XLSX workbook. Cells come back as trimmed text keyed by header.
 export interface Table { headers: string[]; rows: Record<string, string>[]; recordNumbers?: number[] }
 export const MAX_ROWS = 2000
-export function parseCsv(text: string, { strict = false } = {}): Table {
+export function parseCsv(text: string, { strict = false, preserveCells = false } = {}): Table {
  const records: string[][] = []; let field = '', record: string[] = [], quoted = false, closedQuote = false
  for (let i = 0; i < text.length; i++) {
   const c = text[i]
@@ -20,12 +20,12 @@ export function parseCsv(text: string, { strict = false } = {}): Table {
  if (quoted) throw new Refusal('The CSV has an unterminated quoted field.')
  if (field !== '' || record.length || closedQuote) { record.push(field); records.push(record) }
  const nonempty = records.flatMap((cells, index) =>
-  cells.some(cell => cell.trim() !== '') ? [{ cells, number: index + 1 }] : [])
+  (cells.some(cell => cell.trim() !== '') || preserveCells && cells.length > 1) ? [{ cells, number: index + 1 }] : [])
  if (strict && nonempty.length) {
   const invalid = nonempty.find(row => row.cells.length !== nonempty[0].cells.length)
   if (invalid) throw new Refusal(`CSV record ${invalid.number} has a different number of fields than the header.`)
  }
- const parsed = table(nonempty.map(row => row.cells))
+ const parsed = table(nonempty.map(row => row.cells), MAX_ROWS, preserveCells)
  if (strict) parsed.recordNumbers = nonempty.slice(1).map(row => row.number)
  return parsed
 }
@@ -54,12 +54,12 @@ export function parseXlsx(bytes: Uint8Array, options: { sheet?: string; headerRo
  }
  return table(records.filter(r => r.some(cell => cell.trim() !== '')), options.maxRows)
 }
-function table(records: string[][], maxRows = MAX_ROWS): Table {
+function table(records: string[][], maxRows = MAX_ROWS, preserveCells = false): Table {
  if (!records.length) throw new Refusal('The file has no header row.')
- const headers = records[0].map(h => h.trim())
- if (headers.some(h => !h) || new Set(headers.map(h => h.toLowerCase())).size !== headers.length) throw new Refusal('Every column needs a unique header.')
+ const headers = preserveCells ? records[0] : records[0].map(h => h.trim())
+ if (headers.some(h => !h.trim()) || new Set(headers.map(h => h.trim().toLowerCase())).size !== headers.length) throw new Refusal('Every column needs a unique header.')
  if (records.length - 1 > maxRows) throw new Refusal(`Import at most ${maxRows} rows at a time.`, 413)
- return { headers, rows: records.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? '').trim()]))) }
+ return { headers, rows: records.slice(1).map(r => Object.fromEntries(headers.map((h, i) => [h, preserveCells ? r[i] ?? '' : (r[i] ?? '').trim()]))) }
 }
 export function parseTable(filename: string, bytes: Uint8Array): Table {
  if (/\.xlsx$/i.test(filename)) return parseXlsx(bytes)

@@ -1,3 +1,4 @@
+import { assertNoCredentials, CredentialError } from '../base/provenance/credentials'
 import { Refusal } from '../../upload'
 import { sha256 } from '../base/provenance/identity'
 import type { Json } from '../base/types'
@@ -26,3 +27,12 @@ export const digest = (bytes: Uint8Array) => sha256(bytes)
 export const text = (v: unknown): string => typeof v === 'string' ? v : ''
 export const pick = (o: Record<string, unknown>, keys: string[]): Json => Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k] as Json])) as Json
 export const emailKey = (email: string) => email.trim().toLowerCase()
+
+export function checkVantaCredentials(value: unknown) {
+ try { assertNoCredentials(value) }
+ catch (error) {
+  if (error instanceof CredentialError) throw new Refusal('The Vanta export contains a credential. Remove it before uploading.')
+  if (error instanceof TypeError) throw new Refusal('The Vanta export contains an invalid URL.')
+  throw error
+ }
+}

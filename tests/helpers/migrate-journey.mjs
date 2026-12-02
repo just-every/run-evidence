@@ -39,7 +39,7 @@ export async function migrateVanta() {
   const staged = await upload(app, 'vanta', vantaZip()); assert.equal(staged.status, 201)
   const { review, summary } = await staged.json(), path = '/api/import/' + review.id
   assert.deepEqual(table(summary.classes), vantaTable); assert.equal(summary.provider, 'Vanta'); assert.equal(summary.exported_at, '2026-10-01T08:00:00Z')
-  assert.ok(summary.warnings.some(w => /people ends with hasNextPage=false/.test(w)) === false)
+  assert.deepEqual(summary.warnings, [], 'complete API pages produce no pagination warnings')
   const exhibits = summary.classes.find(c => c.id === 'exhibits')
   assert.deepEqual(exhibits.issues.map(i => i.verdict + ' ' + i.id).sort(), ['refused d-2/u-2', 'unsupported d-1/u-old', 'unsupported d-3'])
   assert.equal(summary.bytes.admitted, Buffer.byteLength('Q3 access review: 41 accounts reviewed, 2 removed.\n'))

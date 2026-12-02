@@ -3,6 +3,8 @@ import { sha256 } from '../base/provenance/identity'
 import type { D1Sql } from '../base/d1/types'
 import { targetId } from '../plan'
 import type { Review } from '../types'
+import type { BundleMapping } from './plan'
+import { identityGroups } from './parse'
 import { emailKey } from './check'
 import type { SourceRow } from './classes'
 
@@ -13,7 +15,43 @@ export type AccessDecision =
 const history = (reason: string): AccessDecision => ({ state: 'history-only', reason })
 const field = (row: SourceRow) => row.fields as Record<string, unknown>
 
-export async function vantaAccess(env: Bindings, rows: SourceRow[]) {
+function sourceAccess(rows: SourceRow[]) {
+ const held = new Set<string>()
+ const linkedEmails = new Map<string, Set<string>>(), linkedIds = new Map<string, Set<string>>()
+ const bySourceId = new Map<string, NonNullable<SourceRow['vantaIdentity']>>()
+ function link(index: Map<string, Set<string>>, key: string, value: string) {
+  const values = index.get(key) ?? new Set<string>()
+  values.add(value); index.set(key, values)
+ }
+ function hold(type: string, email: string, id?: string) {
+  if (email) held.add(type + ':email:' + email)
+  if (id) held.add(type + ':id:' + id)
+ }
+ for (const row of rows) {
+  const f = row.vantaIdentity
+  if (!f) continue
+  const person = row.type === 'person', type = person ? 'user' : row.type
+  if (person && f.userId) {
+   link(linkedEmails, f.userId, f.email)
+   link(linkedIds, f.email, f.userId)
+  }
+  if (!f.eligible) hold(type, f.email, person ? f.userId : f.id)
+  const key = row.type + ':' + f.id, previous = bySourceId.get(key)
+  if (previous && (previous.email !== f.email || previous.userId !== f.userId || previous.eligible !== f.eligible || previous.scope !== f.scope)) {
+   hold(type, previous.email, person ? previous.userId : previous.id)
+   hold(type, f.email, person ? f.userId : f.id)
+  }
+  bySourceId.set(key, f)
+ }
+ const conflicts = (index: Map<string, Set<string>>, key: string, value: string) => {
+  const values = index.get(key)
+  return values && (values.size !== 1 || !values.has(value))
+ }
+ return (row: SourceRow, email: string) => held.has(row.type + ':email:' + email) || held.has(row.type + ':id:' + row.id) ||
+  row.type === 'user' && (conflicts(linkedEmails, row.id, email) || conflicts(linkedIds, email, row.id))
+}
+
+export async function vantaAccess(env: Bindings, rows: SourceRow[], mapping?: BundleMapping) {
  const candidates = rows.filter(r => r.verdict === 'admit' && ['user', 'subscriber'].includes(r.type))
  const decisions = new Map<string, AccessDecision>()
  if (!candidates.length) return decisions
@@ -26,8 +64,9 @@ export async function vantaAccess(env: Bindings, rows: SourceRow[]) {
  const bySubscriber = new Set(subscribers.results.map(row => emailKey(row.email)))
  const departures = new Set(people.results.filter(row => row.person_id).map(row => emailKey(row.email)))
  const knownPeople = new Set(people.results.map(row => emailKey(row.email)))
- const personnel = rows.filter(row => row.type === 'person' && row.verdict === 'admit').map(field)
- const unavailable = new Set(personnel.filter(person => ['FORMER', 'INACTIVE', 'UPCOMING'].includes(String(person.employment_status))).flatMap(person => [(person.source_record as Record<string, unknown>).userId, emailKey(String(person.email))]))
+ const conflict = sourceAccess(rows)
+ const identity = new Map(mapping?.identity.map(d => [d.group, d.decision]))
+ const shared = new Set(identityGroups(rows).map(group => group.email))
  const frequency = new Map<string, number>()
  for (const row of candidates) {
   const key = row.type + ':' + emailKey(String(field(row).email))
@@ -37,18 +76,22 @@ export async function vantaAccess(env: Bindings, rows: SourceRow[]) {
   const f = field(row), email = emailKey(String(f.email)), key = row.type + ':' + row.id
   let decision: AccessDecision
   if (frequency.get(row.type + ':' + email)! > 1) decision = history('Several source records share this email. Resolve the access conflict at the source before importing access.')
+  else if (row.type === 'user' && f.isActive !== true) decision = history('Vanta reports an inactive user account.')
+  else if (row.type === 'subscriber' && f.isEmailVerified !== true) decision = history('Vanta does not report this subscriber email as verified.')
+  else if (conflict(row, email)) decision = history('Source identity, lifecycle or verification records conflict or do not establish active access.')
   else if (row.type === 'user') {
    const existing = byOperator.get(email)
-   if (f.isActive !== true || unavailable.has(row.id) || unavailable.has(email) || departures.has(email)) decision = history('The source account is inactive or the personnel record is former, inactive, upcoming or departed.')
+   if (departures.has(email)) decision = history('The Evidence personnel record is departed.')
    else if (existing?.status === 'active') decision = { state: 'already-active', reason: 'Existing active Evidence access is preserved with its current role.' }
    else if (existing) decision = history('An existing Evidence account is inactive or invited. The import does not change it.')
+   else if (shared.has(email) && !['same','link-existing'].includes(identity.get('email:' + email) ?? '')) decision = history('Several personnel records share this mailbox. Member access requires a decision that they are the same person.')
+   else if (knownPeople.has(email) && identity.get('email:' + email) !== 'link-existing') decision = history('This email belongs to an existing person. Activating access requires an explicit decision to link that identity.')
    else decision = { state: 'member', email, name: String(f.displayName), personId: knownPeople.has(email) ? null : targetId('vanta', 'person', email) }
-  } else if (f.isEmailVerified !== true) decision = history('Vanta does not report this subscriber email as verified.')
-  else if (bySubscriber.has(email)) decision = history('Evidence already has a subscriber record. Its current consent and any withdrawal are preserved.')
+  } else if (bySubscriber.has(email)) decision = history('Evidence already has a subscriber record. Its current consent and any withdrawal are preserved.')
   else {
    const center = String(f.trustCenter)
    const groups = new Map((f.groups as { id: string; name: string }[]).map(group => [group.id, group.name]))
-   const category = (id: string | null, name: string) => ({ slug: 'vanta-' + sha256(JSON.stringify([center, id])).slice(0, 24), name })
+   const category = (id: string | null, name: string) => ({ slug: 'vanta:' + sha256(JSON.stringify([center, id])).slice(0, 24), name })
    decision = { state: 'subscribed', email, created: String(f.creationDate), categories: [
     category(null, 'Vanta · ' + center + ' · all subscribers'),
     ...[...groups].map(([id, name]) => category(id, 'Vanta · ' + center + ' · ' + name)),
@@ -80,13 +123,20 @@ export function writeVantaAccess(id: string, review: Pick<Review, 'id' | 'actor_
 }
 
 export function removeVantaAccess(id: string): D1Sql[] {
+ const owned = `FROM trust_subscriptions t JOIN import_active a ON a.kind='record' AND a.id=t.subscriber_id
+   WHERE t.subscriber_id=? AND t.state='active' AND t.source='owner-added'
+   AND json_extract(a.value_json,'$.access.state')='subscribed'
+   AND t.category IN (SELECT value->>'slug' FROM json_each(a.value_json,'$.access.categories'))
+   AND t.reason='Verified by Vanta, carried on owner approval from import '||json_extract(a.value_json,'$.review_id')
+   AND t.updated_at=json_extract(a.value_json,'$.received_at')`
  return [
   sql("UPDATE oa_operators SET status='inactive',version=version+1 WHERE id=? AND role='member' AND status='active' AND version=1 AND EXISTS(SELECT 1 FROM import_active WHERE kind='record' AND id=? AND json_extract(value_json,'$.access.state')='member')", id, id),
+  sql(`INSERT INTO trust_consent_events(id,subscriber_id,category,action,source,reason,actor_id,actor_name,at)
+   SELECT lower(hex(randomblob(16))),t.subscriber_id,t.category,'unsubscribed','vanta-import',
+    'Reversal of import '||json_extract(a.value_json,'$.review_id'),json_extract(a.value_json,'$.import_actor.id'),
+    json_extract(a.value_json,'$.import_actor.name'),strftime('%Y-%m-%dT%H:%M:%fZ','now') ${owned}`, id),
   sql(`UPDATE trust_subscriptions SET state='unsubscribed',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-   WHERE subscriber_id=? AND state='active' AND source='owner-added' AND EXISTS(SELECT 1 FROM import_active
-   WHERE kind='record' AND id=? AND json_extract(value_json,'$.access.state')='subscribed'
-   AND reason='Verified by Vanta, carried on owner approval from import '||json_extract(value_json,'$.review_id')
-   AND updated_at=json_extract(value_json,'$.received_at'))`, id, id),
+   WHERE subscriber_id=? AND category IN (SELECT t.category ${owned})`, id, id),
  ]
 }
 
@@ -97,7 +147,8 @@ export async function liveVantaAccess(env: Bindings, review: string) {
   json_extract(a.value_json,'$.access') AS decision,
   CASE WHEN o.status='active' THEN 1 ELSE 0 END AS active_member,
   (SELECT COUNT(*) FROM trust_subscriptions t JOIN trust_subscribers s ON s.id=t.subscriber_id
-   WHERE t.subscriber_id=a.id AND t.state='active' AND s.unsubscribed_at IS NULL) AS active_categories
+   WHERE t.subscriber_id=a.id AND t.state='active' AND s.unsubscribed_at IS NULL
+   AND t.category IN (SELECT value->>'slug' FROM json_each(a.value_json,'$.access.categories'))) AS active_categories
  FROM import_additions a
  LEFT JOIN oa_operators o ON o.id=a.id OR (json_extract(a.value_json,'$.access.state')='already-active'
   AND o.email=lower(trim(json_extract(a.value_json,'$.fields.email'))))

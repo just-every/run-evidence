@@ -18,16 +18,16 @@ async function request(app, path, init, status = 200) {
  assert.equal(response.status, status, body.error ?? path)
  return body
 }
-const get = (app, path, headers) => request(app, path, { headers })
-const post = (app, path, data, status) => request(app, path, {
+export const get = (app, path, headers) => request(app, path, { headers })
+export const post = (app, path, data, status) => request(app, path, {
  method: 'POST', headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify(data),
 }, status)
-const upload = (app, bytes, status = 201) => {
+export const upload = (app, bytes, status = 201) => {
  const form = new FormData()
  form.set('file', new File([bytes], 'lattice-orchard.zip', { type: 'application/zip' }))
  return request(app, '/api/import/vanta', { method: 'POST', headers: { origin: app.origin }, body: form }, status)
 }
-async function finish(app, path, job, target) {
+export async function finish(app, path, job, target) {
  for (let i = 0; job.state !== target && i < 100; i++) {
   assert.ok(['queued', 'applying', 'undoing', 'rolling_back'].includes(job.state), job.state)
   const next = (await post(app, path + '/resume', {})).job
@@ -45,16 +45,18 @@ export async function vantaRehearsal(app, note = () => {}) {
  const { review, summary } = await upload(app, bytes), path = '/api/import/' + review.id
  const preview = await get(app, path)
  assert.equal(preview.reconciliation.reduce((n, group) => n + group.source, 0), 206)
- assert.equal(preview.access.filter(r => r.decision.state === 'member').length, 71)
+ assert.equal(preview.access.filter(r => r.decision.state === 'member').length, 70)
  assert.equal(preview.access.filter(r => r.decision.state === 'subscribed').length, 11)
  assert.ok(preview.access.find(r => r.source_id === 'u-007' && r.decision.state === 'history-only'))
  assert.ok(preview.access.find(r => r.source_id === 'orchard/s-010' && r.decision.state === 'history-only'))
  assert.deepEqual(await get(app, '/api/trust/subscribers/export'), before)
  assert.equal((await get(app, path + '/records')).records.length, 0)
  assert.equal(summary.bytes.admitted, [...orchardFiles()].filter(([path]) => path.includes('/files/')).reduce((n, [, body]) => n + Buffer.byteLength(body), 0))
- const identity = preview.identity_groups.map(group => ({ group: group.key, decision: 'separate' }))
+ const identity = preview.identity_groups.map(group => ({ group: group.key, decision: 'same' }))
  assert.equal(identity.length, 1)
  const mapping = await post(app, path + '/mapping', { mapping: { identity } })
+ const approvedIdentities = await get(app, path)
+ assert.equal(approvedIdentities.access.filter(r => r.decision.state === 'member').length, 71)
  assert.deepEqual(await get(app, '/api/trust/subscribers/export'), before)
  note('preview and saved plan', performance.now() - started)
  const approval = { approve: 'commit', fingerprint: mapping.review.fingerprint }

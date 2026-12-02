@@ -1,7 +1,7 @@
 import { Refusal } from '../../upload'
 import type { Json } from '../base/types'
 import type { ClassId } from './classes'
-import { parseJson, pick, problem, text, type Spec } from './check'
+import { checkVantaCredentials, emailKey, parseJson, pick, problem, text, type Spec } from './check'
 import { Rows } from './rows'
 // Vanta Manage and Auditor API responses, one JSON file per page, as the documented envelope
 // {"results":{"data":[...],"pageInfo":{...}}} (https://developer.vanta.com/api-reference/). Required fields,
@@ -27,8 +27,9 @@ const subscriberGroup: Spec = { id: 's', name: 's' }
 const link: Spec = { id: 's', creationDate: 'd', effectiveDate: 'd?', title: 's', url: 's', description: 's' }
 const deactivatedControl: Spec = { ...control, frameworks: 'a', deactivationReason: 's?' }
 type Page = { data: Record<string, unknown>[]; more: boolean; previous: boolean; start: string | null; end: string | null; total?: unknown }
-function page(path: string, bytes: Uint8Array): Page {
+function page(path: string, bytes: Uint8Array, current: boolean): Page {
  const json = parseJson(path, bytes) as any, r = json?.results, info = r?.pageInfo
+ if (current) checkVantaCredentials(json)
  if (!r || !Array.isArray(r.data) || !info || typeof info.hasNextPage !== 'boolean' || !('endCursor' in info) || !('startCursor' in info) || !('hasPreviousPage' in info)) throw new Refusal(path + ' is not a Vanta API page: expected results.data and results.pageInfo.')
  if (r.data.length > 1000) throw new Refusal(path + ' holds more than 1,000 records.')
  return { data: r.data, more: info.hasNextPage, previous: info.hasPreviousPage, start: info.startCursor, end: info.endCursor, total: r.totalCount }
@@ -39,7 +40,7 @@ export function parseVanta(rows: Rows, current: boolean) {
  const recognized = new Set<string>(), usedFiles = new Set<string>()
  for (const [path, bytes] of rows.files) {
   const m = FILES.exec(path); if (!m) continue
-  const list = pages.get(m[1]) ?? []; list.push({ path, number: Number(m[2]), page: page(path, bytes) }); pages.set(m[1], list)
+  const list = pages.get(m[1]) ?? []; list.push({ path, number: Number(m[2]), page: page(path, bytes, current) }); pages.set(m[1], list)
  }
  for (const [dir, list] of pages) {
   list.sort((a, b) => a.number - b.number)
@@ -51,7 +52,7 @@ export function parseVanta(rows: Rows, current: boolean) {
   const count = list.reduce((sum, entry) => sum + entry.page.data.length, 0)
   const cursor = (value: unknown) => value === null || typeof value === 'string' && value.length > 0
   for (const [index, { path, number, page }] of list.entries()) {
-   if (number !== index + 1 || page.more !== (index < list.length - 1) || typeof page.previous !== 'boolean' ||
+   if (number !== index + 1 || page.more !== (index < list.length - 1) || page.previous !== (index > 0) ||
        !cursor(page.start) || !cursor(page.end) || (page.more && !page.end) ||
        (page.end && cursors.has(page.end)) || (page.total !== undefined && page.total !== count)) {
     throw new Refusal(path + ' has incomplete or inconsistent Vanta pagination. Include every distinct page from page-1 through the final page.')
@@ -68,29 +69,46 @@ export function parseVanta(rows: Rows, current: boolean) {
   }
  }
  const ref = (path: string, i: number) => path + '#' + i
- const idOf = (r: Record<string, unknown>, key = 'id') => typeof r?.[key] === 'string' && r[key] ? r[key] as string : 'row-' + Math.abs(hash(JSON.stringify(r)))
- const bad = (cls: ClassId, type: string, r: Record<string, unknown>, path: string, i: number, spec: Spec, key = 'id') => { const p = problem(r, spec); if (p) { rows.refuse(cls, type, idOf(r, key), ref(path, i), 'Not a valid Vanta ' + type + ': ' + p + '.'); return true } return false }
+ const idOf = (r: Record<string, unknown>, key = 'id') => typeof r?.[key] === 'string' && (current ? String(r[key]).trim() : r[key]) ? r[key] as string : 'row-' + Math.abs(hash(JSON.stringify(r)))
+ const recordProblem = (r: Record<string, unknown>, spec: Spec, key = 'id') => problem(r, spec) ?? (current && !String(r[key]).trim() ? 'blank source id' : null)
+ const bad = (cls: ClassId, type: string, r: Record<string, unknown>, path: string, i: number, spec: Spec, key = 'id') => { const p = recordProblem(r, spec, key); if (p) { rows.refuse(cls, type, idOf(r, key), ref(path, i), 'Not a valid Vanta ' + type + ': ' + p + '.'); return true } return false }
  const keep = (record: Record<string, unknown>, keys: string[]) => current ? record as Json : pick(record, keys)
  const email = (value: unknown) => typeof value === 'string' && value.length <= 254 && /^[^\s@<>\x00-\x1f]+@[^\s@<>\x00-\x1f]+\.[^\s@<>\x00-\x1f]+$/.test(value)
+ // Observe the source before deduplication; access must account for every matching lifecycle or consent row.
+ const identity = (row: Record<string, unknown>, type: 'person' | 'user' | 'subscriber', valid: boolean, prefix = '') => {
+  const id = typeof row?.id === 'string' ? row.id : '', address = type === 'person' ? row?.emailAddress : row?.email
+  const status = (row?.employment as { status?: string } | null)?.status
+  const eligible = type === 'person' ? status === 'CURRENT' || status === 'ON_LEAVE' : type === 'user' ? row?.isActive === true : row?.isEmailVerified === true
+  return { id: prefix + id, email: emailKey(text(address)), userId: type === 'person' ? text(row?.userId) : undefined, eligible: valid && eligible,
+   scope: type === 'subscriber' && valid ? JSON.stringify((row.groups as { id: string }[]).map(group => group.id).sort()) : undefined }
+ }
+ const observe = (type: 'person' | 'user' | 'subscriber', fn: (m: RegExpExecArray, r: Record<string, unknown>, path: string, i: number) => true | void) =>
+  (m: RegExpExecArray, r: Record<string, unknown>, path: string, i: number) => {
+   const index = rows.rows.length
+   const valid = fn(m, r, path, i) === true
+   if (current) rows.rows[index].vantaIdentity = identity(r, type, valid, type === 'subscriber' ? m[1] + '/' : '')
+  }
  if (current) {
-  each(/^users$/, (_, r, path, i) => {
+  each(/^users$/, observe('user', (_, r, path, i) => {
    if (bad('people', 'user', r, path, i, user)) return
-   if (!email(r.email) || !String(r.displayName).trim() || !r.id) return rows.refuse('people', 'user', idOf(r), ref(path, i), 'Vanta user has an unusable id, email or display name.')
+   if (!email(r.email) || !String(r.displayName).trim()) return rows.refuse('people', 'user', idOf(r), ref(path, i), 'Vanta user has an unusable id, email or display name.')
    rows.add('people', 'user', r.id as string, ref(path, i), r as Json)
-  })
-  each(/^trust-centers\/([^/]+)\/subscribers$/, (m, r, path, i) => {
-   const id = m[1] + '/' + idOf(r), issue = problem(r, subscriber)
-   if (issue || !r.id || !email(r.email) || (r.groups as unknown[]).some(group => problem(group, subscriberGroup))) {
+   return true
+  }))
+  each(/^trust-centers\/([^/]+)\/subscribers$/, observe('subscriber', (m, r, path, i) => {
+   const id = m[1] + '/' + idOf(r), issue = recordProblem(r, subscriber)
+   if (issue || !email(r.email) || (r.groups as unknown[]).some(group => problem(group, subscriberGroup) || !(group as { id: string }).id.trim())) {
     return rows.refuse('trust_answers', 'subscriber', id, ref(path, i), 'Not a valid Vanta subscriber: ' + (issue ?? 'id, email or group is unusable') + '.')
    }
    rows.add('trust_answers', 'subscriber', id, ref(path, i), { ...r, trustCenter: m[1] } as Json)
-  })
+   return true
+  }))
   each(/^controls\/deactivated$/, (_, r, path, i) => {
    if (!bad('frameworks_controls', 'deactivated_control', r, path, i, deactivatedControl)) rows.add('frameworks_controls', 'deactivated_control', r.id as string, ref(path, i), r as Json)
   })
  }
  // People and identity (attestations are the accepted-policy lists of each person's tasks).
- each(/^people$/, (_, r, path, i) => {
+ each(/^people$/, observe('person', (_, r, path, i) => {
   if (bad('people', 'person', r, path, i, person)) return
   const e = r.employment as Record<string, unknown>, ep = problem(e, employment), n = r.name as Record<string, unknown>
   if (ep || typeof n.display !== 'string' || !String(r.emailAddress).includes('@')) { rows.refuse('people', 'person', r.id as string, ref(path, i), 'Not a valid Vanta person: ' + (ep ?? 'name or email is unusable') + '.'); return }
@@ -98,7 +116,8 @@ export function parseVanta(rows: Rows, current: boolean) {
   rows.add('people', 'person', r.id as string, ref(path, i), { ...(current ? { source_record: r } : {}), display_name: n.display, email: r.emailAddress, employment_status: e.status, start_date: e.startDate, end_date: e.endDate, job_title: e.jobTitle, on_leave: r.leaveInfo as Json, group_ids: r.groupIds as Json, task_status: t?.status ?? null, task_completion_date: t?.completionDate ?? null } as Json)
   for (const a of taskPolicies(t?.details?.acceptPolicies?.acceptedPolicies)) rows.add('policies', 'attestation', r.id + ':' + text(a?.name), ref(path, i), { person_id: r.id, person_email: r.emailAddress, policy_name: text(a?.name), accepted: true, task_completion_date: t.details.acceptPolicies.completionDate ?? null } as Json)
   for (const a of taskPolicies(t?.details?.acceptPolicies?.unacceptedPolicies)) rows.add('policies', 'attestation', r.id + ':' + text(a?.name), ref(path, i), { person_id: r.id, person_email: r.emailAddress, policy_name: text(a?.name), accepted: false, task_completion_date: null } as Json)
- })
+  return true
+ }))
  each(/^vendors$/, (_, r, path, i) => { if (!bad('vendors', 'vendor', r, path, i, vendor)) rows.add('vendors', 'vendor', r.id as string, ref(path, i), keep(r, ['name', 'websiteUrl', 'status', 'inherentRiskLevel', 'residualRiskLevel', 'servicesProvided', 'contractStartDate', 'contractRenewalDate', 'contractTerminationDate', 'nextSecurityReviewDueDate', 'lastSecurityReviewCompletionDate', 'securityOwnerUserId', 'businessOwnerUserId', 'latestDecision']) ) })
  each(/^risk-scenarios$/, (_, r, path, i) => { if (!bad('risks', 'risk', r, path, i, risk, 'riskId')) rows.add('risks', 'risk', r.riskId as string, ref(path, i), keep(r, ['description', 'detailedDescription', 'likelihood', 'impact', 'residualLikelihood', 'residualImpact', 'categories', 'ciaCategories', 'treatment', 'owner', 'note', 'isArchived', 'reviewStatus', 'type', 'identificationDate'])) })
  each(/^policies$/, (_, r, path, i) => { if (!bad('policies', 'policy', r, path, i, policy)) rows.add('policies', 'policy', r.id as string, ref(path, i), keep(r, ['name', 'description', 'status', 'approvedAtDate', 'latestVersion', 'latestApprovedVersion'])) })
@@ -107,7 +126,7 @@ export function parseVanta(rows: Rows, current: boolean) {
  each(/^controls$/, (_, r, path, i) => { if (!bad('frameworks_controls', 'control', r, path, i, control)) rows.add('frameworks_controls', 'control', r.id as string, ref(path, i), keep(r, ['externalId', 'name', 'description', 'source', 'domains', 'owner', 'creationDate', 'modificationDate', 'implementationDetails'])) })
  const mapped = (left: string, right: string, rightType: string, spec: Spec) => (m: RegExpExecArray, r: Record<string, unknown>, path: string, i: number) => {
   const id = m[1] + '>' + idOf(r)
-  if (problem(r, spec)) rows.refuse('frameworks_controls', 'mapping', id, ref(path, i), 'Mapped ' + rightType + ' is not a valid Vanta record.')
+  if (recordProblem(r, spec)) rows.refuse('frameworks_controls', 'mapping', id, ref(path, i), 'Mapped ' + rightType + ' is not a valid Vanta record.')
   else rows.add('frameworks_controls', 'mapping', id, ref(path, i), { [left + '_id']: m[1], [right + '_id']: r.id as string, relation: left + '-' + right, ...(current ? { source_record: r } : {}) } as Json)
  }
  each(/^frameworks\/([^/]+)\/controls$/, mapped('framework', 'control', 'control', control))
@@ -123,7 +142,7 @@ export function parseVanta(rows: Rows, current: boolean) {
  // Exhibits: documents, and the uploaded files whose bytes are in the ZIP at documents/<id>/files/<upload id>.
  const withUploads = new Set<string>()
  each(/^documents\/([^/]+)\/uploads$/, (m, r, path, i) => {
-  if (problem(r, upload)) { rows.refuse('exhibits', 'upload', m[1] + '/' + idOf(r), ref(path, i), 'Not a valid Vanta uploaded file: ' + problem(r, upload) + '.'); return }
+  if (recordProblem(r, upload)) { rows.refuse('exhibits', 'upload', m[1] + '/' + idOf(r), ref(path, i), 'Not a valid Vanta uploaded file: ' + recordProblem(r, upload) + '.'); return }
   withUploads.add(m[1])
   const id = m[1] + '/' + r.id, fields = keep(r, ['fileName', 'title', 'description', 'mimeType', 'uploadedBy', 'creationDate', 'updatedDate', 'deletionDate', 'effectiveDate']) as object
   const filePath = 'vanta/documents/' + m[1] + '/files/' + r.id
@@ -141,7 +160,7 @@ export function parseVanta(rows: Rows, current: boolean) {
  })
  if (current) {
   each(/^documents\/([^/]+)\/links$/, (m, r, path, i) => {
-   const id = m[1] + '/' + idOf(r), issue = problem(r, link)
+   const id = m[1] + '/' + idOf(r), issue = recordProblem(r, link)
    if (issue) return rows.refuse('exhibits', 'link', id, ref(path, i), 'Not a valid Vanta document link: ' + issue + '.')
    rows.add('exhibits', 'link', id, ref(path, i), { ...r, document_id: m[1] } as Json, 'unsupported', 'Vanta supplied a link without file bytes. The original link is retained in the ZIP; Evidence does not fetch it or issue a file receipt.')
   })
@@ -154,13 +173,17 @@ export function parseVanta(rows: Rows, current: boolean) {
   }
  }
  // Cross-references that cannot resolve inside the export are refused, never guessed.
+ const admitted = new Set(rows.rows.filter(row => row.verdict === 'admit').map(row => JSON.stringify([row.type, row.id])))
+ const resolves = (cls: ClassId, type: string, id: string) => current
+  ? admitted.has(JSON.stringify([type, id])) || type === 'control' && admitted.has(JSON.stringify(['deactivated_control', id]))
+  : rows.has(cls, type, id)
  for (const row of rows.rows) {
   if (row.type === 'mapping' && row.verdict === 'admit') {
    const f = row.fields as Record<string, string>
    const sides: [string | undefined, ClassId, string][] = [[f.framework_id, 'frameworks_controls', 'framework'], [f.control_id, 'frameworks_controls', 'control'], [f.test_id, 'test_history', 'test'], [f.document_id, 'exhibits', 'document']]
-   for (const [id, cls, type] of sides) if (id && !rows.has(cls, type, id)) { row.verdict = 'refused'; row.reason = 'Mapping refers to ' + type + ' ' + id + ', which is not in this export.' }
+   for (const [id, cls, type] of sides) if (id && !resolves(cls, type, id)) { row.verdict = 'refused'; row.reason = 'Mapping refers to ' + type + ' ' + id + (current ? ', which has no admitted record in this export.' : ', which is not in this export.') }
   }
-  if (row.type === 'entity' && row.verdict === 'admit' && !rows.has('test_history', 'test', (row.fields as any).test_id)) { row.verdict = 'refused'; row.reason = 'Entity belongs to test ' + (row.fields as any).test_id + ', which is not in this export.' }
+  if (row.type === 'entity' && row.verdict === 'admit' && !resolves('test_history', 'test', (row.fields as any).test_id)) { row.verdict = 'refused'; row.reason = 'Entity belongs to test ' + (row.fields as any).test_id + (current ? ', which has no admitted record in this export.' : ', which is not in this export.') }
  }
  rows.absent.push(
   { class: 'frameworks_controls', what: 'Per-requirement mappings (framework requirement ids): the Vanta controls list carries none', route: 'Create a framework controls export in Vanta (API "Create framework controls export") and add the requirement ids, or map requirements in Evidence.' },

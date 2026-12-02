@@ -17,6 +17,8 @@ export const classIds = classes.map(c => c.id) as ClassId[]
 export type Verdict = 'admit' | 'unsupported' | 'refused'
 export interface SourceRow {
  class: ClassId; type: string; id: string; path: string; fields: Json
+ // Used only while planning access. Even a refused duplicate can report a departure or withdrawal.
+ vantaIdentity?: { id: string; email: string; userId?: string; scope?: string; eligible: boolean }
  verdict: Verdict; reason?: string
  // Bytes retained in the uploaded ZIP; verified and digested at parse time.
  file?: { path: string; size: number; sha256: string; name: string }
