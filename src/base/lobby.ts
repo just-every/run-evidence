@@ -11,6 +11,7 @@ import { admitted, baseOwnerClaim, setupState, type ClaimRead, type SetupState }
 import { ink } from './theme-frame'
 
 interface LobbyBindings { DB: D1Database; AUTH_ORIGIN: string }
+export interface LobbyVisitor { line: string; action?: { href: string; label: string } }
 
 // Every colour, face and radius is the seed's declared --rer-* token, each with
 // a readable neutral when the theme cannot load.
@@ -45,14 +46,19 @@ const accentStyle = (identity: EditionIdentity) => identity.accentColor ? `:root
  * as ?login_hint= so the sign-in form opens with it filled in. The local
  * request host enables local persona guidance, even without a sole owner email.
  */
-export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHint?: string, local = false, signedIn = false): string {
+export function lobbyHtml(identity: EditionIdentity, state: SetupState, loginHint?: string, local = false, signedIn = false, visitor?: LobbyVisitor): string {
   checkIdentity(identity)
   const claimed = state === 'claimed', product = escape(identity.product), deployment = escape(identity.deployment)
-  const line = claimed
+  const welcome = claimed && !signedIn ? visitor : undefined
+  const line = welcome ? escape(welcome.line) : claimed
     ? deployment !== product ? escape(deploymentLine(identity)) : signedIn ? 'You’re signed in. Continue to your workspace.' : 'The owner is set up. Sign in to continue.'
     : `This ${deployment} is waiting for its owner.`
-  const action = claimed ? signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>` : `<a class="btn" href="${escape(identity.signInPath)}${loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : ''}">Sign in${ARROW}</a>` : `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
-  const ownerHelp = claimed && local && !signedIn ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
+  const signIn = escape(identity.signInPath) + (loginHint ? `?login_hint=${encodeURIComponent(loginHint)}` : '')
+  const action = !claimed ? `<a class="btn" href="/setup">Finish setup${ARROW}</a>`
+    : signedIn ? `<a class="btn" href="/app">Open app${ARROW}</a>`
+    : welcome?.action ? `<a class="btn" href="${escape(welcome.action.href)}">${escape(welcome.action.label)}${ARROW}</a><p class="credit"><a href="${signIn}">Staff sign in</a></p>`
+    : `<a class="btn" href="${signIn}">${welcome ? 'Staff sign in' : 'Sign in'}${ARROW}</a>`
+  const ownerHelp = claimed && local && !signedIn && !welcome ? '<p class="credit">Choose a local persona on the sign-in page, or run <code>rer dev --as owner</code> from the project folder.</p>' : ''
   const credit = claimed
     ? `<p class="credit">Powered by <a href="${escape(identity.runSite)}">${product}</a>, free and open source</p>`
     : identity.manualSetupTokenClaim ? '<p class="credit">You’ll need the setup token from your install.</p>' : ''
@@ -85,7 +91,7 @@ async function localOwnerEmail(db: D1Database, origin: string): Promise<string |
  * Returns null for every other path and when the edition keeps its own page
  * at / (installedHome: 'page').
  */
-export async function lobbyResponse(request: Request, bindings: LobbyBindings, identity: EditionIdentity, claimed: ClaimRead = baseOwnerClaim, session?: (request: Request) => Promise<unknown>): Promise<Response | null> {
+export async function lobbyResponse(request: Request, bindings: LobbyBindings, identity: EditionIdentity, claimed: ClaimRead = baseOwnerClaim, session?: (request: Request) => Promise<unknown>, visitor?: LobbyVisitor): Promise<Response | null> {
   if (new URL(request.url).pathname !== '/' || identity.installedHome !== 'lobby') return null
   const base = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-rer-document': 'lobby' }
   // Another origin or Host gets the app's ordinary document 404.
@@ -101,5 +107,5 @@ export async function lobbyResponse(request: Request, bindings: LobbyBindings, i
   const style = accentStyle(identity) + STYLE
   if (!hashes.has(style)) hashes.set(style, digest(style))
   const policy = `default-src 'none'; style-src 'self' 'sha256-${await hashes.get(style)}'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`
-  return new Response(request.method === 'HEAD' ? null : lobbyHtml(identity, state, state === 'claimed' && !signedIn ? await localOwnerEmail(bindings.DB, bindings.AUTH_ORIGIN) : undefined, local, signedIn), { headers: { ...base, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy } })
+  return new Response(request.method === 'HEAD' ? null : lobbyHtml(identity, state, state === 'claimed' && !signedIn && !visitor ? await localOwnerEmail(bindings.DB, bindings.AUTH_ORIGIN) : undefined, local, signedIn, visitor), { headers: { ...base, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': policy } })
 }

@@ -1,4 +1,5 @@
 import { grantsFor } from './evidence/authz/roles'
+import { hasCompanySetup } from './first-run'
 import { firstRunResponse } from './base/setup'
 import { fontDocumentResponse } from './base/font-response'
 import { createOperatorAuth, createAuthHandler, createSignInHandler, devNotFound, type AuthConfig } from './modules/operator-auth/index.mjs'
@@ -100,7 +101,7 @@ async function authAnswer(request: Request, env: Bindings, url: URL): Promise<Re
   return response ? fontDocumentResponse(await authFailurePage(request, response)) : null
  }
  if (url.pathname === '/setup' || url.pathname === '/app' || url.pathname.startsWith('/app/')) {
-  const setup = await firstRunResponse(request, env, operatorAuth(env), { theme })
+  const setup = await firstRunResponse(request, env, operatorAuth(env), { theme, prepared: hasCompanySetup(env) })
   if (setup) return setup
  }
  return null

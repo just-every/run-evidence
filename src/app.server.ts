@@ -49,6 +49,7 @@ import { rolesHandler } from './evidence/authz/http'
 import { secureHandler } from './evidence/secure/http'
 import { scimHandler } from './evidence/authz/scim'
 import { lobbyResponse } from './base/lobby'
+import { companyWelcome, hasCompanySetup } from './first-run'
 import { setupStateResponse } from './base/setup-state'
 import { identity } from './identity'
 import { installationThemeResponse } from './branding'
@@ -95,7 +96,9 @@ export function createAppResponse(clock: () => Date = () => new Date()) {
   const installed = runtimeBindings(env)
   const state = await setupStateResponse(request,installed)
   if (state) return state
-  const lobby = await lobbyResponse(request,installed,identity)
+  const lobby = hasCompanySetup(installed) && path === '/'
+   ? await lobbyResponse(request,installed,identity,undefined,r => operatorAuth(installed).getSession(r),companyWelcome)
+   : await lobbyResponse(request,installed,identity)
   if (lobby) return lobby
   const auth = await authResponse(request,env,clock)
   if (auth) return auth

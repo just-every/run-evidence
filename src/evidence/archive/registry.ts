@@ -47,7 +47,8 @@ export const portableLocal:Record<string,readonly string[]> = {
  portable_sessions:['id','owner_id','created_at','updated_at','state','parts','bytes','header','result','error'],
  portable_parts:['session_id','ordinal','object_key','size','sha256'], portable_files:['session_id','ordinal','object_key','size','sha256','available','reason','staged_key','upload_id','written'],
 }
-const engineTables:Record<string,string[]> = { d1_migrations:['id','name','applied_at'], _cf_KV:['key','value'] }
+// The runtime's company-content marker is optional and has no archive custody.
+const engineTables:Record<string,string[]> = { d1_migrations:['id','name','applied_at'], _cf_KV:['key','value'], rer_first_run:['hash','applied_at'] }
 export const quote=(s:string)=>'"'+s.replaceAll('"','""')+'"'
 export const stagePrefix=(id:string)=>'portable_stage_'+id.replaceAll('-','')+'_'
 export const staged=(id:string,t:string)=>quote(stagePrefix(id)+t)

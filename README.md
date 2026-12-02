@@ -37,6 +37,14 @@ installed. A retry keeps the saved owner and database.
 
 `rer dev` installs the pinned dependencies, selects Node 22.20.0, applies the D1 migrations, prepares a local owner and starts the app. Open its private `RER_OPEN` link on this computer, then confirm first-run setup. The installed `/` is the Lobby; the desk is `/app`. The printed `RER_SITE` address opens the run site and on-site guides. Keep that link private. Local sign-in uses the private owner link and sends no email; no Cloudflare or model account is needed. To use your own mailbox locally, run `rer install just-every/run-evidence`, then `rer setup --owner-email you@example.com` from the checkout before the first launch. Stop with `rer dev --stop`.
 
+## Set up for a company
+
+Pass a private answers file in the checkout to `rer setup --answers .rer/company-answers.json --non-interactive`. Set `OWNER_EMAIL` separately from the `company` object. Give `company.name`, a customer-facing `company.email` or `company.website`, and any `company.offers` as objects with a `name`. The Lobby uses the company name and links customers to that mailbox or website to ask for proof or a review folder. Staff sign in from the same Lobby.
+
+The private proof desk starts with a monthly delivery-record review and named checklist for each distinct offer. When no offers are supplied, it starts with a monthly customer-record access review. The desk reports the actual proof gap and the setup audit records who prepared the requirements. Authorized staff can add real proof immediately. The owner decides what to share or publish. A populated desk keeps its existing controls.
+
+Restore an Evidence archive into a separate empty installation set up without company answers. The archive carries its original controls, requirements and audit history.
+
 ## Adapt Evidence
 
 Start with the [adaptation guide](docs/ADAPT-EVIDENCE.md) for branding, control

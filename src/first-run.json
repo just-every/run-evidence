@@ -1,0 +1,6 @@
+{
+  "opens": "the customer assurance contact in the Lobby at / and the private proof desk at /app",
+  "takes": {
+    "offers": { "label": "offers for naming private proof requirements" }
+  }
+}

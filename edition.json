@@ -3392,6 +3392,8 @@
           "src/evidence/work/webhook-instructions.ts",
           "src/evidence/work/youtrack.ts",
           "src/family/evidence-foundation/README.md",
+          "src/first-run.json",
+          "src/first-run.ts",
           "src/identity.ts",
           "src/mail.server.mjs",
           "src/routeTree.gen.ts",

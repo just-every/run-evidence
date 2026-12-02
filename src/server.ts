@@ -1,3 +1,5 @@
+import { withFirstRun } from '@runeditrun/rer/modules/first-run'
+import { applyFirstRun, companyContent } from './first-run'
 import { withDemo } from './modules/demo/index.mjs'
 import start from '@tanstack/react-start/server-entry'
 import { Hono } from 'hono'
@@ -15,7 +17,7 @@ const app = createAppResponse()
 const api = new Hono<{ Bindings: Bindings }>()
 api.get('/health', (context) => context.json({ status: 'ok', ...deploymentHealth(context.env) }))
 
-export default withDemo({
+const worker = {
   async fetch(request, env, execution) {
     const asset = await staticAssetResponse(request,env)
     if (asset) return asset
@@ -27,4 +29,6 @@ export default withDemo({
   async scheduled(controller, env) {
     await scheduledWork(runtimeBindings(env), new Date(controller.scheduledTime))
   },
-} satisfies ExportedHandler<Bindings>, { seed: seedDemo })
+} satisfies ExportedHandler<Bindings>
+
+export default withDemo(withFirstRun<Bindings, typeof worker>(worker, { content: companyContent, apply: applyFirstRun }), { seed: seedDemo })
