@@ -11,7 +11,8 @@ import { importedRecords, reconcile, mappedExisting, recordsCsv } from './bundle
 import { classes } from './bundle/classes'
 import { SPRINTO_CSV_LIMIT, sprintoSource } from './bundle/sprinto'
 import { VANTA_DOCUMENTS } from './bundle/vanta-documents'
-import type { BundleSummary } from './bundle/parse'
+import { VANTA_API, type BundleSummary } from './bundle/parse'
+import { liveVantaAccess, vantaAccess } from './bundle/vanta-access'
 import type { Mapping, Review } from './types'
 import { auditStatement } from '../door'
 import { sha256 } from './base/provenance/identity'
@@ -77,7 +78,7 @@ export function importHandler(clock:()=>Date=()=>new Date()){
     const cls=url.searchParams.get('class')??undefined;if(cls&&!classes.some(c=>c.id===cls))throw new Refusal('Unknown record class.')
     return json({records:await importedRecords(env,{class:cls,activeOnly:true})})
    }
-   const match=/^\/(?:app|api)\/import\/([a-f0-9-]+)(?:\/(mapping|commit|resume|undo|source|manifest|records|export|export\.csv|exhibit\/[a-f0-9-]+))?$/.exec(path)
+   const match=/^\/(?:app|api)\/import\/([a-f0-9-]+)(?:\/(mapping|commit|resume|undo|source|manifest|records|issues|export|export\.csv|exhibit\/[a-f0-9-]+))?$/.exec(path)
    if(!match)return json({error:'Not found.'},404)
    const review=await reviewById(env,match[1],session.operatorId),action=match[2]
    if(['GET','HEAD'].includes(request.method)){
@@ -85,27 +86,36 @@ export function importHandler(clock:()=>Date=()=>new Date()){
     if(action==='source')return download(await readBytes(env,review),provider==='Sprinto'?sprintoSource:documents?'vanta-documents.zip':provider.toLowerCase().replace(' ','-')+'-source.zip')
     if(action==='manifest'&&provider==='Drata')return download((await readSource(env,review)).manifestBytes,'evidence_manifest.html')
     const cls=url.searchParams.get('class')??undefined;if(cls&&!classes.some(c=>c.id===cls))throw new Refusal('Unknown record class.')
+    if(action==='issues' && summary.shape===VANTA_API){
+     const bundle=await readBundle(env,review)
+     return json({issues:bundle.rows.filter(r=>r.verdict!=='admit'&&(!cls||r.class===cls))
+      .map(r=>({class:r.class,type:r.type,id:r.id,path:r.path,verdict:r.verdict,reason:r.reason}))})
+    }
     if(action==='records')return json({records:await importedRecords(env,{review:review.id,class:cls})})
     if(action==='export'||action==='export.csv'){
      const records=await importedRecords(env,{review:review.id,class:cls}),csv=action==='export.csv',job=review.job_id?await jobAction(env,review,session,'read'):undefined
      await auditStatement(env,{id:session.operatorId,name:session.operator.displayName},'import.exported','import:'+review.id,clock(),'succeeded',csv?'csv':'json').run()
      if(csv)return new Response(recordsCsv(records),{headers:{...headers,'content-type':'text/csv; charset=utf-8','content-disposition':`attachment; filename="import-${review.id.slice(0,8)}.csv"`}})
-     return json({format:'evidence-import-export',version:1,review:{id:review.id,incumbent:provider,received_at:review.staged_at,approved_at:review.approved_at,archive_sha256:review.archive_sha256,exported_at:summary.exported_at??null},reconciliation:reconcile(review,summary,await importedRecords(env,{review:review.id}),{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state))}),records})
+     return json({format:'evidence-import-export',version:1,review:{id:review.id,incumbent:provider,received_at:review.staged_at,approved_at:review.approved_at,archive_sha256:review.archive_sha256,exported_at:summary.exported_at??null},reconciliation:reconcile(review,summary,await importedRecords(env,{review:review.id}),{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:summary.shape===VANTA_API}),records})
     }
     if(action?.startsWith('exhibit/')){
      const record=(await importedRecords(env,{review:review.id,class:'exhibits'})).find(r=>r.id===action.slice(8)&&r.file&&r.incumbent!=='Drata')
      const bytes=record&&(await readBundle(env,review)).files.get(record.file!.path)
      if(!record||!bytes||sha256(bytes)!==record.file!.sha256)throw new Refusal('Exhibit not found or its retained bytes no longer match the recorded digest.',404)
      const name=record.file!.name
-     return download(bytes,name.replace(/[^\w.-]+/g,'_').slice(0,120)||'exhibit',documents?name:undefined)
+     return download(bytes,name.replace(/[^\w.-]+/g,'_').slice(0,120)||'exhibit',documents||summary.shape===VANTA_API?name:undefined)
     }
     if(action)return json({error:'Method not allowed.'},405)
-    const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state))})
+    const job=review.job_id?await jobAction(env,review,session,'read'):undefined,records=await importedRecords(env,{review:review.id}),rec=reconcile(review,summary,records,{mappedExisting:await mappedExisting(env,review,job),pending:!!review.approved_at&&(!job||['queued','applying','failed'].includes(job.state)),strict:summary.shape===VANTA_API})
     const parsed=provider==='Drata'||provider==='Comp AI'||provider==='Sprinto'?null:await readBundle(env,review)
     const groups=parsed&&!documents?await identityReview(env,parsed):[]
     const documentFiles=documents?parsed!.rows.map(row=>row.file!):undefined
-    if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job,...(documentFiles?{document_files:documentFiles}:{})})
-    if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName,documentFiles)
+    const access=summary.shape===VANTA_API
+     ? review.approved_at ? await liveVantaAccess(env,review.id)
+      : [...await vantaAccess(env,parsed!.rows)].map(([key,decision])=>({type:key.slice(0,key.indexOf(':')),source_id:key.slice(key.indexOf(':')+1),decision}))
+     : undefined
+    if(api)return json({review,summary,reconciliation:rec,identity_groups:groups,mapping:review.mapping_json?JSON.parse(review.mapping_json):null,job,...(documentFiles?{document_files:documentFiles}:{}),...(access?{access}:{})})
+    if(provider!=='Drata')return bundleReviewPage(review,summary,rec,groups,review.mapping_json?JSON.parse(review.mapping_json) as BundleMapping:null,job,records,cls,session.operator.displayName,documentFiles,access)
     const {results}=await env.DB.prepare('SELECT r.id,r.name,c.name AS control_name FROM requirements r JOIN controls c ON c.id=r.control_id ORDER BY c.name,r.name').all<{id:string;name:string;control_name:string}>()
     return reviewPage(review,results,job,session.operator.displayName,rec)
    }

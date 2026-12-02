@@ -9,8 +9,9 @@ import { importInputs, targetId } from './plan'
 import { parseArchive } from './manifest'
 import { bundleInputs, existingPeople, type BundleMapping } from './bundle/plan'
 import { parseSprinto } from './bundle/sprinto'
-import { parseBundle, type ParsedBundle } from './bundle/parse'
+import { parseBundle, VANTA_API, type ParsedBundle } from './bundle/parse'
 import { parseVantaDocuments, VANTA_DOCUMENTS } from './bundle/vanta-documents'
+import { vantaAccess } from './bundle/vanta-access'
 import type { Provider } from './bundle/classes'
 import type { Mapping, ReceiptValue, Review } from './types'
 export type ImportSource = Provider | typeof VANTA_DOCUMENTS
@@ -19,10 +20,14 @@ export const reviews=async(env:Bindings)=>(await env.DB.prepare('SELECT * FROM i
 export async function reviewById(env:Bindings,id:string,actor:string){const row=await env.DB.prepare('SELECT * FROM import_reviews WHERE id=?').bind(id).first<Review>();if(!row)throw new Refusal('Import not found.',404);if(row.actor_id!==actor)throw new Refusal('This import belongs to another owner identity and is retained as history.',403);return row}
 export async function stage(env:Bindings,bytes:Uint8Array,session:Session,now:Date,source:ImportSource='Drata'){
  const documents=source===VANTA_DOCUMENTS
+ if(source==='Vanta'){
+  const prior=await env.DB.prepare("SELECT * FROM import_reviews WHERE actor_id=? AND archive_sha256=? AND json_extract(summary_json,'$.shape') IN ('vanta-api-pages',?) ORDER BY staged_at,id LIMIT 1").bind(session.operatorId,sha256(bytes),VANTA_API).first<Review>()
+  if(prior){await readBytes(env,prior);return prior}
+ }
  const parsed=source==='Drata'?parseArchive(bytes):documents?parseVantaDocuments(bytes):source==='Sprinto'?parseSprinto(bytes):parseBundle(bytes,source)
  const digest=parsed.summary.archive_sha256
  // Concurrent uploads of the same original by the same owner share its review.
- const reuseKey=documents?VANTA_DOCUMENTS:source==='Comp AI'?'comp-ai-source':source==='Sprinto'?'sprinto-source':null
+ const reuseKey=documents?VANTA_DOCUMENTS:source==='Comp AI'?'comp-ai-source':source==='Sprinto'?'sprinto-source':source==='Vanta'?VANTA_API:null
  const id=reuseKey?targetId(session.operatorId,reuseKey,digest):crypto.randomUUID(),object_key='import-sources/'+id
  const written=await env.EXHIBITS.put(object_key,bytes,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'application/octet-stream'}})
  if(!written&&!reuseKey)throw new Refusal('Source key conflict.',409)
@@ -42,10 +47,14 @@ export async function readBytes(env:Bindings,review:Review){
 export async function readSource(env:Bindings,review:Review){return parseArchive(await readBytes(env,review))}
 export async function readBundle(env:Bindings,review:Review):Promise<ParsedBundle>{
  const bytes=await readBytes(env,review),summary=JSON.parse(review.summary_json)
- return summary.shape===VANTA_DOCUMENTS?parseVantaDocuments(bytes):summary.provider==='Sprinto'?parseSprinto(bytes):parseBundle(bytes,summary.provider)
+ return summary.shape===VANTA_DOCUMENTS?parseVantaDocuments(bytes):summary.provider==='Sprinto'?parseSprinto(bytes):parseBundle(bytes,summary.provider,summary.shape==='vanta-api-pages')
 }
 export async function preparePlan(env:Bindings,review:Review,mapping:unknown,session:Session){
- const inputs=providerOf(review)==='Drata'?importInputs(review,await readSource(env,review),mapping as Mapping[]):bundleInputs(review,await readBundle(env,review),mapping as BundleMapping,await existingPeople(env))
+ const inputs=providerOf(review)==='Drata' ? importInputs(review,await readSource(env,review),mapping as Mapping[]) : await prepareBundle()
+ async function prepareBundle(){
+  const parsed=await readBundle(env,review)
+  return bundleInputs(review,parsed,mapping as BundleMapping,await existingPeople(env),parsed.summary.shape===VANTA_API?await vantaAccess(env,parsed.rows):new Map())
+ }
  return planD1Import(inputs.source,inputs.mapping,importContext(env,review,session))
 }
 export async function saveMapping(env:Bindings,review:Review,mapping:unknown,session:Session){
@@ -57,6 +66,11 @@ export async function saveMapping(env:Bindings,review:Review,mapping:unknown,ses
 }
 export async function commit(env:Bindings,review:Review,fingerprint:string,session:Session,now:Date){
  if(!review.mapping_json||!review.fingerprint||review.fingerprint!==fingerprint)throw new Refusal('Review the current mapping and submit its exact fingerprint.',409)
+ if(review.job_id && JSON.parse(review.summary_json).shape===VANTA_API){
+  const job=await jobAction(env,review,session,'read')
+  if(['completed','undone','rolled_back'].includes(job.state))return job
+  return jobAction(env,review,session,'resume')
+ }
  const plan=await preparePlan(env,review,JSON.parse(review.mapping_json),session)
  if(plan.fingerprint!==fingerprint)throw new Refusal('Import plan changed. Review it again.',409)
  // Write immutable R2 additions first. A failed DB publication can leave retained

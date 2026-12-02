@@ -30,12 +30,12 @@ export async function mappedExisting(env: Bindings, review: Review, job?: Import
 export interface Reconciled extends ClassSummary { active: number; unlinked: number; mapped_existing: number; pending: number; reconciled: boolean | null }
 // Source, admitted, unsupported and refused per class; after approval the admitted figure is the retained
 // additions and `active` the links still live (undo moves them to `unlinked`, never deleting the additions).
-export function reconcile(review: Review, summary: { classes: ClassSummary[] }, records: ImportedRecord[], options: { mappedExisting?: number; pending?: boolean } = {}): Reconciled[] {
+export function reconcile(review: Review, summary: { classes: ClassSummary[] }, records: ImportedRecord[], options: { mappedExisting?: number; pending?: boolean; strict?: boolean } = {}): Reconciled[] {
  return summary.classes.map(c => {
   const mine = records.filter(r => r.class === c.id), approved = !!review.approved_at && review.job_id
   const admitted = approved ? mine.length : c.admitted, active = mine.filter(r => r.active).length
   const mapped_existing = approved && c.id === 'frameworks_controls' ? options.mappedExisting ?? 0 : 0
-  const unsupported = approved && !options.pending ? Math.max(0, c.source - admitted - mapped_existing - c.refused) : c.unsupported
+  const unsupported = approved && !options.pending && !options.strict ? Math.max(0, c.source - admitted - mapped_existing - c.refused) : c.unsupported
   const pending = approved && options.pending ? Math.max(0, c.source - admitted - mapped_existing - c.refused - unsupported) : 0
   return { ...c, admitted, unsupported, mapped_existing, pending, active, unlinked: mine.length - active, reconciled: approved ? admitted + mapped_existing + unsupported + pending + c.refused === c.source : null }
  })

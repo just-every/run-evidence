@@ -16,6 +16,7 @@ export interface BundleSummary {
 }
 export interface ParsedBundle { provider: Provider; archive: Uint8Array; files: Map<string, Uint8Array>; rows: SourceRow[]; summary: BundleSummary }
 const MAX_ENTRIES = 3000
+export const VANTA_API = 'vanta-api-pages-2'
 export function detectProvider(files: Map<string, Uint8Array>): Provider | null {
  const found = (['Vanta', 'Secureframe'] as const).filter(p => [...files.keys()].some(path => path.startsWith(p.toLowerCase() + '/')))
  if (found.length > 1) throw new Refusal('This ZIP mixes Vanta and Secureframe files. Upload one incumbent per ZIP.')
@@ -46,7 +47,7 @@ export function identityGroups(rows: SourceRow[]): IdentityGroup[] {
  }
  return [...by.values()].filter(g => g.members.length > 1)
 }
-export function parseBundle(archive: Uint8Array, expected?: Provider): ParsedBundle {
+export function parseBundle(archive: Uint8Array, expected?: Provider, legacyVanta = false): ParsedBundle {
  const files = unzip(archive, { maxEntries: MAX_ENTRIES, compAIAttachments: expected === 'Comp AI' })
  if (expected === 'Comp AI') {
   const { rows, exportedAt } = parseCompAI(files)
@@ -60,10 +61,10 @@ export function parseBundle(archive: Uint8Array, expected?: Provider): ParsedBun
  const info = files.get('export-info.json')
  if (info) { const j = parseJson('export-info.json', info) as any; if (j && typeof j.exported_at === 'string' && !Number.isNaN(Date.parse(j.exported_at))) exportedAt = j.exported_at; else throw new Refusal('export-info.json needs an exported_at date-time.') }
  const rows = new Rows(files)
- if (provider === 'Vanta') parseVanta(rows); else parseSecureframe(rows)
+ if (provider === 'Vanta') parseVanta(rows, !legacyVanta); else parseSecureframe(rows)
  if (!rows.rows.length) throw new Refusal('No ' + provider + ' API pages with records were found under ' + provider.toLowerCase() + '/.')
  if (rows.rows.length > 20000) throw new Refusal('At most 20,000 records per ZIP; split larger exports by resource.')
- return { provider, archive, files, rows: rows.rows, summary: summarize(provider, rows, provider === 'Vanta' ? 'vanta-api-pages' : 'secureframe-api-pages', archive, exportedAt) }
+ return { provider, archive, files, rows: rows.rows, summary: summarize(provider, rows, provider === 'Vanta' ? legacyVanta ? 'vanta-api-pages' : VANTA_API : 'secureframe-api-pages', archive, exportedAt) }
 }
 // Drata's evidence package holds controls and their evidence files only; every other class is named as absent.
 export function drataClasses(controls: number, evidence: { available: boolean; path: string }[]): ClassSummary[] {

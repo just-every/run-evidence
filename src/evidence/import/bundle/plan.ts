@@ -10,6 +10,7 @@ import type { IdentityGroup, ParsedBundle } from './parse'
 import { identityGroups } from './parse'
 import { sprintoSource } from './sprinto'
 import { VANTA_DOCUMENTS } from './vanta-documents'
+import type { AccessDecision } from './vanta-access'
 import type { Provider } from './classes'
 export const BUNDLE_MAPPING_VERSION = 'move-in-records-1'
 export const importNamespace = (provider: Provider, shape: string, digest: string) =>
@@ -17,6 +18,7 @@ export const importNamespace = (provider: Provider, shape: string, digest: strin
 export interface IdentityDecision { group: string; decision: 'same' | 'separate' | 'link-existing' }
 export interface BundleMapping { identity: IdentityDecision[] }
 export interface RecordValue {
+ access?: AccessDecision; import_actor?: { id: string; name: string }
  review_id: string; incumbent: string; class: string; type: string; source_id: string; source_path: string; source_hash: string
  exported_at: string | null; received_at: string; origin: 'imported'; verified: false; fields: Json
  file: { path: string; size: number; sha256: string; name: string } | null
@@ -50,7 +52,7 @@ export async function validateBundleMapping(env: Bindings, parsed: ParsedBundle,
  if (groups.some(g => !seen.has(g.key))) throw new Refusal('Resolve every duplicate or matching identity before saving: ' + groups.filter(g => !seen.has(g.key)).map(g => g.email).join(', ') + '.')
  return { identity: identity.sort((a, b) => a.group.localeCompare(b.group)) }
 }
-export function bundleInputs(review: Review, parsed: ParsedBundle, mapping: BundleMapping, existing: Map<string, string>) {
+export function bundleInputs(review: Review, parsed: ParsedBundle, mapping: BundleMapping, existing: Map<string, string>, access: Map<string, AccessDecision>) {
  const namespace = importNamespace(parsed.provider, parsed.summary.shape, review.archive_sha256)
  const original = parsed.provider === 'Sprinto' ? sprintoSource : 'export.zip'
  const source: SourceBundle = { records: [], artifacts: [artifact(original, parsed.archive)], diagnostics: parsed.summary.warnings.map(message => ({ severity: 'warning' as const, code: 'EXPORT_WARNING', message })) }
@@ -74,7 +76,8 @@ export function bundleInputs(review: Review, parsed: ParsedBundle, mapping: Bund
    if (d?.decision === 'link-existing' && !identity.linked_person_id) throw new Error('IDENTITY_LINK_MISSING')
   }
   const id = targetId(review.id, 'record', record.kind + '\u0000' + record.sourceId)
-  const value: RecordValue = { review_id: review.id, incumbent: parsed.provider, class: p.class, type: p.type, source_id: record.sourceId, source_path: p.path, source_hash: record.payloadHash, exported_at: parsed.summary.exported_at, received_at: review.staged_at, origin: 'imported', verified: false, fields: p.fields, file: p.file, identity }
+  const activation = access.get(p.type + ':' + record.sourceId)
+  const value: RecordValue = { ...(activation ? { access: activation, import_actor: { id: review.actor_id, name: review.actor_name } } : {}), review_id: review.id, incumbent: parsed.provider, class: p.class, type: p.type, source_id: record.sourceId, source_path: p.path, source_hash: record.payloadHash, exported_at: parsed.summary.exported_at, received_at: review.staged_at, origin: 'imported', verified: false, fields: p.fields, file: p.file, identity }
   return { effects: [{ targetKind: 'record', targetId: id, value: value as unknown as Json }] }
  } }
  return { source, mapping: importer, namespace }

@@ -16,9 +16,39 @@ Upload one ZIP per incumbent under **Move in**. It holds the API list responses 
 
 The preview reconciles ten record classes separately: frameworks, controls and mappings; test history; policies with approval history and attestations; people; vendors; risks; access-review decisions; audit requests; trust-center and answer-library content; and original exhibits. Each shows what the export holds, what will be admitted, what is **unsupported** (a record the incumbent exports that Evidence cannot carry, with its reason) and what is **refused** (invalid or internally inconsistent, with its reason). Where an incumbent exports no records of a class, the preview names what is missing and the authorized API or manual route to bring it in.
 
-People who share an email in the export, and people whose email already exists in People, are groups you decide (same person, different people, or link to the existing person). Nothing is merged or matched automatically, and People is never changed.
+People who share an email in the export, and people whose email already exists in People, are groups you decide (same person, different people, or link to the existing person). Each source record keeps its own ID. The Vanta account and subscription rules below are reviewed separately.
 
 After approval the records are history: labeled imported, with the incumbent's name, original ids, original timestamps and the export date, never verified, never current proof and never counted as a source observation. **Export imported records** downloads them (JSON or CSV, audited); original exhibit bytes download with their SHA-256. **Undo** removes the live links and keeps the retained additions, the source ZIP and every later decision. Import custody travels in the Evidence archive.
+
+### Vanta access and consent
+
+Use the documented read-only Manage API responses below. Save the complete, unedited JSON responses as `page-1.json`, `page-2.json` and so on in their respective directories. For uploads, save the media response as bytes. Evidence uses a ZIP to carry these separate exports together. Vanta does not offer a single full-account download. [Vanta data export guide](https://help.vanta.com/en/articles/14998654-exporting-your-data-from-vanta)
+
+| Source | ZIP path under `vanta/` | Destination |
+| --- | --- | --- |
+| [List people](https://developer.vanta.com/api-reference/people/list-people) | `people/` | Original name, lifecycle, employment, group and task data in People import history. Separate attestation rows retain acceptance by policy name. |
+| [List active users](https://developer.vanta.com/api-reference/users/list-active-users) | `users/` | After owner approval, an active account can sign in as an Evidence member with its source name and email. Evidence adds a People entry of kind Other when needed because the users response has no employment type. |
+| [List Trust Center subscribers](https://developer.vanta.com/api-reference/trust-centers/list-trust-center-subscribers) | `trust-centers/<slug>/subscribers/` | Verified subscribers arrive active for that center's audience and their documented groups. Their signup date and group IDs are kept. The API reports verification as a boolean. Evidence records when it admitted that source verification. |
+| [List controls](https://developer.vanta.com/api-reference/controls/list-controls) and [List deactivated controls](https://developer.vanta.com/api-reference/controls/list-deactivated-controls) | `controls/` and `controls/deactivated/` | Control language, custom fields, owners and deactivation stay in imported history. The owner still chooses named proof and cadence for live controls. |
+| [List documents](https://developer.vanta.com/api-reference/documents/list-documents), [uploads](https://developer.vanta.com/api-reference/documents/list-documents-uploads) and [links](https://developer.vanta.com/api-reference/documents/list-documents-links) | `documents/`, `documents/<id>/uploads/`, `documents/<id>/links/` | Retain document metadata and supplied original bytes with SHA-256. The receipt lists deleted files, missing bytes and external URLs with no file. |
+
+Personnel alone do not authorize sign-in. The users response has no role or sign-in provider mapping, so new access is limited to Evidence member permissions. Former, inactive, upcoming and departed personnel, conflicting accounts and duplicate access addresses are reported. Existing destination accounts keep their role and status. Importing a member creates no invitation, session, sign-in message or policy assignment.
+
+Only Vanta's verified subscriber records are eligible. Existing destination consent is preserved, including withdrawals. Evidence creates separate categories for each Vanta Trust Center audience and group so that an import does not subscribe people to any other Evidence category. No confirmations, notifications or private Trust Center grants are created. Verify the export again before cutover to catch withdrawals and departures made after the file was captured.
+
+Undo revokes access created by the import when it is still under the import's control. People entries, source records, original bytes and subscription consent history remain in custody.
+
+### Agent HTTP workflow
+
+An agent using an authorized owner session can stage the file and prepare the plan on the same origin. The owner reviews and approves the exact saved fingerprint. Request bodies and session credentials stay private.
+
+1. Send `POST /api/import/vanta` as multipart form data with the ZIP in the `file` field. Keep the returned `review.id`.
+2. Read `GET /api/import/<id>` for counts, identity conflicts and planned access. Read `GET /api/import/<id>/issues` for every issue, including reasons beyond the first 50 shown per class on the page.
+3. Send `POST /api/import/<id>/mapping` with `{"mapping":{"identity":[]}}`, filling the array with a `group` and `decision` for every conflict. Use `separate` if the source cannot establish a match. Record the returned `review.fingerprint`.
+4. On owner approval, send `POST /api/import/<id>/commit` with `{"approve":"commit","fingerprint":"<reviewed fingerprint>"}`. Send `POST /api/import/<id>/resume` with `{}` while the job is queued or applying. Stop on failure and keep the review ID.
+5. Read the completed review and `GET /api/import/<id>/records` to reconcile the live records. The review reports actual active member status and active subscription categories. Every POST requires the installation origin in the `Origin` header.
+
+The same Vanta API ZIP reopens its original review, and replaying an approved job adds no records, invitations or mail. The audit log records requests. An incomplete or inconsistent sequence of Vanta pages refuses the ZIP with the affected path. An unhandled resource or unmatched file appears in the receipt with a reason and remains in the retained original.
 
 ## Sprinto Controls report
 
