@@ -14,8 +14,8 @@ const serve = { main: './src/server.dev.ts', vars: { ...local('RER_DEV_ORIGIN'),
 // `vite dev` serves only the folders the app is built from (and what they
 // import), never the rest of the checkout: not rer's private folders (the dev
 // key, installer state), export archives, settings or local data.
-// The app and the standalone private collector share this SDK catalog.
-const server = { fs: { allow: ['src', 'public', 'node_modules', 'scripts/private-collector/ai-sdks.json'], deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'] } }
+// Allow the MCP declaration and the collector SDK catalogue as exact files.
+const server = { fs: { allow: ['src', 'public', 'node_modules', 'agent-surface.json', 'scripts/private-collector/ai-sdks.json'], deny: ['**/.rer/**', '**/.seed/**', '**/exports/**', '**/*.rer'] } }
 
 function vendorOcr(): Plugin {
  return {

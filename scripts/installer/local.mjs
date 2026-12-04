@@ -18,7 +18,7 @@ const lifecycle = operatorInstaller({
   const name = input.APP_NAME ?? current.name, primaryColor = input.PRIMARY_COLOR ?? current.primaryColor;
   if (name === current.name && primaryColor === current.primaryColor) return;
   await store.step('Saving application branding');
-  await writeFile(file, JSON.stringify({ name, primaryColor }, null, 2) + '\n');
+  await writeFile(file, JSON.stringify({ ...current, name, primaryColor }, null, 2) + '\n');
  },
 });
 export const adapter = lifecycle;

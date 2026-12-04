@@ -1,8 +1,18 @@
 {
-  "version": "0.1.1",
-  "publicReleaseNotes": "Use the setup name on signed-in pages and in staff notification links. Builds and installs on @runeditrun/rer 0.2.158.",
-  "previousVersion": "0.1.0",
+  "version": "0.1.2",
+  "publicReleaseNotes": "Use Evidence with rer 0.2.190. Set up a company-named proof desk with its first monthly requirements, discover the scoped MCP tools, and follow the shared agent instructions to adapt and update the seed.",
+  "previousVersion": "0.1.1",
   "breaking": false,
-  "agentUpdateInstructions": "Preserve src/branding.json and private settings when updating to the tagged source, then rebuild. No database migrations are required.",
-  "migrations": []
+  "agentUpdateInstructions": "Preserve the existing company branding, private settings and local data. Keep any installation content in src/first-run.json. Apply the numbered additive migrations in order and rebuild. Reauthorize access explicitly after an archive restore.",
+  "migrations": [
+    "0074_audit_access_sampling.sql",
+    "0075_onboarding.sql",
+    "0076_questionnaire_assignments.sql",
+    "0077_trust_control_status.sql",
+    "0078_trust_reports.sql",
+    "0079_vector_security_issues.sql",
+    "0080_vendor_reassessments.sql",
+    "0081_agent_door.sql",
+    "0082_agent_business_binding.sql"
+  ]
 }

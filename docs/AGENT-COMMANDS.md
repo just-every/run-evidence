@@ -1,5 +1,7 @@
 # Agent folder preparation
 
+For MCP clients, see the [Evidence tool catalogue](agents.md).
+
 Sign in with the owner's native session and open `/app/agent` (the local owner
 persona also works). Give the
 agent a labelled, expiring **prepare-only** credential. Copy it once into a

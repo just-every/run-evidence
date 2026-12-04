@@ -23,6 +23,7 @@ import { supplierHandler } from './evidence/vendor/supplier'
 import { archiveHandler } from './evidence/archive/http'
 import { periodAgentHandler } from './evidence/agent/period-http'
 import { agentHandler } from './evidence/agent/http'
+import { agentDoorResponse } from './evidence/agent-door/index'
 import { importHandler } from './evidence/import/http'
 import { programHandler } from './evidence/program/http'
 import { auditHandler } from './evidence/audit/http'
@@ -74,6 +75,8 @@ export function createAppResponse(clock: () => Date = () => new Date()) {
  return (request: Request, env: Bindings) => withCollectionClock(clock,()=>withShellScope(request, env, () => respond(request, env)))
  async function respond(request: Request, env: Bindings) {
   const path = new URL(request.url).pathname
+  const agentDoor = await agentDoorResponse(request, env, clock)
+  if (agentDoor) return agentDoor
   const theme = installationThemeResponse(path, request.method)
   if (theme) return theme
   if (/^\/(?:app(?:\/|$)|api(?:\/|$)|auth(?:\/|$)|v1(?:\/|$)|collectors\/|hooks\/|signin$|setup$)/.test(path)) {

@@ -3,6 +3,7 @@ import { interpretationJourney } from './helpers/interpret-journey.mjs'
 import { answerJourney } from './helpers/answer-journey.mjs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { periodAgentJourney } from './helpers/period-agent-journey.mjs'
 import { uploadReviewJourney } from './helpers/upload-review-journey.mjs'
 import { runtime } from './helpers/runtime.mjs'
@@ -11,6 +12,12 @@ let active='',passed=0,ownerCookie='',credential,control,proposal,receipt
 const scenario=async(name,run)=>{active=name;await run();passed++}
 const owner=(path,body)=>app.fetch(path,{method:'POST',headers:{origin:app.origin,'content-type':'application/json'},body:JSON.stringify(body)})
 const agent=(path,body,token=credential?.token,extra={})=>app.fetch(path,{method:body===undefined?'GET':'POST',headers:{cookie:'',authorization:'Bearer '+token,...(body===undefined?{}:{'content-type':'application/json'}),...extra},...(body===undefined?{}:{body:JSON.stringify(body)})})
+const rpc = (method, params, token) => app.fetch('/mcp', {
+ method: 'POST',
+ headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json',
+  ...(token && { authorization: 'Bearer ' + token }) },
+ body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+})
 const refusedAudit = async (path, call, actor) => {
  const subject = `${actor.method ?? 'POST'} ${path}`
  const entries = async () => (await (await app.fetch('/api/audit?action=door.refused&outcome=refused')).json()).entries.filter(e=>e.subject===subject)
@@ -39,10 +46,23 @@ const upload=async()=>{
 }
 try {
  await scenario('Only owner sessions grant access and bearer access has no owner authority',async()=>{
+  const anonymous = await rpc('tools/list', {})
+  assert.equal(anonymous.status, 401)
+  assert.match(anonymous.headers.get('www-authenticate') ?? '', /Bearer/i)
+  const metadata = app.origin + '/.well-known/oauth-protected-resource/mcp'
+  assert.ok(anonymous.headers.get('www-authenticate')?.includes(`resource_metadata="${metadata}"`))
+  assert.equal((await (await app.fetch(new URL(metadata).pathname)).json()).resource, app.origin + '/mcp')
+  console.log('PASS /mcp returns HTTP 401 with OAuth protected-resource metadata')
   assert.equal((await app.fetch('/app/agent')).status,401)
   assert.equal((await owner('/api/agent/tokens',{label:'Build agent',expires_at:'2026-10-20T00:00:00Z'})).status,401)
   ownerCookie=await app.signin()
   const created=await owner('/api/agent/tokens',{label:'Build agent',expires_at:'2026-10-20T00:00:00Z'});assert.equal(created.status,201);credential=await created.json()
+  const surface = JSON.parse(await readFile(new URL('../agent-surface.json', import.meta.url)))
+  const listed = await rpc('tools/list', {}, credential.token)
+  assert.equal(listed.status, 200)
+  const { tools } = (await listed.json()).result
+  assert.deepEqual(tools.map(tool => tool.name).sort(), surface.tools.map(tool => tool.name).sort())
+  console.log(`PASS native token lists all ${tools.length} declared MCP tools`)
   const stored=await app.db.prepare('SELECT * FROM agent_tokens WHERE id=?').bind(credential.grant.id).first()
   assert.equal(stored.token_hash,createHash('sha256').update(credential.token).digest('hex'))
   assert.ok(!JSON.stringify(stored).includes(credential.token))
@@ -94,6 +114,24 @@ try {
   {
   const rejected=await prepare();assert.equal((await owner('/api/agent/proposals/'+rejected.id+'/reject',{snapshot_hash:rejected.snapshot_hash})).status,200)
   assert.equal((await owner('/api/agent/proposals/'+rejected.id+'/approve',{snapshot_hash:rejected.snapshot_hash})).status,409)
+  const call = (name, args) => rpc('tools/call', { name, arguments: args }, credential.token)
+  const desk = (await (await call('evidence.desk.get', {})).json()).result.structuredContent
+  const requirement = desk.requirements.find(row => row.id === control.id)
+  assert.equal(requirement.gap, 'unavailable bytes')
+  assert.equal(Object.hasOwn(requirement, 'receipts'), false)
+  const args = { ...input({ reviewer_label: 'MCP proposal' }), idempotency_key: crypto.randomUUID() }
+  const folderCount = (await (await app.fetch('/api/folders')).json()).folders.length
+  const first = (await (await call('evidence.folders.prepare', args)).json()).result.structuredContent.proposal
+  const replay = (await (await call('evidence.folders.prepare', args)).json()).result.structuredContent.proposal
+  assert.equal(replay.id, first.id)
+  const visible = (await (await call('evidence.proposals.list', {})).json()).result.structuredContent.proposals
+  assert.equal(visible.filter(row => row.id === first.id).length, 1)
+  assert.equal((await (await app.fetch('/api/folders')).json()).folders.length, folderCount)
+  assert.equal((await owner('/agents/api/pause', { paused: true })).status, 200)
+  assert.equal((await (await call('evidence.folders.prepare', args)).json()).result.isError, true)
+  assert.equal((await owner('/agents/api/pause', { paused: false })).status, 200)
+  assert.equal((await owner('/api/agent/proposals/' + first.id + '/reject', { snapshot_hash: first.snapshot_hash })).status, 200)
+  console.log('PASS MCP reads the native gap, prepares one private proposal across replay, and honors Pause')
   const other=await (await owner('/api/agent/tokens',{label:'Another agent',expires_at:'2026-10-20T00:00:00Z'})).json()
   const list=await (await agent('/api/agent/proposals',undefined,other.token)).json();assert.deepEqual(list.proposals,[])
   assert.equal((await agent('/api/agent/proposals/'+proposal.id,undefined,other.token)).status,403)
@@ -116,6 +154,7 @@ try {
  })
  await scenario('Revocation and exact expiry stop inspection and preparation',async()=>{
   const revokePath='/api/agent/tokens/'+credential.grant.id+'/revoke';assert.equal((await owner(revokePath,{})).status,200)
+  assert.equal((await rpc('tools/list', {}, credential.token)).status, 401)
   for(const [path,body] of [['/api/agent/desk',undefined],['/api/agent/proposals',undefined],['/api/agent/prepare-folder',input()]])assert.equal((await agent(path,body)).status,401)
   const expiring=await (await owner('/api/agent/tokens',{label:'Short access',expires_at:'2026-10-11T12:01:00Z'})).json()
   assert.equal((await agent('/api/agent/desk',undefined,expiring.token)).status,200)

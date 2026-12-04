@@ -1,6 +1,6 @@
 {
   "name": "@just-every/evidence",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -75,7 +75,7 @@
     "@cloudflare/vite-plugin": "1.54.5",
     "@cloudflare/workers-types": "5.20260908.1",
     "@playwright/test": "1.63.0",
-    "@runeditrun/rer": "0.2.158",
+    "@runeditrun/rer": "0.2.190",
     "@tesseract.js-data/eng": "1.0.0",
     "@types/node": "22.20.5",
     "@types/react": "19.2.18",

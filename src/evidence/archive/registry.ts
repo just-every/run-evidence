@@ -1,3 +1,4 @@
+import { agentInstallationTables } from '../agent-door/custody'
 import {promiseColumns} from '../agent/promise-archive'
 import {reportColumns,trustColumns,trustControlColumns,trustLocal} from '../trust/archive'
 import { auditColumns } from '../review/engagement/archive'
@@ -37,6 +38,7 @@ export const portableTables = Object.keys(registry)
 export const localTables = Object.keys(schema).filter(t=>!Object.hasOwn(registry,t))
 export const portableLocal:Record<string,readonly string[]> = {
  ...trustLocal,
+ ...agentInstallationTables,
  credential_displays:['id','session_id','operator_id','destination','ciphertext','iv','expires_at'],
  tailoring_guard:['singleton','allowed'],
  privacy_guard:['singleton','allowed'],
@@ -47,7 +49,11 @@ export const portableLocal:Record<string,readonly string[]> = {
  portable_sessions:['id','owner_id','created_at','updated_at','state','parts','bytes','header','result','error'],
  portable_parts:['session_id','ordinal','object_key','size','sha256'], portable_files:['session_id','ordinal','object_key','size','sha256','available','reason','staged_key','upload_id','written'],
 }
-const engineTables:Record<string,string[]> = { d1_migrations:['id','name','applied_at'], _cf_KV:['key','value'] }
+// Runtime setup markers describe the destination installation, not product records.
+const engineTables:Record<string,string[]> = {
+ d1_migrations:['id','name','applied_at'], _cf_KV:['key','value'],
+ rer_first_run:['hash','applied_at'], rer_first_run_rows:['run','name','fingerprints'],
+}
 export const quote=(s:string)=>'"'+s.replaceAll('"','""')+'"'
 export const stagePrefix=(id:string)=>'portable_stage_'+id.replaceAll('-','')+'_'
 export const staged=(id:string,t:string)=>quote(stagePrefix(id)+t)

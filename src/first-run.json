@@ -1,0 +1,9 @@
+{
+  "opens": "the private proof desk at /app",
+  "takes": {
+    "offers": {
+      "label": "offers for naming private proof requirements",
+      "optional": true
+    }
+  }
+}
