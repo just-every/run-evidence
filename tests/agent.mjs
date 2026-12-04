@@ -152,14 +152,75 @@ try {
   const live=await (await app.fetch(new URL(approved.review_url).pathname+'/exhibits',{headers:{cookie:''}})).json()
   assert.equal(live.requirements[0].receipts.length,fresh.snapshot.requirements[0].receipts.length+1)
  })
- await scenario('Revocation and exact expiry stop inspection and preparation',async()=>{
+ await scenario('Revocation, exact expiry and a sponsor version change stop held reads',async()=>{
+  const policyPath = '/agents/api/policy'
+  const { document } = await (await app.fetch(policyPath)).json()
+  const setPolicy = document => app.fetch(policyPath, { method: 'PUT',
+   headers: { origin: app.origin, 'content-type': 'application/json' }, body: JSON.stringify({ document }),
+  })
+  const hold = { id: 'hold-standard', class: 'standard', do: 'approval', approver: ['role:owner'], wait: 'P1D' }
+  assert.equal((await setPolicy({ ...document, rules: [hold, ...document.rules] })).status, 200)
+  const desk = (token, requestState) => rpc('tools/call', {
+   name: 'evidence.desk.get', arguments: {}, requestState,
+  }, token)
+  async function holdRead(token) {
+   const response = await desk(token)
+   assert.equal(response.status, 200)
+   const { result } = await response.json()
+   const pending = result._meta['com.runeditrun/error']
+   assert.equal(pending.code, 'approval_required')
+   assert.equal(result.structuredContent, undefined)
+   const path = '/agents/api/approvals/' + pending.approval.id
+   const view = await app.fetch(path)
+   assert.equal(view.status, 200)
+   const { approval } = await view.json()
+   assert.equal(approval.state, 'pending')
+   return { path, approval, requestState: result.requestState }
+  }
+  async function approveRead({ path, approval }, state, code) {
+   const response = await owner(path + '/approve', {
+    revision: approval.revision, summary_sha256: approval.summary_sha256,
+   })
+   assert.equal(response.status, 200)
+   const { approval: decision } = await response.json()
+   assert.equal(decision.state, state, 'held read must recheck the original grant before execution')
+   assert.equal(decision.code, code)
+  }
+  const valid = await holdRead(credential.token)
+  await approveRead(valid, 'executed', null)
+  const read = await desk(credential.token, valid.requestState)
+  assert.equal(read.status, 200)
+  assert.ok((await read.json()).result.structuredContent.requirements.some(row => row.id === control.id))
+
+  const revokedRead = await holdRead(credential.token)
   const revokePath='/api/agent/tokens/'+credential.grant.id+'/revoke';assert.equal((await owner(revokePath,{})).status,200)
+  await approveRead(revokedRead, 'refused', 'insufficient_scope')
   assert.equal((await rpc('tools/list', {}, credential.token)).status, 401)
   for(const [path,body] of [['/api/agent/desk',undefined],['/api/agent/proposals',undefined],['/api/agent/prepare-folder',input()]])assert.equal((await agent(path,body)).status,401)
   const expiring=await (await owner('/api/agent/tokens',{label:'Short access',expires_at:'2026-10-11T12:01:00Z'})).json()
   assert.equal((await agent('/api/agent/desk',undefined,expiring.token)).status,200)
+  const expiredRead = await holdRead(expiring.token)
   await app.clock('2026-10-11T12:01:00Z');assert.equal((await agent('/api/agent/desk',undefined,expiring.token)).status,401)
+  await approveRead(expiredRead, 'refused', 'insufficient_scope')
   await assert.rejects(app.db.prepare('UPDATE agent_tokens SET revoked_at=NULL,revoked_by=NULL WHERE id=?').bind(credential.grant.id).run(),/immutable_agent_token/)
+
+  const issued = await owner('/api/agent/tokens', { label: 'Version-bound access', expires_at: '2026-10-20T00:00:00Z' })
+  assert.equal(issued.status, 201)
+  const versioned = await issued.json()
+  const staleRead = await holdRead(versioned.token)
+  // Change the sponsor's native authority version while retaining the same active owner.
+  const updated = await app.db.prepare('UPDATE oa_operators SET version=version+1 WHERE id=?').bind(versioned.grant.created_by).run()
+  assert.equal(updated.meta.changes, 1)
+  assert.equal((await owner('/auth/magic-link', { email: 'owner@example.test' })).status, 202)
+  const link = app.messages.at(-1).html.match(/href="([^"]*\/auth\/confirm\?token=[^"]+)"/)[1].replaceAll('&amp;', '&')
+  const issuedLink = new URL(link, app.origin).searchParams.get('token')
+  const signedIn = await owner('/auth/confirm', { token: issuedLink })
+  assert.equal(signedIn.status, 303)
+  ownerCookie = signedIn.headers.getSetCookie().map(value => value.split(';', 1)[0]).join('; ')
+  app.setCookie(ownerCookie)
+  await approveRead(staleRead, 'refused', 'insufficient_scope')
+  assert.equal((await setPolicy(document)).status, 200)
+  console.log('PASS held MCP desk read works with a live grant and refuses revoked, expired and stale sponsor authority')
  })
  let uploadReviewChecks
  await scenario('AGENT-007 / PDF review cites exact pages and records owner decisions without changing proof or readiness',async()=>{

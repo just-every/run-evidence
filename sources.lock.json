@@ -5629,11 +5629,11 @@
       "executable": false
     },
     "src/evidence/agent-door/index.ts": {
-      "sha256": "44166043179eab514fa53450f666900f516c833347f83a560fa9ee85abcce6e3",
+      "sha256": "a35a6be16399b56fc199fc2e07319b24fde6ec1333128168ad72882179aa1088",
       "executable": false
     },
     "src/evidence/agent-door/native.ts": {
-      "sha256": "0569f1fc51dd89f2ab47883469f4608fdd4e60759f07b187b111dbc36494b252",
+      "sha256": "f48357a5ec76b0230f71dc399dc230c58a4fad88ee591ea9a7bfed6c52125f3c",
       "executable": false
     },
     "src/evidence/agent-door/tools.ts": {
@@ -9469,7 +9469,7 @@
       "executable": false
     },
     "tests/agent.mjs": {
-      "sha256": "73243419c7e0d3c59eece7edd0110300bb109154e3766c3dd91575f585c74cea",
+      "sha256": "41b7985a25bbbe635888fce1ce08ebba42e4558238f2467716261814e2f725fa",
       "executable": false
     },
     "tests/api.mjs": {

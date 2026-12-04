@@ -4,7 +4,7 @@ import { createAgentDoor, type Trust, type Capability, type AgentDoorOptions } f
 import { createBusinessSettings } from '../../modules/business-settings/index.ts'
 import { trust as validateBusinessTrust } from '../../modules/business-settings/validation.ts'
 import surface from '../../../agent-surface.json'
-import { installationOwner, localCredential, nativePeople } from './native.ts'
+import { currentNativeScopes, installationOwner, localCredential, nativePeople } from './native.ts'
 import { nativeTools } from './tools.ts'
 
 const paths = new Set([
@@ -52,6 +52,7 @@ export async function agentDoorResponse(request: Request, original: Bindings, cl
    capabilities: surface.capabilities as Capability[], notTools: surface.notTools as AgentDoorOptions['notTools'],
    trust, people: nativePeople(env), tools: nativeTools(env), now: () => clock().getTime(),
    localCredentials: request => localCredential(env, request, clock(), scopes, surface.specialist),
+   currentScopes: principal => currentNativeScopes(env, principal, clock(), scopes),
   }).handle(request)
  } catch {
   return Response.json({ code: 'agent_door_unavailable' }, { status: 503, headers })

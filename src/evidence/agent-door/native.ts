@@ -1,11 +1,11 @@
 import { operatorAuth, type Bindings } from '../../auth.server.ts'
-import { operatorAuthPeople, ToolRefusal, type PeopleAdapter, type ToolContext } from '../../modules/agent-door/index.ts'
+import { operatorAuthPeople, ToolRefusal, type PeopleAdapter, type Principal, type ToolContext } from '../../modules/agent-door/index.ts'
 import { active, grant } from '../agent/storage.ts'
 import type { TokenGrant } from '../agent/types.ts'
 
 export function installationOwner(db: D1Database) {
- return db.prepare(`SELECT o.id, o.email FROM oa_bootstrap b JOIN oa_operators o ON b.claim_id=o.id
-  WHERE b.singleton=1 AND o.role='owner' AND o.status='active'`).first<{ id: string; email: string }>()
+ return db.prepare(`SELECT o.id, o.email, o.version FROM oa_bootstrap b JOIN oa_operators o ON b.claim_id=o.id
+  WHERE b.singleton=1 AND o.role='owner' AND o.status='active'`).first<{ id: string; email: string; version: number }>()
 }
 
 export function nativePeople(env: Bindings): PeopleAdapter {
@@ -33,7 +33,24 @@ export async function localCredential(env: Bindings, request: Request, now: Date
  if (!secret) return null
  const token = await grant(env, secret)
  if (!active(token, now)) return null
- return { sponsor: { id: token.created_by }, clientId: token.id, agent: { id: token.id, name: token.label, specialist }, scopes }
+ const sponsor = await installationOwner(env.DB)
+ if (!sponsor || sponsor.id !== token.created_by) return null
+ // Base retains this agent identity in the approval while refreshing the person at execution.
+ const agent = { id: token.id, name: token.label, specialist, sponsorVersion: sponsor.version }
+ return { sponsor: { id: sponsor.id }, clientId: token.id, agent, scopes }
+}
+
+export async function currentNativeScopes(env: Bindings, principal: Principal, now: Date, scopes: string[]) {
+ if (principal.source !== 'local') return principal.scopes
+ const { agent, clientId, person } = principal
+ const version = 'sponsorVersion' in agent ? agent.sponsorVersion : undefined
+ if (!clientId || clientId !== agent.id || typeof version !== 'number' || !Number.isSafeInteger(version)) return []
+ const token = await env.DB.prepare(`SELECT t.* FROM agent_tokens t
+  JOIN oa_operators o ON o.id=t.created_by
+  JOIN oa_bootstrap b ON b.claim_id=o.id AND b.singleton=1
+  WHERE t.id=? AND o.id=? AND o.version=? AND o.role='owner' AND o.status='active'`)
+  .bind(clientId, person.id, version).first<TokenGrant>()
+ return active(token, now) ? scopes : []
 }
 
 export async function preparationGrant(env: Bindings, ctx: ToolContext) {
