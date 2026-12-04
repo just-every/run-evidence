@@ -64,4 +64,6 @@ Restore does not replay messages, collection, source writes or external sharing.
 
 Use the archive’s reauthorization controls to authorize only the intended capability: schedules, mail, collections, writes or shares. For a connector, select that connector’s identity and reconnect it with a fresh owner-authorized credential; authorizing one connector does not authorize other connectors. Existing archived credentials do not return. Create fresh review folders and agent credentials through their normal owner approval flows when needed.
 
+After restore, the receiving owner requests and confirms a fresh sign-in email on the hosted installation before checking its sender with `rer smoke`.
+
 Base’s generic product transfer remains separate from this complete Evidence domain archive. Keep backups, local state and credentials out of git.

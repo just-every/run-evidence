@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "017d5c553abab9398a9ed638db23275f70dde9dcd44adc10050ecb32b50fd1cc",
+  "manifest": "1aeda7ccb6a64739d2fba6f9f523f0248c32499d8aadc0c657ba73d7b9d7e39f",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -278,183 +278,6 @@
           "src/modules/dependencies/schema/keys-sealed.sql",
           "src/modules/dependencies/sealing.mjs",
           "src/modules/dependencies/store.mjs",
-          "src/modules/mail/.gitignore",
-          "src/modules/mail/LICENSE",
-          "src/modules/mail/README.md",
-          "src/modules/mail/doctor.mjs",
-          "src/modules/mail/index.mjs",
-          "src/modules/mail/package.json",
-          "src/modules/mail/src/adapters/cloudflare/README.md",
-          "src/modules/mail/src/adapters/cloudflare/headers.mjs",
-          "src/modules/mail/src/adapters/cloudflare/index.mjs",
-          "src/modules/mail/src/adapters/cloudflare/response.mjs",
-          "src/modules/mail/src/adapters/messaging/README.md",
-          "src/modules/mail/src/adapters/messaging/contract.mjs",
-          "src/modules/mail/src/adapters/messaging/event-schema.mjs",
-          "src/modules/mail/src/adapters/messaging/index.mjs",
-          "src/modules/mail/src/adapters/messaging/jws.mjs",
-          "src/modules/mail/src/adapters/messaging/request.mjs",
-          "src/modules/mail/src/adapters/messaging/serialize.mjs",
-          "src/modules/mail/src/adapters/rer/contract.mjs",
-          "src/modules/mail/src/adapters/rer/index.mjs",
-          "src/modules/mail/src/adapters/rer/list-headers.mjs",
-          "src/modules/mail/src/adapters/resend/README.md",
-          "src/modules/mail/src/adapters/resend/index.mjs",
-          "src/modules/mail/src/adapters/resend/response.mjs",
-          "src/modules/mail/src/adapters/resend/serialize.mjs",
-          "src/modules/mail/src/adapters/resend/size.mjs",
-          "src/modules/mail/src/adapters/sendgrid/README.md",
-          "src/modules/mail/src/adapters/sendgrid/index.mjs",
-          "src/modules/mail/src/adapters/sendgrid/serialize.mjs",
-          "src/modules/mail/src/core/errors.mjs",
-          "src/modules/mail/src/core/transport.mjs",
-          "src/modules/mail/src/core/validation.mjs",
-          "src/modules/mail/src/development/index.d.mts",
-          "src/modules/mail/src/development/index.mjs",
-          "src/modules/mail/src/development/outbox.mjs",
-          "src/modules/mail/src/development/schema.sql",
-          "src/modules/mail/src/doctor/README.md",
-          "src/modules/mail/src/doctor/common.mjs",
-          "src/modules/mail/src/doctor/dns.mjs",
-          "src/modules/mail/src/doctor/index.mjs",
-          "src/modules/mail/src/doctor/probe.mjs",
-          "src/modules/mail/src/doctor/receive.mjs",
-          "src/modules/mail/src/doctor/records.mjs",
-          "src/modules/mail/src/events/README.md",
-          "src/modules/mail/src/events/d1-schema.sql",
-          "src/modules/mail/src/events/d1-storage.mjs",
-          "src/modules/mail/src/events/index.mjs",
-          "src/modules/mail/src/events/intake.mjs",
-          "src/modules/mail/src/events/storage.mjs",
-          "src/modules/mail/src/events/verify.mjs",
-          "src/modules/mail/src/inbound/README.md",
-          "src/modules/mail/src/inbound/bytes.mjs",
-          "src/modules/mail/src/inbound/headers.mjs",
-          "src/modules/mail/src/inbound/index.mjs",
-          "src/modules/mail/src/inbound/mime.mjs",
-          "src/modules/mail/src/inbound/multipart.mjs",
-          "src/modules/mail/src/inbound/resend-attachment.mjs",
-          "src/modules/mail/src/inbound/resend.mjs",
-          "src/modules/mail/src/inbound/sendgrid.mjs",
-          "src/modules/mail/src/sender.mjs",
-          "src/modules/mail/src/sendgrid-email/index.d.mts",
-          "src/modules/mail/src/sendgrid-email/index.mjs",
-          "src/modules/mail/src/unsubscribe/index.mjs",
-          "src/modules/operator-auth/README.md",
-          "src/modules/operator-auth/SCHEDULED-POLICY.md",
-          "src/modules/operator-auth/accounts/adapter.mjs",
-          "src/modules/operator-auth/accounts/admin.mjs",
-          "src/modules/operator-auth/accounts/credentials.mjs",
-          "src/modules/operator-auth/accounts/display-name.mjs",
-          "src/modules/operator-auth/accounts/editor-owner.mjs",
-          "src/modules/operator-auth/accounts/email-change.mjs",
-          "src/modules/operator-auth/accounts/index.d.mts",
-          "src/modules/operator-auth/accounts/index.mjs",
-          "src/modules/operator-auth/accounts/native.d.mts",
-          "src/modules/operator-auth/accounts/native.mjs",
-          "src/modules/operator-auth/accounts/oa.mjs",
-          "src/modules/operator-auth/accounts/one-click.mjs",
-          "src/modules/operator-auth/accounts/owner-signin.mjs",
-          "src/modules/operator-auth/accounts/provider-control.mjs",
-          "src/modules/operator-auth/accounts/provider-pin.mjs",
-          "src/modules/operator-auth/accounts/provider-setup.mjs",
-          "src/modules/operator-auth/accounts/roles.mjs",
-          "src/modules/operator-auth/accounts/schema/dependency-setup.sql",
-          "src/modules/operator-auth/accounts/schema/dev-sessions.sql",
-          "src/modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
-          "src/modules/operator-auth/accounts/schema/invitation-cancellation.sql",
-          "src/modules/operator-auth/accounts/schema/last-signin.sql",
-          "src/modules/operator-auth/accounts/schema/operator-auth.sql",
-          "src/modules/operator-auth/accounts/schema/owner-signin.sql",
-          "src/modules/operator-auth/accounts/schema/provider-control.sql",
-          "src/modules/operator-auth/accounts/schema/provider-pins.sql",
-          "src/modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
-          "src/modules/operator-auth/accounts/schema/scheduled-policy.sql",
-          "src/modules/operator-auth/accounts/settings-page.mjs",
-          "src/modules/operator-auth/accounts/status.mjs",
-          "src/modules/operator-auth/accounts/store.mjs",
-          "src/modules/operator-auth/branding.mjs",
-          "src/modules/operator-auth/config.mjs",
-          "src/modules/operator-auth/conformance/README.md",
-          "src/modules/operator-auth/conformance/index.d.mts",
-          "src/modules/operator-auth/conformance/index.mjs",
-          "src/modules/operator-auth/conformance/presentation.mjs",
-          "src/modules/operator-auth/crypto.mjs",
-          "src/modules/operator-auth/csp.mjs",
-          "src/modules/operator-auth/dev-admission.d.mts",
-          "src/modules/operator-auth/dev-admission.mjs",
-          "src/modules/operator-auth/dev-gate.mjs",
-          "src/modules/operator-auth/dev/cli-session.mjs",
-          "src/modules/operator-auth/dev/index.d.mts",
-          "src/modules/operator-auth/dev/index.mjs",
-          "src/modules/operator-auth/dev/personas.mjs",
-          "src/modules/operator-auth/dev/refusal.mjs",
-          "src/modules/operator-auth/dev/sign-in-as.d.mts",
-          "src/modules/operator-auth/dev/sign-in-as.mjs",
-          "src/modules/operator-auth/docs/README.md",
-          "src/modules/operator-auth/docs/native-accounts.md",
-          "src/modules/operator-auth/docs/tanstack-start.md",
-          "src/modules/operator-auth/docs/vite-spa.md",
-          "src/modules/operator-auth/errors.mjs",
-          "src/modules/operator-auth/http.mjs",
-          "src/modules/operator-auth/icon-head.d.mts",
-          "src/modules/operator-auth/icon-head.mjs",
-          "src/modules/operator-auth/identity/admission.mjs",
-          "src/modules/operator-auth/identity/after-confirm.mjs",
-          "src/modules/operator-auth/identity/email-link/confirmation.mjs",
-          "src/modules/operator-auth/identity/email-link/expiry.mjs",
-          "src/modules/operator-auth/identity/email-link/index.d.mts",
-          "src/modules/operator-auth/identity/email-link/index.mjs",
-          "src/modules/operator-auth/identity/email-link/message.mjs",
-          "src/modules/operator-auth/identity/index.d.mts",
-          "src/modules/operator-auth/identity/index.mjs",
-          "src/modules/operator-auth/identity/oidc/README.md",
-          "src/modules/operator-auth/identity/oidc/aes-gcm.mjs",
-          "src/modules/operator-auth/identity/oidc/client-auth.mjs",
-          "src/modules/operator-auth/identity/oidc/config.mjs",
-          "src/modules/operator-auth/identity/oidc/crypto.mjs",
-          "src/modules/operator-auth/identity/oidc/errors.mjs",
-          "src/modules/operator-auth/identity/oidc/index.d.mts",
-          "src/modules/operator-auth/identity/oidc/index.mjs",
-          "src/modules/operator-auth/identity/oidc/jwt.mjs",
-          "src/modules/operator-auth/identity/oidc/network.mjs",
-          "src/modules/operator-auth/identity/oidc/presets.mjs",
-          "src/modules/operator-auth/identity/oidc/schema/oidc.sql",
-          "src/modules/operator-auth/identity/oidc/store.mjs",
-          "src/modules/operator-auth/identity/principal.mjs",
-          "src/modules/operator-auth/index.d.mts",
-          "src/modules/operator-auth/index.mjs",
-          "src/modules/operator-auth/input.mjs",
-          "src/modules/operator-auth/local-cli.mjs",
-          "src/modules/operator-auth/loopback.mjs",
-          "src/modules/operator-auth/owner-signin-grant.mjs",
-          "src/modules/operator-auth/page.mjs",
-          "src/modules/operator-auth/policy.d.mts",
-          "src/modules/operator-auth/policy.mjs",
-          "src/modules/operator-auth/rejected-response.mjs",
-          "src/modules/operator-auth/representation.mjs",
-          "src/modules/operator-auth/routes.mjs",
-          "src/modules/operator-auth/scheduled/definition.mjs",
-          "src/modules/operator-auth/scheduled/expiry.mjs",
-          "src/modules/operator-auth/scheduled/fence.mjs",
-          "src/modules/operator-auth/scheduled/history.mjs",
-          "src/modules/operator-auth/scheduled/index.d.mts",
-          "src/modules/operator-auth/scheduled/index.mjs",
-          "src/modules/operator-auth/scheduled/runner.mjs",
-          "src/modules/operator-auth/service.mjs",
-          "src/modules/operator-auth/signin/index.d.mts",
-          "src/modules/operator-auth/signin/index.mjs",
-          "src/modules/operator-auth/signin/one-click.mjs",
-          "src/modules/owner-claim/README.md",
-          "src/modules/owner-claim/idp.mjs",
-          "src/modules/owner-claim/index.d.mts",
-          "src/modules/owner-claim/index.mjs",
-          "src/modules/owner-claim/page.mjs",
-          "src/modules/owner-claim/schema/idp.sql",
-          "src/modules/owner-claim/schema/owner-claim.sql",
-          "src/modules/owner-claim/transaction.mjs",
-          "src/modules/owner-claim/verify.d.mts",
-          "src/modules/owner-claim/verify.mjs",
           "src/router.tsx"
         ],
         "origin": {
@@ -721,183 +544,6 @@
             "modules/import-kit/src/storage/schema.ts",
             "modules/import-kit/src/storage/sqlite.ts",
             "modules/import-kit/src/types.ts",
-            "modules/mail/.gitignore",
-            "modules/mail/LICENSE",
-            "modules/mail/README.md",
-            "modules/mail/doctor.mjs",
-            "modules/mail/index.mjs",
-            "modules/mail/package.json",
-            "modules/mail/src/adapters/cloudflare/README.md",
-            "modules/mail/src/adapters/cloudflare/headers.mjs",
-            "modules/mail/src/adapters/cloudflare/index.mjs",
-            "modules/mail/src/adapters/cloudflare/response.mjs",
-            "modules/mail/src/adapters/messaging/README.md",
-            "modules/mail/src/adapters/messaging/contract.mjs",
-            "modules/mail/src/adapters/messaging/event-schema.mjs",
-            "modules/mail/src/adapters/messaging/index.mjs",
-            "modules/mail/src/adapters/messaging/jws.mjs",
-            "modules/mail/src/adapters/messaging/request.mjs",
-            "modules/mail/src/adapters/messaging/serialize.mjs",
-            "modules/mail/src/adapters/rer/contract.mjs",
-            "modules/mail/src/adapters/rer/index.mjs",
-            "modules/mail/src/adapters/rer/list-headers.mjs",
-            "modules/mail/src/adapters/resend/README.md",
-            "modules/mail/src/adapters/resend/index.mjs",
-            "modules/mail/src/adapters/resend/response.mjs",
-            "modules/mail/src/adapters/resend/serialize.mjs",
-            "modules/mail/src/adapters/resend/size.mjs",
-            "modules/mail/src/adapters/sendgrid/README.md",
-            "modules/mail/src/adapters/sendgrid/index.mjs",
-            "modules/mail/src/adapters/sendgrid/serialize.mjs",
-            "modules/mail/src/core/errors.mjs",
-            "modules/mail/src/core/transport.mjs",
-            "modules/mail/src/core/validation.mjs",
-            "modules/mail/src/development/index.d.mts",
-            "modules/mail/src/development/index.mjs",
-            "modules/mail/src/development/outbox.mjs",
-            "modules/mail/src/development/schema.sql",
-            "modules/mail/src/doctor/README.md",
-            "modules/mail/src/doctor/common.mjs",
-            "modules/mail/src/doctor/dns.mjs",
-            "modules/mail/src/doctor/index.mjs",
-            "modules/mail/src/doctor/probe.mjs",
-            "modules/mail/src/doctor/receive.mjs",
-            "modules/mail/src/doctor/records.mjs",
-            "modules/mail/src/events/README.md",
-            "modules/mail/src/events/d1-schema.sql",
-            "modules/mail/src/events/d1-storage.mjs",
-            "modules/mail/src/events/index.mjs",
-            "modules/mail/src/events/intake.mjs",
-            "modules/mail/src/events/storage.mjs",
-            "modules/mail/src/events/verify.mjs",
-            "modules/mail/src/inbound/README.md",
-            "modules/mail/src/inbound/bytes.mjs",
-            "modules/mail/src/inbound/headers.mjs",
-            "modules/mail/src/inbound/index.mjs",
-            "modules/mail/src/inbound/mime.mjs",
-            "modules/mail/src/inbound/multipart.mjs",
-            "modules/mail/src/inbound/resend-attachment.mjs",
-            "modules/mail/src/inbound/resend.mjs",
-            "modules/mail/src/inbound/sendgrid.mjs",
-            "modules/mail/src/sender.mjs",
-            "modules/mail/src/sendgrid-email/index.d.mts",
-            "modules/mail/src/sendgrid-email/index.mjs",
-            "modules/mail/src/unsubscribe/index.mjs",
-            "modules/operator-auth/README.md",
-            "modules/operator-auth/SCHEDULED-POLICY.md",
-            "modules/operator-auth/accounts/adapter.mjs",
-            "modules/operator-auth/accounts/admin.mjs",
-            "modules/operator-auth/accounts/credentials.mjs",
-            "modules/operator-auth/accounts/display-name.mjs",
-            "modules/operator-auth/accounts/editor-owner.mjs",
-            "modules/operator-auth/accounts/email-change.mjs",
-            "modules/operator-auth/accounts/index.d.mts",
-            "modules/operator-auth/accounts/index.mjs",
-            "modules/operator-auth/accounts/native.d.mts",
-            "modules/operator-auth/accounts/native.mjs",
-            "modules/operator-auth/accounts/oa.mjs",
-            "modules/operator-auth/accounts/one-click.mjs",
-            "modules/operator-auth/accounts/owner-signin.mjs",
-            "modules/operator-auth/accounts/provider-control.mjs",
-            "modules/operator-auth/accounts/provider-pin.mjs",
-            "modules/operator-auth/accounts/provider-setup.mjs",
-            "modules/operator-auth/accounts/roles.mjs",
-            "modules/operator-auth/accounts/schema/dependency-setup.sql",
-            "modules/operator-auth/accounts/schema/dev-sessions.sql",
-            "modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
-            "modules/operator-auth/accounts/schema/invitation-cancellation.sql",
-            "modules/operator-auth/accounts/schema/last-signin.sql",
-            "modules/operator-auth/accounts/schema/operator-auth.sql",
-            "modules/operator-auth/accounts/schema/owner-signin.sql",
-            "modules/operator-auth/accounts/schema/provider-control.sql",
-            "modules/operator-auth/accounts/schema/provider-pins.sql",
-            "modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
-            "modules/operator-auth/accounts/schema/scheduled-policy.sql",
-            "modules/operator-auth/accounts/settings-page.mjs",
-            "modules/operator-auth/accounts/status.mjs",
-            "modules/operator-auth/accounts/store.mjs",
-            "modules/operator-auth/branding.mjs",
-            "modules/operator-auth/config.mjs",
-            "modules/operator-auth/conformance/README.md",
-            "modules/operator-auth/conformance/index.d.mts",
-            "modules/operator-auth/conformance/index.mjs",
-            "modules/operator-auth/conformance/presentation.mjs",
-            "modules/operator-auth/crypto.mjs",
-            "modules/operator-auth/csp.mjs",
-            "modules/operator-auth/dev-admission.d.mts",
-            "modules/operator-auth/dev-admission.mjs",
-            "modules/operator-auth/dev-gate.mjs",
-            "modules/operator-auth/dev/cli-session.mjs",
-            "modules/operator-auth/dev/index.d.mts",
-            "modules/operator-auth/dev/index.mjs",
-            "modules/operator-auth/dev/personas.mjs",
-            "modules/operator-auth/dev/refusal.mjs",
-            "modules/operator-auth/dev/sign-in-as.d.mts",
-            "modules/operator-auth/dev/sign-in-as.mjs",
-            "modules/operator-auth/docs/README.md",
-            "modules/operator-auth/docs/native-accounts.md",
-            "modules/operator-auth/docs/tanstack-start.md",
-            "modules/operator-auth/docs/vite-spa.md",
-            "modules/operator-auth/errors.mjs",
-            "modules/operator-auth/http.mjs",
-            "modules/operator-auth/icon-head.d.mts",
-            "modules/operator-auth/icon-head.mjs",
-            "modules/operator-auth/identity/admission.mjs",
-            "modules/operator-auth/identity/after-confirm.mjs",
-            "modules/operator-auth/identity/email-link/confirmation.mjs",
-            "modules/operator-auth/identity/email-link/expiry.mjs",
-            "modules/operator-auth/identity/email-link/index.d.mts",
-            "modules/operator-auth/identity/email-link/index.mjs",
-            "modules/operator-auth/identity/email-link/message.mjs",
-            "modules/operator-auth/identity/index.d.mts",
-            "modules/operator-auth/identity/index.mjs",
-            "modules/operator-auth/identity/oidc/README.md",
-            "modules/operator-auth/identity/oidc/aes-gcm.mjs",
-            "modules/operator-auth/identity/oidc/client-auth.mjs",
-            "modules/operator-auth/identity/oidc/config.mjs",
-            "modules/operator-auth/identity/oidc/crypto.mjs",
-            "modules/operator-auth/identity/oidc/errors.mjs",
-            "modules/operator-auth/identity/oidc/index.d.mts",
-            "modules/operator-auth/identity/oidc/index.mjs",
-            "modules/operator-auth/identity/oidc/jwt.mjs",
-            "modules/operator-auth/identity/oidc/network.mjs",
-            "modules/operator-auth/identity/oidc/presets.mjs",
-            "modules/operator-auth/identity/oidc/schema/oidc.sql",
-            "modules/operator-auth/identity/oidc/store.mjs",
-            "modules/operator-auth/identity/principal.mjs",
-            "modules/operator-auth/index.d.mts",
-            "modules/operator-auth/index.mjs",
-            "modules/operator-auth/input.mjs",
-            "modules/operator-auth/local-cli.mjs",
-            "modules/operator-auth/loopback.mjs",
-            "modules/operator-auth/owner-signin-grant.mjs",
-            "modules/operator-auth/page.mjs",
-            "modules/operator-auth/policy.d.mts",
-            "modules/operator-auth/policy.mjs",
-            "modules/operator-auth/rejected-response.mjs",
-            "modules/operator-auth/representation.mjs",
-            "modules/operator-auth/routes.mjs",
-            "modules/operator-auth/scheduled/definition.mjs",
-            "modules/operator-auth/scheduled/expiry.mjs",
-            "modules/operator-auth/scheduled/fence.mjs",
-            "modules/operator-auth/scheduled/history.mjs",
-            "modules/operator-auth/scheduled/index.d.mts",
-            "modules/operator-auth/scheduled/index.mjs",
-            "modules/operator-auth/scheduled/runner.mjs",
-            "modules/operator-auth/service.mjs",
-            "modules/operator-auth/signin/index.d.mts",
-            "modules/operator-auth/signin/index.mjs",
-            "modules/operator-auth/signin/one-click.mjs",
-            "modules/owner-claim/README.md",
-            "modules/owner-claim/idp.mjs",
-            "modules/owner-claim/index.d.mts",
-            "modules/owner-claim/index.mjs",
-            "modules/owner-claim/page.mjs",
-            "modules/owner-claim/schema/idp.sql",
-            "modules/owner-claim/schema/owner-claim.sql",
-            "modules/owner-claim/transaction.mjs",
-            "modules/owner-claim/verify.d.mts",
-            "modules/owner-claim/verify.mjs",
             "schema/SETUP.schema.json",
             "schema/business-field-inputs.mjs",
             "schema/dependencies.mjs",
@@ -1963,723 +1609,15 @@
             "originPath": "modules/dependencies/store.mjs"
           },
           {
-            "path": "src/modules/mail/.gitignore",
-            "originPath": "modules/mail/.gitignore"
-          },
-          {
-            "path": "src/modules/mail/doctor.mjs",
-            "originPath": "modules/mail/doctor.mjs"
-          },
-          {
-            "path": "src/modules/mail/index.mjs",
-            "originPath": "modules/mail/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/LICENSE",
-            "originPath": "modules/mail/LICENSE"
-          },
-          {
-            "path": "src/modules/mail/package.json",
-            "originPath": "modules/mail/package.json"
-          },
-          {
-            "path": "src/modules/mail/README.md",
-            "originPath": "modules/mail/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/cloudflare/headers.mjs",
-            "originPath": "modules/mail/src/adapters/cloudflare/headers.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/cloudflare/index.mjs",
-            "originPath": "modules/mail/src/adapters/cloudflare/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/cloudflare/README.md",
-            "originPath": "modules/mail/src/adapters/cloudflare/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/cloudflare/response.mjs",
-            "originPath": "modules/mail/src/adapters/cloudflare/response.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/contract.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/contract.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/event-schema.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/event-schema.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/index.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/jws.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/jws.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/README.md",
-            "originPath": "modules/mail/src/adapters/messaging/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/request.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/request.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/messaging/serialize.mjs",
-            "originPath": "modules/mail/src/adapters/messaging/serialize.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/rer/contract.mjs",
-            "originPath": "modules/mail/src/adapters/rer/contract.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/rer/index.mjs",
-            "originPath": "modules/mail/src/adapters/rer/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/rer/list-headers.mjs",
-            "originPath": "modules/mail/src/adapters/rer/list-headers.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/resend/index.mjs",
-            "originPath": "modules/mail/src/adapters/resend/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/resend/README.md",
-            "originPath": "modules/mail/src/adapters/resend/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/resend/response.mjs",
-            "originPath": "modules/mail/src/adapters/resend/response.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/resend/serialize.mjs",
-            "originPath": "modules/mail/src/adapters/resend/serialize.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/resend/size.mjs",
-            "originPath": "modules/mail/src/adapters/resend/size.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/sendgrid/index.mjs",
-            "originPath": "modules/mail/src/adapters/sendgrid/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/sendgrid/README.md",
-            "originPath": "modules/mail/src/adapters/sendgrid/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/adapters/sendgrid/serialize.mjs",
-            "originPath": "modules/mail/src/adapters/sendgrid/serialize.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/core/errors.mjs",
-            "originPath": "modules/mail/src/core/errors.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/core/transport.mjs",
-            "originPath": "modules/mail/src/core/transport.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/core/validation.mjs",
-            "originPath": "modules/mail/src/core/validation.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/development/index.d.mts",
-            "originPath": "modules/mail/src/development/index.d.mts"
-          },
-          {
-            "path": "src/modules/mail/src/development/index.mjs",
-            "originPath": "modules/mail/src/development/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/development/outbox.mjs",
-            "originPath": "modules/mail/src/development/outbox.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/development/schema.sql",
-            "originPath": "modules/mail/src/development/schema.sql"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/common.mjs",
-            "originPath": "modules/mail/src/doctor/common.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/dns.mjs",
-            "originPath": "modules/mail/src/doctor/dns.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/index.mjs",
-            "originPath": "modules/mail/src/doctor/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/probe.mjs",
-            "originPath": "modules/mail/src/doctor/probe.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/README.md",
-            "originPath": "modules/mail/src/doctor/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/receive.mjs",
-            "originPath": "modules/mail/src/doctor/receive.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/doctor/records.mjs",
-            "originPath": "modules/mail/src/doctor/records.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/events/d1-schema.sql",
-            "originPath": "modules/mail/src/events/d1-schema.sql"
-          },
-          {
-            "path": "src/modules/mail/src/events/d1-storage.mjs",
-            "originPath": "modules/mail/src/events/d1-storage.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/events/index.mjs",
-            "originPath": "modules/mail/src/events/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/events/intake.mjs",
-            "originPath": "modules/mail/src/events/intake.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/events/README.md",
-            "originPath": "modules/mail/src/events/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/events/storage.mjs",
-            "originPath": "modules/mail/src/events/storage.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/events/verify.mjs",
-            "originPath": "modules/mail/src/events/verify.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/bytes.mjs",
-            "originPath": "modules/mail/src/inbound/bytes.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/headers.mjs",
-            "originPath": "modules/mail/src/inbound/headers.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/index.mjs",
-            "originPath": "modules/mail/src/inbound/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/mime.mjs",
-            "originPath": "modules/mail/src/inbound/mime.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/multipart.mjs",
-            "originPath": "modules/mail/src/inbound/multipart.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/README.md",
-            "originPath": "modules/mail/src/inbound/README.md"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/resend-attachment.mjs",
-            "originPath": "modules/mail/src/inbound/resend-attachment.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/resend.mjs",
-            "originPath": "modules/mail/src/inbound/resend.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/inbound/sendgrid.mjs",
-            "originPath": "modules/mail/src/inbound/sendgrid.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/sender.mjs",
-            "originPath": "modules/mail/src/sender.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/sendgrid-email/index.d.mts",
-            "originPath": "modules/mail/src/sendgrid-email/index.d.mts"
-          },
-          {
-            "path": "src/modules/mail/src/sendgrid-email/index.mjs",
-            "originPath": "modules/mail/src/sendgrid-email/index.mjs"
-          },
-          {
-            "path": "src/modules/mail/src/unsubscribe/index.mjs",
-            "originPath": "modules/mail/src/unsubscribe/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/adapter.mjs",
-            "originPath": "modules/operator-auth/accounts/adapter.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/admin.mjs",
-            "originPath": "modules/operator-auth/accounts/admin.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/credentials.mjs",
-            "originPath": "modules/operator-auth/accounts/credentials.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/display-name.mjs",
-            "originPath": "modules/operator-auth/accounts/display-name.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/editor-owner.mjs",
-            "originPath": "modules/operator-auth/accounts/editor-owner.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/email-change.mjs",
-            "originPath": "modules/operator-auth/accounts/email-change.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/index.d.mts",
-            "originPath": "modules/operator-auth/accounts/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/index.mjs",
-            "originPath": "modules/operator-auth/accounts/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/native.d.mts",
-            "originPath": "modules/operator-auth/accounts/native.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/native.mjs",
-            "originPath": "modules/operator-auth/accounts/native.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/oa.mjs",
-            "originPath": "modules/operator-auth/accounts/oa.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/one-click.mjs",
-            "originPath": "modules/operator-auth/accounts/one-click.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/owner-signin.mjs",
-            "originPath": "modules/operator-auth/accounts/owner-signin.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/provider-control.mjs",
-            "originPath": "modules/operator-auth/accounts/provider-control.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/provider-pin.mjs",
-            "originPath": "modules/operator-auth/accounts/provider-pin.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/provider-setup.mjs",
-            "originPath": "modules/operator-auth/accounts/provider-setup.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/roles.mjs",
-            "originPath": "modules/operator-auth/accounts/roles.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/dependency-setup.sql",
-            "originPath": "modules/operator-auth/accounts/schema/dependency-setup.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/dev-sessions.sql",
-            "originPath": "modules/operator-auth/accounts/schema/dev-sessions.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
-            "originPath": "modules/operator-auth/accounts/schema/domain-rules-step-up.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/invitation-cancellation.sql",
-            "originPath": "modules/operator-auth/accounts/schema/invitation-cancellation.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/last-signin.sql",
-            "originPath": "modules/operator-auth/accounts/schema/last-signin.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/operator-auth.sql",
-            "originPath": "modules/operator-auth/accounts/schema/operator-auth.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/owner-signin.sql",
-            "originPath": "modules/operator-auth/accounts/schema/owner-signin.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/provider-control.sql",
-            "originPath": "modules/operator-auth/accounts/schema/provider-control.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/provider-pins.sql",
-            "originPath": "modules/operator-auth/accounts/schema/provider-pins.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
-            "originPath": "modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/schema/scheduled-policy.sql",
-            "originPath": "modules/operator-auth/accounts/schema/scheduled-policy.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/settings-page.mjs",
-            "originPath": "modules/operator-auth/accounts/settings-page.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/status.mjs",
-            "originPath": "modules/operator-auth/accounts/status.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/accounts/store.mjs",
-            "originPath": "modules/operator-auth/accounts/store.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/branding.mjs",
-            "originPath": "modules/operator-auth/branding.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/config.mjs",
-            "originPath": "modules/operator-auth/config.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/conformance/index.d.mts",
-            "originPath": "modules/operator-auth/conformance/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/conformance/index.mjs",
-            "originPath": "modules/operator-auth/conformance/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/conformance/presentation.mjs",
-            "originPath": "modules/operator-auth/conformance/presentation.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/conformance/README.md",
-            "originPath": "modules/operator-auth/conformance/README.md"
-          },
-          {
-            "path": "src/modules/operator-auth/crypto.mjs",
-            "originPath": "modules/operator-auth/crypto.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/csp.mjs",
-            "originPath": "modules/operator-auth/csp.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev-admission.d.mts",
-            "originPath": "modules/operator-auth/dev-admission.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/dev-admission.mjs",
-            "originPath": "modules/operator-auth/dev-admission.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev-gate.mjs",
-            "originPath": "modules/operator-auth/dev-gate.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/cli-session.mjs",
-            "originPath": "modules/operator-auth/dev/cli-session.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/index.d.mts",
-            "originPath": "modules/operator-auth/dev/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/index.mjs",
-            "originPath": "modules/operator-auth/dev/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/personas.mjs",
-            "originPath": "modules/operator-auth/dev/personas.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/refusal.mjs",
-            "originPath": "modules/operator-auth/dev/refusal.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/sign-in-as.d.mts",
-            "originPath": "modules/operator-auth/dev/sign-in-as.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/dev/sign-in-as.mjs",
-            "originPath": "modules/operator-auth/dev/sign-in-as.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/docs/native-accounts.md",
-            "originPath": "modules/operator-auth/docs/native-accounts.md"
-          },
-          {
-            "path": "src/modules/operator-auth/docs/README.md",
-            "originPath": "modules/operator-auth/docs/README.md"
-          },
-          {
-            "path": "src/modules/operator-auth/docs/tanstack-start.md",
-            "originPath": "modules/operator-auth/docs/tanstack-start.md"
-          },
-          {
-            "path": "src/modules/operator-auth/docs/vite-spa.md",
-            "originPath": "modules/operator-auth/docs/vite-spa.md"
-          },
-          {
-            "path": "src/modules/operator-auth/errors.mjs",
-            "originPath": "modules/operator-auth/errors.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/http.mjs",
-            "originPath": "modules/operator-auth/http.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/icon-head.d.mts",
-            "originPath": "modules/operator-auth/icon-head.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/icon-head.mjs",
-            "originPath": "modules/operator-auth/icon-head.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/admission.mjs",
-            "originPath": "modules/operator-auth/identity/admission.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/after-confirm.mjs",
-            "originPath": "modules/operator-auth/identity/after-confirm.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/email-link/confirmation.mjs",
-            "originPath": "modules/operator-auth/identity/email-link/confirmation.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/email-link/expiry.mjs",
-            "originPath": "modules/operator-auth/identity/email-link/expiry.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/email-link/index.d.mts",
-            "originPath": "modules/operator-auth/identity/email-link/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/email-link/index.mjs",
-            "originPath": "modules/operator-auth/identity/email-link/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/email-link/message.mjs",
-            "originPath": "modules/operator-auth/identity/email-link/message.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/index.d.mts",
-            "originPath": "modules/operator-auth/identity/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/index.mjs",
-            "originPath": "modules/operator-auth/identity/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/aes-gcm.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/aes-gcm.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/client-auth.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/client-auth.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/config.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/config.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/crypto.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/crypto.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/errors.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/errors.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/index.d.mts",
-            "originPath": "modules/operator-auth/identity/oidc/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/index.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/jwt.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/jwt.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/network.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/network.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/presets.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/presets.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/README.md",
-            "originPath": "modules/operator-auth/identity/oidc/README.md"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/schema/oidc.sql",
-            "originPath": "modules/operator-auth/identity/oidc/schema/oidc.sql"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/oidc/store.mjs",
-            "originPath": "modules/operator-auth/identity/oidc/store.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/identity/principal.mjs",
-            "originPath": "modules/operator-auth/identity/principal.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/index.d.mts",
-            "originPath": "modules/operator-auth/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/index.mjs",
-            "originPath": "modules/operator-auth/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/input.mjs",
-            "originPath": "modules/operator-auth/input.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/local-cli.mjs",
-            "originPath": "modules/operator-auth/local-cli.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/loopback.mjs",
-            "originPath": "modules/operator-auth/loopback.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/owner-signin-grant.mjs",
-            "originPath": "modules/operator-auth/owner-signin-grant.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/page.mjs",
-            "originPath": "modules/operator-auth/page.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/policy.d.mts",
-            "originPath": "modules/operator-auth/policy.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/policy.mjs",
-            "originPath": "modules/operator-auth/policy.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/README.md",
-            "originPath": "modules/operator-auth/README.md"
-          },
-          {
-            "path": "src/modules/operator-auth/rejected-response.mjs",
-            "originPath": "modules/operator-auth/rejected-response.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/representation.mjs",
-            "originPath": "modules/operator-auth/representation.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/routes.mjs",
-            "originPath": "modules/operator-auth/routes.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/SCHEDULED-POLICY.md",
-            "originPath": "modules/operator-auth/SCHEDULED-POLICY.md"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/definition.mjs",
-            "originPath": "modules/operator-auth/scheduled/definition.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/expiry.mjs",
-            "originPath": "modules/operator-auth/scheduled/expiry.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/fence.mjs",
-            "originPath": "modules/operator-auth/scheduled/fence.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/history.mjs",
-            "originPath": "modules/operator-auth/scheduled/history.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/index.d.mts",
-            "originPath": "modules/operator-auth/scheduled/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/index.mjs",
-            "originPath": "modules/operator-auth/scheduled/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/scheduled/runner.mjs",
-            "originPath": "modules/operator-auth/scheduled/runner.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/service.mjs",
-            "originPath": "modules/operator-auth/service.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/signin/index.d.mts",
-            "originPath": "modules/operator-auth/signin/index.d.mts"
-          },
-          {
-            "path": "src/modules/operator-auth/signin/index.mjs",
-            "originPath": "modules/operator-auth/signin/index.mjs"
-          },
-          {
-            "path": "src/modules/operator-auth/signin/one-click.mjs",
-            "originPath": "modules/operator-auth/signin/one-click.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/idp.mjs",
-            "originPath": "modules/owner-claim/idp.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/index.d.mts",
-            "originPath": "modules/owner-claim/index.d.mts"
-          },
-          {
-            "path": "src/modules/owner-claim/index.mjs",
-            "originPath": "modules/owner-claim/index.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/page.mjs",
-            "originPath": "modules/owner-claim/page.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/README.md",
-            "originPath": "modules/owner-claim/README.md"
-          },
-          {
-            "path": "src/modules/owner-claim/schema/idp.sql",
-            "originPath": "modules/owner-claim/schema/idp.sql"
-          },
-          {
-            "path": "src/modules/owner-claim/schema/owner-claim.sql",
-            "originPath": "modules/owner-claim/schema/owner-claim.sql"
-          },
-          {
-            "path": "src/modules/owner-claim/transaction.mjs",
-            "originPath": "modules/owner-claim/transaction.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/verify.d.mts",
-            "originPath": "modules/owner-claim/verify.d.mts"
-          },
-          {
-            "path": "src/modules/owner-claim/verify.mjs",
-            "originPath": "modules/owner-claim/verify.mjs"
-          },
-          {
             "path": "src/router.tsx",
             "originPath": "default-seed/src/router.tsx"
           }
         ]
       },
       "baseline": {
-        "key": "0e2a20bf23ff6f2c24b49e2943cf2aacfa3d433eafc60e1db56f25ba096d013d",
-        "digest": "b04a2e44b3ab04a88db6ce8de14bfcef6685e770d189a90a0867f1e7e4c16b85",
-        "sha256": "6eafac8ae272e48bea63ddc1fc7f5efd89cb02b6ee203dcbf9cc5e05c079e2b7"
+        "key": "c042222e94f1742a0a00620c783cff55d1fde0a83d300fe1c39e4dd78d3bd14e",
+        "digest": "38bddabdcaf589e9bc6c9a78f4c6b5e61245fa05611625298d77c932898fc80e",
+        "sha256": "fcf1f4dbbab2cea0941a8361e3aa54bf8d1a163b1c40fa280a899452f354fa7c"
       }
     },
     {
@@ -2819,7 +1757,7 @@
       }
     },
     {
-      "id": "runeditrun/base-history-9adaa7d",
+      "id": "runeditrun/base-history-8cef83d",
       "source": {
         "kind": "local",
         "paths": [
@@ -2907,11 +1845,211 @@
           "src/modules/agent-door/target.ts",
           "src/modules/agent-door/transport.ts",
           "src/modules/agent-door/types.ts",
-          "src/modules/agent-door/wire.ts"
+          "src/modules/agent-door/wire.ts",
+          "src/modules/mail/.gitignore",
+          "src/modules/mail/LICENSE",
+          "src/modules/mail/README.md",
+          "src/modules/mail/doctor.mjs",
+          "src/modules/mail/index.d.mts",
+          "src/modules/mail/index.mjs",
+          "src/modules/mail/package.json",
+          "src/modules/mail/src/adapters/cloudflare/README.md",
+          "src/modules/mail/src/adapters/cloudflare/binding.mjs",
+          "src/modules/mail/src/adapters/cloudflare/headers.mjs",
+          "src/modules/mail/src/adapters/cloudflare/index.mjs",
+          "src/modules/mail/src/adapters/cloudflare/response.mjs",
+          "src/modules/mail/src/adapters/messaging/README.md",
+          "src/modules/mail/src/adapters/messaging/contract.mjs",
+          "src/modules/mail/src/adapters/messaging/event-schema.mjs",
+          "src/modules/mail/src/adapters/messaging/index.mjs",
+          "src/modules/mail/src/adapters/messaging/jws.mjs",
+          "src/modules/mail/src/adapters/messaging/request.mjs",
+          "src/modules/mail/src/adapters/messaging/serialize.mjs",
+          "src/modules/mail/src/adapters/rer/contract.mjs",
+          "src/modules/mail/src/adapters/rer/index.mjs",
+          "src/modules/mail/src/adapters/rer/list-headers.mjs",
+          "src/modules/mail/src/adapters/rer/owner.mjs",
+          "src/modules/mail/src/adapters/resend/README.md",
+          "src/modules/mail/src/adapters/resend/index.mjs",
+          "src/modules/mail/src/adapters/resend/response.mjs",
+          "src/modules/mail/src/adapters/resend/serialize.mjs",
+          "src/modules/mail/src/adapters/resend/size.mjs",
+          "src/modules/mail/src/adapters/sendgrid/README.md",
+          "src/modules/mail/src/adapters/sendgrid/index.mjs",
+          "src/modules/mail/src/adapters/sendgrid/serialize.mjs",
+          "src/modules/mail/src/core/errors.mjs",
+          "src/modules/mail/src/core/transport.mjs",
+          "src/modules/mail/src/core/validation.mjs",
+          "src/modules/mail/src/development/index.d.mts",
+          "src/modules/mail/src/development/index.mjs",
+          "src/modules/mail/src/development/outbox.mjs",
+          "src/modules/mail/src/development/schema.sql",
+          "src/modules/mail/src/doctor/README.md",
+          "src/modules/mail/src/doctor/common.mjs",
+          "src/modules/mail/src/doctor/dns.mjs",
+          "src/modules/mail/src/doctor/index.mjs",
+          "src/modules/mail/src/doctor/probe.mjs",
+          "src/modules/mail/src/doctor/receive.mjs",
+          "src/modules/mail/src/doctor/records.mjs",
+          "src/modules/mail/src/events/README.md",
+          "src/modules/mail/src/events/d1-schema.sql",
+          "src/modules/mail/src/events/d1-storage.mjs",
+          "src/modules/mail/src/events/index.mjs",
+          "src/modules/mail/src/events/intake.mjs",
+          "src/modules/mail/src/events/storage.mjs",
+          "src/modules/mail/src/events/verify.mjs",
+          "src/modules/mail/src/inbound/README.md",
+          "src/modules/mail/src/inbound/bytes.mjs",
+          "src/modules/mail/src/inbound/headers.mjs",
+          "src/modules/mail/src/inbound/index.mjs",
+          "src/modules/mail/src/inbound/mime.mjs",
+          "src/modules/mail/src/inbound/multipart.mjs",
+          "src/modules/mail/src/inbound/resend-attachment.mjs",
+          "src/modules/mail/src/inbound/resend.mjs",
+          "src/modules/mail/src/inbound/sendgrid.mjs",
+          "src/modules/mail/src/sender-test.mjs",
+          "src/modules/mail/src/sender.mjs",
+          "src/modules/mail/src/sendgrid-email/index.d.mts",
+          "src/modules/mail/src/sendgrid-email/index.mjs",
+          "src/modules/mail/src/unsubscribe/index.mjs",
+          "src/modules/operator-auth/README.md",
+          "src/modules/operator-auth/SCHEDULED-POLICY.md",
+          "src/modules/operator-auth/accounts/adapter.mjs",
+          "src/modules/operator-auth/accounts/admin.mjs",
+          "src/modules/operator-auth/accounts/audit.mjs",
+          "src/modules/operator-auth/accounts/business-team.mjs",
+          "src/modules/operator-auth/accounts/credentials.mjs",
+          "src/modules/operator-auth/accounts/delegated.mjs",
+          "src/modules/operator-auth/accounts/display-name.mjs",
+          "src/modules/operator-auth/accounts/domain-audit.mjs",
+          "src/modules/operator-auth/accounts/editor-owner.mjs",
+          "src/modules/operator-auth/accounts/email-change.mjs",
+          "src/modules/operator-auth/accounts/index.d.mts",
+          "src/modules/operator-auth/accounts/index.mjs",
+          "src/modules/operator-auth/accounts/native.d.mts",
+          "src/modules/operator-auth/accounts/native.mjs",
+          "src/modules/operator-auth/accounts/oa.mjs",
+          "src/modules/operator-auth/accounts/one-click.mjs",
+          "src/modules/operator-auth/accounts/owner-mailbox.mjs",
+          "src/modules/operator-auth/accounts/owner-signin.mjs",
+          "src/modules/operator-auth/accounts/provider-control.mjs",
+          "src/modules/operator-auth/accounts/provider-pin.mjs",
+          "src/modules/operator-auth/accounts/provider-setup.mjs",
+          "src/modules/operator-auth/accounts/roles.mjs",
+          "src/modules/operator-auth/accounts/schema/dependency-setup.sql",
+          "src/modules/operator-auth/accounts/schema/dev-sessions.sql",
+          "src/modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
+          "src/modules/operator-auth/accounts/schema/invitation-cancellation.sql",
+          "src/modules/operator-auth/accounts/schema/last-signin.sql",
+          "src/modules/operator-auth/accounts/schema/legacy-mail-proof.mjs",
+          "src/modules/operator-auth/accounts/schema/local-mail-authority.sql",
+          "src/modules/operator-auth/accounts/schema/operator-auth.sql",
+          "src/modules/operator-auth/accounts/schema/owner-mailboxes.sql",
+          "src/modules/operator-auth/accounts/schema/owner-signin.sql",
+          "src/modules/operator-auth/accounts/schema/provider-control.sql",
+          "src/modules/operator-auth/accounts/schema/provider-pins.sql",
+          "src/modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
+          "src/modules/operator-auth/accounts/schema/scheduled-policy.sql",
+          "src/modules/operator-auth/accounts/settings-page.mjs",
+          "src/modules/operator-auth/accounts/status.mjs",
+          "src/modules/operator-auth/accounts/store.mjs",
+          "src/modules/operator-auth/branding.mjs",
+          "src/modules/operator-auth/business-settings.mjs",
+          "src/modules/operator-auth/config.mjs",
+          "src/modules/operator-auth/conformance/README.md",
+          "src/modules/operator-auth/conformance/index.d.mts",
+          "src/modules/operator-auth/conformance/index.mjs",
+          "src/modules/operator-auth/conformance/presentation.mjs",
+          "src/modules/operator-auth/crypto.mjs",
+          "src/modules/operator-auth/csp.mjs",
+          "src/modules/operator-auth/dev-admission.d.mts",
+          "src/modules/operator-auth/dev-admission.mjs",
+          "src/modules/operator-auth/dev-gate-script.mjs",
+          "src/modules/operator-auth/dev-gate.mjs",
+          "src/modules/operator-auth/dev/cli-session.mjs",
+          "src/modules/operator-auth/dev/index.d.mts",
+          "src/modules/operator-auth/dev/index.mjs",
+          "src/modules/operator-auth/dev/invited.mjs",
+          "src/modules/operator-auth/dev/persona-entry.mjs",
+          "src/modules/operator-auth/dev/persona-grant.mjs",
+          "src/modules/operator-auth/dev/personas.mjs",
+          "src/modules/operator-auth/dev/refusal.mjs",
+          "src/modules/operator-auth/dev/sign-in-as.d.mts",
+          "src/modules/operator-auth/dev/sign-in-as.mjs",
+          "src/modules/operator-auth/docs/README.md",
+          "src/modules/operator-auth/docs/native-accounts.md",
+          "src/modules/operator-auth/docs/tanstack-start.md",
+          "src/modules/operator-auth/docs/vite-spa.md",
+          "src/modules/operator-auth/errors.mjs",
+          "src/modules/operator-auth/http.mjs",
+          "src/modules/operator-auth/icon-head.d.mts",
+          "src/modules/operator-auth/icon-head.mjs",
+          "src/modules/operator-auth/identity/admission.mjs",
+          "src/modules/operator-auth/identity/after-confirm.mjs",
+          "src/modules/operator-auth/identity/email-link/confirmation.mjs",
+          "src/modules/operator-auth/identity/email-link/expiry.mjs",
+          "src/modules/operator-auth/identity/email-link/index.d.mts",
+          "src/modules/operator-auth/identity/email-link/index.mjs",
+          "src/modules/operator-auth/identity/email-link/message.mjs",
+          "src/modules/operator-auth/identity/index.d.mts",
+          "src/modules/operator-auth/identity/index.mjs",
+          "src/modules/operator-auth/identity/oidc/README.md",
+          "src/modules/operator-auth/identity/oidc/admin-audit.mjs",
+          "src/modules/operator-auth/identity/oidc/aes-gcm.mjs",
+          "src/modules/operator-auth/identity/oidc/client-auth.mjs",
+          "src/modules/operator-auth/identity/oidc/config.mjs",
+          "src/modules/operator-auth/identity/oidc/crypto.mjs",
+          "src/modules/operator-auth/identity/oidc/errors.mjs",
+          "src/modules/operator-auth/identity/oidc/index.d.mts",
+          "src/modules/operator-auth/identity/oidc/index.mjs",
+          "src/modules/operator-auth/identity/oidc/jwt.mjs",
+          "src/modules/operator-auth/identity/oidc/network.mjs",
+          "src/modules/operator-auth/identity/oidc/presets.mjs",
+          "src/modules/operator-auth/identity/oidc/schema/oidc.sql",
+          "src/modules/operator-auth/identity/oidc/store.mjs",
+          "src/modules/operator-auth/identity/principal.mjs",
+          "src/modules/operator-auth/index.d.mts",
+          "src/modules/operator-auth/index.mjs",
+          "src/modules/operator-auth/input.mjs",
+          "src/modules/operator-auth/local-cli.mjs",
+          "src/modules/operator-auth/loopback.mjs",
+          "src/modules/operator-auth/mail-proof-reservation.mjs",
+          "src/modules/operator-auth/mail-proof-route.mjs",
+          "src/modules/operator-auth/mail-proof.mjs",
+          "src/modules/operator-auth/owner-signin-grant.mjs",
+          "src/modules/operator-auth/page.mjs",
+          "src/modules/operator-auth/policy.d.mts",
+          "src/modules/operator-auth/policy.mjs",
+          "src/modules/operator-auth/rejected-response.mjs",
+          "src/modules/operator-auth/representation.mjs",
+          "src/modules/operator-auth/routes.mjs",
+          "src/modules/operator-auth/scheduled/definition.mjs",
+          "src/modules/operator-auth/scheduled/expiry.mjs",
+          "src/modules/operator-auth/scheduled/fence.mjs",
+          "src/modules/operator-auth/scheduled/history.mjs",
+          "src/modules/operator-auth/scheduled/index.d.mts",
+          "src/modules/operator-auth/scheduled/index.mjs",
+          "src/modules/operator-auth/scheduled/runner.mjs",
+          "src/modules/operator-auth/service.mjs",
+          "src/modules/operator-auth/signin/index.d.mts",
+          "src/modules/operator-auth/signin/index.mjs",
+          "src/modules/operator-auth/signin/one-click.mjs",
+          "src/modules/operator-auth/terminal-guidance.mjs",
+          "src/modules/owner-claim/README.md",
+          "src/modules/owner-claim/idp.mjs",
+          "src/modules/owner-claim/index.d.mts",
+          "src/modules/owner-claim/index.mjs",
+          "src/modules/owner-claim/mail-authority.mjs",
+          "src/modules/owner-claim/page.mjs",
+          "src/modules/owner-claim/schema/idp.sql",
+          "src/modules/owner-claim/schema/owner-claim.sql",
+          "src/modules/owner-claim/transaction.mjs",
+          "src/modules/owner-claim/verify.d.mts",
+          "src/modules/owner-claim/verify.mjs"
         ],
         "origin": {
           "repository": "https://github.com/runeditrun/base.git",
-          "revision": "9adaa7ddd1b59e660a05511798ed5ade659ce205",
+          "revision": "8cef83dd4762c378e2e302baf5978967bfd53b93",
           "path": ".",
           "paths": [
             "modules/agent-door/ADOPTING.md",
@@ -2998,7 +2136,207 @@
             "modules/agent-door/target.ts",
             "modules/agent-door/transport.ts",
             "modules/agent-door/types.ts",
-            "modules/agent-door/wire.ts"
+            "modules/agent-door/wire.ts",
+            "modules/mail/.gitignore",
+            "modules/mail/LICENSE",
+            "modules/mail/README.md",
+            "modules/mail/doctor.mjs",
+            "modules/mail/index.d.mts",
+            "modules/mail/index.mjs",
+            "modules/mail/package.json",
+            "modules/mail/src/adapters/cloudflare/README.md",
+            "modules/mail/src/adapters/cloudflare/binding.mjs",
+            "modules/mail/src/adapters/cloudflare/headers.mjs",
+            "modules/mail/src/adapters/cloudflare/index.mjs",
+            "modules/mail/src/adapters/cloudflare/response.mjs",
+            "modules/mail/src/adapters/messaging/README.md",
+            "modules/mail/src/adapters/messaging/contract.mjs",
+            "modules/mail/src/adapters/messaging/event-schema.mjs",
+            "modules/mail/src/adapters/messaging/index.mjs",
+            "modules/mail/src/adapters/messaging/jws.mjs",
+            "modules/mail/src/adapters/messaging/request.mjs",
+            "modules/mail/src/adapters/messaging/serialize.mjs",
+            "modules/mail/src/adapters/rer/contract.mjs",
+            "modules/mail/src/adapters/rer/index.mjs",
+            "modules/mail/src/adapters/rer/list-headers.mjs",
+            "modules/mail/src/adapters/rer/owner.mjs",
+            "modules/mail/src/adapters/resend/README.md",
+            "modules/mail/src/adapters/resend/index.mjs",
+            "modules/mail/src/adapters/resend/response.mjs",
+            "modules/mail/src/adapters/resend/serialize.mjs",
+            "modules/mail/src/adapters/resend/size.mjs",
+            "modules/mail/src/adapters/sendgrid/README.md",
+            "modules/mail/src/adapters/sendgrid/index.mjs",
+            "modules/mail/src/adapters/sendgrid/serialize.mjs",
+            "modules/mail/src/core/errors.mjs",
+            "modules/mail/src/core/transport.mjs",
+            "modules/mail/src/core/validation.mjs",
+            "modules/mail/src/development/index.d.mts",
+            "modules/mail/src/development/index.mjs",
+            "modules/mail/src/development/outbox.mjs",
+            "modules/mail/src/development/schema.sql",
+            "modules/mail/src/doctor/README.md",
+            "modules/mail/src/doctor/common.mjs",
+            "modules/mail/src/doctor/dns.mjs",
+            "modules/mail/src/doctor/index.mjs",
+            "modules/mail/src/doctor/probe.mjs",
+            "modules/mail/src/doctor/receive.mjs",
+            "modules/mail/src/doctor/records.mjs",
+            "modules/mail/src/events/README.md",
+            "modules/mail/src/events/d1-schema.sql",
+            "modules/mail/src/events/d1-storage.mjs",
+            "modules/mail/src/events/index.mjs",
+            "modules/mail/src/events/intake.mjs",
+            "modules/mail/src/events/storage.mjs",
+            "modules/mail/src/events/verify.mjs",
+            "modules/mail/src/inbound/README.md",
+            "modules/mail/src/inbound/bytes.mjs",
+            "modules/mail/src/inbound/headers.mjs",
+            "modules/mail/src/inbound/index.mjs",
+            "modules/mail/src/inbound/mime.mjs",
+            "modules/mail/src/inbound/multipart.mjs",
+            "modules/mail/src/inbound/resend-attachment.mjs",
+            "modules/mail/src/inbound/resend.mjs",
+            "modules/mail/src/inbound/sendgrid.mjs",
+            "modules/mail/src/sender-test.mjs",
+            "modules/mail/src/sender.mjs",
+            "modules/mail/src/sendgrid-email/index.d.mts",
+            "modules/mail/src/sendgrid-email/index.mjs",
+            "modules/mail/src/unsubscribe/index.mjs",
+            "modules/operator-auth/README.md",
+            "modules/operator-auth/SCHEDULED-POLICY.md",
+            "modules/operator-auth/accounts/adapter.mjs",
+            "modules/operator-auth/accounts/admin.mjs",
+            "modules/operator-auth/accounts/audit.mjs",
+            "modules/operator-auth/accounts/business-team.mjs",
+            "modules/operator-auth/accounts/credentials.mjs",
+            "modules/operator-auth/accounts/delegated.mjs",
+            "modules/operator-auth/accounts/display-name.mjs",
+            "modules/operator-auth/accounts/domain-audit.mjs",
+            "modules/operator-auth/accounts/editor-owner.mjs",
+            "modules/operator-auth/accounts/email-change.mjs",
+            "modules/operator-auth/accounts/index.d.mts",
+            "modules/operator-auth/accounts/index.mjs",
+            "modules/operator-auth/accounts/native.d.mts",
+            "modules/operator-auth/accounts/native.mjs",
+            "modules/operator-auth/accounts/oa.mjs",
+            "modules/operator-auth/accounts/one-click.mjs",
+            "modules/operator-auth/accounts/owner-mailbox.mjs",
+            "modules/operator-auth/accounts/owner-signin.mjs",
+            "modules/operator-auth/accounts/provider-control.mjs",
+            "modules/operator-auth/accounts/provider-pin.mjs",
+            "modules/operator-auth/accounts/provider-setup.mjs",
+            "modules/operator-auth/accounts/roles.mjs",
+            "modules/operator-auth/accounts/schema/dependency-setup.sql",
+            "modules/operator-auth/accounts/schema/dev-sessions.sql",
+            "modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
+            "modules/operator-auth/accounts/schema/invitation-cancellation.sql",
+            "modules/operator-auth/accounts/schema/last-signin.sql",
+            "modules/operator-auth/accounts/schema/legacy-mail-proof.mjs",
+            "modules/operator-auth/accounts/schema/local-mail-authority.sql",
+            "modules/operator-auth/accounts/schema/operator-auth.sql",
+            "modules/operator-auth/accounts/schema/owner-mailboxes.sql",
+            "modules/operator-auth/accounts/schema/owner-signin.sql",
+            "modules/operator-auth/accounts/schema/provider-control.sql",
+            "modules/operator-auth/accounts/schema/provider-pins.sql",
+            "modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
+            "modules/operator-auth/accounts/schema/scheduled-policy.sql",
+            "modules/operator-auth/accounts/settings-page.mjs",
+            "modules/operator-auth/accounts/status.mjs",
+            "modules/operator-auth/accounts/store.mjs",
+            "modules/operator-auth/branding.mjs",
+            "modules/operator-auth/business-settings.mjs",
+            "modules/operator-auth/config.mjs",
+            "modules/operator-auth/conformance/README.md",
+            "modules/operator-auth/conformance/index.d.mts",
+            "modules/operator-auth/conformance/index.mjs",
+            "modules/operator-auth/conformance/presentation.mjs",
+            "modules/operator-auth/crypto.mjs",
+            "modules/operator-auth/csp.mjs",
+            "modules/operator-auth/dev-admission.d.mts",
+            "modules/operator-auth/dev-admission.mjs",
+            "modules/operator-auth/dev-gate-script.mjs",
+            "modules/operator-auth/dev-gate.mjs",
+            "modules/operator-auth/dev/cli-session.mjs",
+            "modules/operator-auth/dev/index.d.mts",
+            "modules/operator-auth/dev/index.mjs",
+            "modules/operator-auth/dev/invited.mjs",
+            "modules/operator-auth/dev/persona-entry.mjs",
+            "modules/operator-auth/dev/persona-grant.mjs",
+            "modules/operator-auth/dev/personas.mjs",
+            "modules/operator-auth/dev/refusal.mjs",
+            "modules/operator-auth/dev/sign-in-as.d.mts",
+            "modules/operator-auth/dev/sign-in-as.mjs",
+            "modules/operator-auth/docs/README.md",
+            "modules/operator-auth/docs/native-accounts.md",
+            "modules/operator-auth/docs/tanstack-start.md",
+            "modules/operator-auth/docs/vite-spa.md",
+            "modules/operator-auth/errors.mjs",
+            "modules/operator-auth/http.mjs",
+            "modules/operator-auth/icon-head.d.mts",
+            "modules/operator-auth/icon-head.mjs",
+            "modules/operator-auth/identity/admission.mjs",
+            "modules/operator-auth/identity/after-confirm.mjs",
+            "modules/operator-auth/identity/email-link/confirmation.mjs",
+            "modules/operator-auth/identity/email-link/expiry.mjs",
+            "modules/operator-auth/identity/email-link/index.d.mts",
+            "modules/operator-auth/identity/email-link/index.mjs",
+            "modules/operator-auth/identity/email-link/message.mjs",
+            "modules/operator-auth/identity/index.d.mts",
+            "modules/operator-auth/identity/index.mjs",
+            "modules/operator-auth/identity/oidc/README.md",
+            "modules/operator-auth/identity/oidc/admin-audit.mjs",
+            "modules/operator-auth/identity/oidc/aes-gcm.mjs",
+            "modules/operator-auth/identity/oidc/client-auth.mjs",
+            "modules/operator-auth/identity/oidc/config.mjs",
+            "modules/operator-auth/identity/oidc/crypto.mjs",
+            "modules/operator-auth/identity/oidc/errors.mjs",
+            "modules/operator-auth/identity/oidc/index.d.mts",
+            "modules/operator-auth/identity/oidc/index.mjs",
+            "modules/operator-auth/identity/oidc/jwt.mjs",
+            "modules/operator-auth/identity/oidc/network.mjs",
+            "modules/operator-auth/identity/oidc/presets.mjs",
+            "modules/operator-auth/identity/oidc/schema/oidc.sql",
+            "modules/operator-auth/identity/oidc/store.mjs",
+            "modules/operator-auth/identity/principal.mjs",
+            "modules/operator-auth/index.d.mts",
+            "modules/operator-auth/index.mjs",
+            "modules/operator-auth/input.mjs",
+            "modules/operator-auth/local-cli.mjs",
+            "modules/operator-auth/loopback.mjs",
+            "modules/operator-auth/mail-proof-reservation.mjs",
+            "modules/operator-auth/mail-proof-route.mjs",
+            "modules/operator-auth/mail-proof.mjs",
+            "modules/operator-auth/owner-signin-grant.mjs",
+            "modules/operator-auth/page.mjs",
+            "modules/operator-auth/policy.d.mts",
+            "modules/operator-auth/policy.mjs",
+            "modules/operator-auth/rejected-response.mjs",
+            "modules/operator-auth/representation.mjs",
+            "modules/operator-auth/routes.mjs",
+            "modules/operator-auth/scheduled/definition.mjs",
+            "modules/operator-auth/scheduled/expiry.mjs",
+            "modules/operator-auth/scheduled/fence.mjs",
+            "modules/operator-auth/scheduled/history.mjs",
+            "modules/operator-auth/scheduled/index.d.mts",
+            "modules/operator-auth/scheduled/index.mjs",
+            "modules/operator-auth/scheduled/runner.mjs",
+            "modules/operator-auth/service.mjs",
+            "modules/operator-auth/signin/index.d.mts",
+            "modules/operator-auth/signin/index.mjs",
+            "modules/operator-auth/signin/one-click.mjs",
+            "modules/operator-auth/terminal-guidance.mjs",
+            "modules/owner-claim/README.md",
+            "modules/owner-claim/idp.mjs",
+            "modules/owner-claim/index.d.mts",
+            "modules/owner-claim/index.mjs",
+            "modules/owner-claim/mail-authority.mjs",
+            "modules/owner-claim/page.mjs",
+            "modules/owner-claim/schema/idp.sql",
+            "modules/owner-claim/schema/owner-claim.sql",
+            "modules/owner-claim/transaction.mjs",
+            "modules/owner-claim/verify.d.mts",
+            "modules/owner-claim/verify.mjs"
           ]
         },
         "mappings": [
@@ -3341,13 +2679,813 @@
           {
             "path": "src/modules/agent-door/wire.ts",
             "originPath": "modules/agent-door/wire.ts"
+          },
+          {
+            "path": "src/modules/mail/.gitignore",
+            "originPath": "modules/mail/.gitignore"
+          },
+          {
+            "path": "src/modules/mail/doctor.mjs",
+            "originPath": "modules/mail/doctor.mjs"
+          },
+          {
+            "path": "src/modules/mail/index.d.mts",
+            "originPath": "modules/mail/index.d.mts"
+          },
+          {
+            "path": "src/modules/mail/index.mjs",
+            "originPath": "modules/mail/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/LICENSE",
+            "originPath": "modules/mail/LICENSE"
+          },
+          {
+            "path": "src/modules/mail/package.json",
+            "originPath": "modules/mail/package.json"
+          },
+          {
+            "path": "src/modules/mail/README.md",
+            "originPath": "modules/mail/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/cloudflare/binding.mjs",
+            "originPath": "modules/mail/src/adapters/cloudflare/binding.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/cloudflare/headers.mjs",
+            "originPath": "modules/mail/src/adapters/cloudflare/headers.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/cloudflare/index.mjs",
+            "originPath": "modules/mail/src/adapters/cloudflare/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/cloudflare/README.md",
+            "originPath": "modules/mail/src/adapters/cloudflare/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/cloudflare/response.mjs",
+            "originPath": "modules/mail/src/adapters/cloudflare/response.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/contract.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/contract.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/event-schema.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/event-schema.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/index.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/jws.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/jws.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/README.md",
+            "originPath": "modules/mail/src/adapters/messaging/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/request.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/request.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/messaging/serialize.mjs",
+            "originPath": "modules/mail/src/adapters/messaging/serialize.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/rer/contract.mjs",
+            "originPath": "modules/mail/src/adapters/rer/contract.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/rer/index.mjs",
+            "originPath": "modules/mail/src/adapters/rer/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/rer/list-headers.mjs",
+            "originPath": "modules/mail/src/adapters/rer/list-headers.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/rer/owner.mjs",
+            "originPath": "modules/mail/src/adapters/rer/owner.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/resend/index.mjs",
+            "originPath": "modules/mail/src/adapters/resend/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/resend/README.md",
+            "originPath": "modules/mail/src/adapters/resend/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/resend/response.mjs",
+            "originPath": "modules/mail/src/adapters/resend/response.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/resend/serialize.mjs",
+            "originPath": "modules/mail/src/adapters/resend/serialize.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/resend/size.mjs",
+            "originPath": "modules/mail/src/adapters/resend/size.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/sendgrid/index.mjs",
+            "originPath": "modules/mail/src/adapters/sendgrid/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/sendgrid/README.md",
+            "originPath": "modules/mail/src/adapters/sendgrid/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/adapters/sendgrid/serialize.mjs",
+            "originPath": "modules/mail/src/adapters/sendgrid/serialize.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/core/errors.mjs",
+            "originPath": "modules/mail/src/core/errors.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/core/transport.mjs",
+            "originPath": "modules/mail/src/core/transport.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/core/validation.mjs",
+            "originPath": "modules/mail/src/core/validation.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/development/index.d.mts",
+            "originPath": "modules/mail/src/development/index.d.mts"
+          },
+          {
+            "path": "src/modules/mail/src/development/index.mjs",
+            "originPath": "modules/mail/src/development/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/development/outbox.mjs",
+            "originPath": "modules/mail/src/development/outbox.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/development/schema.sql",
+            "originPath": "modules/mail/src/development/schema.sql"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/common.mjs",
+            "originPath": "modules/mail/src/doctor/common.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/dns.mjs",
+            "originPath": "modules/mail/src/doctor/dns.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/index.mjs",
+            "originPath": "modules/mail/src/doctor/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/probe.mjs",
+            "originPath": "modules/mail/src/doctor/probe.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/README.md",
+            "originPath": "modules/mail/src/doctor/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/receive.mjs",
+            "originPath": "modules/mail/src/doctor/receive.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/doctor/records.mjs",
+            "originPath": "modules/mail/src/doctor/records.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/events/d1-schema.sql",
+            "originPath": "modules/mail/src/events/d1-schema.sql"
+          },
+          {
+            "path": "src/modules/mail/src/events/d1-storage.mjs",
+            "originPath": "modules/mail/src/events/d1-storage.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/events/index.mjs",
+            "originPath": "modules/mail/src/events/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/events/intake.mjs",
+            "originPath": "modules/mail/src/events/intake.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/events/README.md",
+            "originPath": "modules/mail/src/events/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/events/storage.mjs",
+            "originPath": "modules/mail/src/events/storage.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/events/verify.mjs",
+            "originPath": "modules/mail/src/events/verify.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/bytes.mjs",
+            "originPath": "modules/mail/src/inbound/bytes.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/headers.mjs",
+            "originPath": "modules/mail/src/inbound/headers.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/index.mjs",
+            "originPath": "modules/mail/src/inbound/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/mime.mjs",
+            "originPath": "modules/mail/src/inbound/mime.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/multipart.mjs",
+            "originPath": "modules/mail/src/inbound/multipart.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/README.md",
+            "originPath": "modules/mail/src/inbound/README.md"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/resend-attachment.mjs",
+            "originPath": "modules/mail/src/inbound/resend-attachment.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/resend.mjs",
+            "originPath": "modules/mail/src/inbound/resend.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/inbound/sendgrid.mjs",
+            "originPath": "modules/mail/src/inbound/sendgrid.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/sender-test.mjs",
+            "originPath": "modules/mail/src/sender-test.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/sender.mjs",
+            "originPath": "modules/mail/src/sender.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/sendgrid-email/index.d.mts",
+            "originPath": "modules/mail/src/sendgrid-email/index.d.mts"
+          },
+          {
+            "path": "src/modules/mail/src/sendgrid-email/index.mjs",
+            "originPath": "modules/mail/src/sendgrid-email/index.mjs"
+          },
+          {
+            "path": "src/modules/mail/src/unsubscribe/index.mjs",
+            "originPath": "modules/mail/src/unsubscribe/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/adapter.mjs",
+            "originPath": "modules/operator-auth/accounts/adapter.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/admin.mjs",
+            "originPath": "modules/operator-auth/accounts/admin.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/audit.mjs",
+            "originPath": "modules/operator-auth/accounts/audit.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/business-team.mjs",
+            "originPath": "modules/operator-auth/accounts/business-team.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/credentials.mjs",
+            "originPath": "modules/operator-auth/accounts/credentials.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/delegated.mjs",
+            "originPath": "modules/operator-auth/accounts/delegated.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/display-name.mjs",
+            "originPath": "modules/operator-auth/accounts/display-name.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/domain-audit.mjs",
+            "originPath": "modules/operator-auth/accounts/domain-audit.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/editor-owner.mjs",
+            "originPath": "modules/operator-auth/accounts/editor-owner.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/email-change.mjs",
+            "originPath": "modules/operator-auth/accounts/email-change.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/index.d.mts",
+            "originPath": "modules/operator-auth/accounts/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/index.mjs",
+            "originPath": "modules/operator-auth/accounts/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/native.d.mts",
+            "originPath": "modules/operator-auth/accounts/native.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/native.mjs",
+            "originPath": "modules/operator-auth/accounts/native.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/oa.mjs",
+            "originPath": "modules/operator-auth/accounts/oa.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/one-click.mjs",
+            "originPath": "modules/operator-auth/accounts/one-click.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/owner-mailbox.mjs",
+            "originPath": "modules/operator-auth/accounts/owner-mailbox.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/owner-signin.mjs",
+            "originPath": "modules/operator-auth/accounts/owner-signin.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/provider-control.mjs",
+            "originPath": "modules/operator-auth/accounts/provider-control.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/provider-pin.mjs",
+            "originPath": "modules/operator-auth/accounts/provider-pin.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/provider-setup.mjs",
+            "originPath": "modules/operator-auth/accounts/provider-setup.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/roles.mjs",
+            "originPath": "modules/operator-auth/accounts/roles.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/dependency-setup.sql",
+            "originPath": "modules/operator-auth/accounts/schema/dependency-setup.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/dev-sessions.sql",
+            "originPath": "modules/operator-auth/accounts/schema/dev-sessions.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/domain-rules-step-up.sql",
+            "originPath": "modules/operator-auth/accounts/schema/domain-rules-step-up.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/invitation-cancellation.sql",
+            "originPath": "modules/operator-auth/accounts/schema/invitation-cancellation.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/last-signin.sql",
+            "originPath": "modules/operator-auth/accounts/schema/last-signin.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/legacy-mail-proof.mjs",
+            "originPath": "modules/operator-auth/accounts/schema/legacy-mail-proof.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/local-mail-authority.sql",
+            "originPath": "modules/operator-auth/accounts/schema/local-mail-authority.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/operator-auth.sql",
+            "originPath": "modules/operator-auth/accounts/schema/operator-auth.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/owner-mailboxes.sql",
+            "originPath": "modules/operator-auth/accounts/schema/owner-mailboxes.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/owner-signin.sql",
+            "originPath": "modules/operator-auth/accounts/schema/owner-signin.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/provider-control.sql",
+            "originPath": "modules/operator-auth/accounts/schema/provider-control.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/provider-pins.sql",
+            "originPath": "modules/operator-auth/accounts/schema/provider-pins.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql",
+            "originPath": "modules/operator-auth/accounts/schema/scheduled-policy-hardening.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/schema/scheduled-policy.sql",
+            "originPath": "modules/operator-auth/accounts/schema/scheduled-policy.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/settings-page.mjs",
+            "originPath": "modules/operator-auth/accounts/settings-page.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/status.mjs",
+            "originPath": "modules/operator-auth/accounts/status.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/accounts/store.mjs",
+            "originPath": "modules/operator-auth/accounts/store.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/branding.mjs",
+            "originPath": "modules/operator-auth/branding.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/business-settings.mjs",
+            "originPath": "modules/operator-auth/business-settings.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/config.mjs",
+            "originPath": "modules/operator-auth/config.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/conformance/index.d.mts",
+            "originPath": "modules/operator-auth/conformance/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/conformance/index.mjs",
+            "originPath": "modules/operator-auth/conformance/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/conformance/presentation.mjs",
+            "originPath": "modules/operator-auth/conformance/presentation.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/conformance/README.md",
+            "originPath": "modules/operator-auth/conformance/README.md"
+          },
+          {
+            "path": "src/modules/operator-auth/crypto.mjs",
+            "originPath": "modules/operator-auth/crypto.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/csp.mjs",
+            "originPath": "modules/operator-auth/csp.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev-admission.d.mts",
+            "originPath": "modules/operator-auth/dev-admission.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/dev-admission.mjs",
+            "originPath": "modules/operator-auth/dev-admission.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev-gate-script.mjs",
+            "originPath": "modules/operator-auth/dev-gate-script.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev-gate.mjs",
+            "originPath": "modules/operator-auth/dev-gate.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/cli-session.mjs",
+            "originPath": "modules/operator-auth/dev/cli-session.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/index.d.mts",
+            "originPath": "modules/operator-auth/dev/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/index.mjs",
+            "originPath": "modules/operator-auth/dev/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/invited.mjs",
+            "originPath": "modules/operator-auth/dev/invited.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/persona-entry.mjs",
+            "originPath": "modules/operator-auth/dev/persona-entry.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/persona-grant.mjs",
+            "originPath": "modules/operator-auth/dev/persona-grant.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/personas.mjs",
+            "originPath": "modules/operator-auth/dev/personas.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/refusal.mjs",
+            "originPath": "modules/operator-auth/dev/refusal.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/sign-in-as.d.mts",
+            "originPath": "modules/operator-auth/dev/sign-in-as.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/dev/sign-in-as.mjs",
+            "originPath": "modules/operator-auth/dev/sign-in-as.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/docs/native-accounts.md",
+            "originPath": "modules/operator-auth/docs/native-accounts.md"
+          },
+          {
+            "path": "src/modules/operator-auth/docs/README.md",
+            "originPath": "modules/operator-auth/docs/README.md"
+          },
+          {
+            "path": "src/modules/operator-auth/docs/tanstack-start.md",
+            "originPath": "modules/operator-auth/docs/tanstack-start.md"
+          },
+          {
+            "path": "src/modules/operator-auth/docs/vite-spa.md",
+            "originPath": "modules/operator-auth/docs/vite-spa.md"
+          },
+          {
+            "path": "src/modules/operator-auth/errors.mjs",
+            "originPath": "modules/operator-auth/errors.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/http.mjs",
+            "originPath": "modules/operator-auth/http.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/icon-head.d.mts",
+            "originPath": "modules/operator-auth/icon-head.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/icon-head.mjs",
+            "originPath": "modules/operator-auth/icon-head.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/admission.mjs",
+            "originPath": "modules/operator-auth/identity/admission.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/after-confirm.mjs",
+            "originPath": "modules/operator-auth/identity/after-confirm.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/email-link/confirmation.mjs",
+            "originPath": "modules/operator-auth/identity/email-link/confirmation.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/email-link/expiry.mjs",
+            "originPath": "modules/operator-auth/identity/email-link/expiry.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/email-link/index.d.mts",
+            "originPath": "modules/operator-auth/identity/email-link/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/email-link/index.mjs",
+            "originPath": "modules/operator-auth/identity/email-link/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/email-link/message.mjs",
+            "originPath": "modules/operator-auth/identity/email-link/message.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/index.d.mts",
+            "originPath": "modules/operator-auth/identity/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/index.mjs",
+            "originPath": "modules/operator-auth/identity/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/admin-audit.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/admin-audit.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/aes-gcm.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/aes-gcm.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/client-auth.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/client-auth.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/config.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/config.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/crypto.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/crypto.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/errors.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/errors.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/index.d.mts",
+            "originPath": "modules/operator-auth/identity/oidc/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/index.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/jwt.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/jwt.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/network.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/network.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/presets.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/presets.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/README.md",
+            "originPath": "modules/operator-auth/identity/oidc/README.md"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/schema/oidc.sql",
+            "originPath": "modules/operator-auth/identity/oidc/schema/oidc.sql"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/oidc/store.mjs",
+            "originPath": "modules/operator-auth/identity/oidc/store.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/identity/principal.mjs",
+            "originPath": "modules/operator-auth/identity/principal.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/index.d.mts",
+            "originPath": "modules/operator-auth/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/index.mjs",
+            "originPath": "modules/operator-auth/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/input.mjs",
+            "originPath": "modules/operator-auth/input.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/local-cli.mjs",
+            "originPath": "modules/operator-auth/local-cli.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/loopback.mjs",
+            "originPath": "modules/operator-auth/loopback.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/mail-proof-reservation.mjs",
+            "originPath": "modules/operator-auth/mail-proof-reservation.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/mail-proof-route.mjs",
+            "originPath": "modules/operator-auth/mail-proof-route.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/mail-proof.mjs",
+            "originPath": "modules/operator-auth/mail-proof.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/owner-signin-grant.mjs",
+            "originPath": "modules/operator-auth/owner-signin-grant.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/page.mjs",
+            "originPath": "modules/operator-auth/page.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/policy.d.mts",
+            "originPath": "modules/operator-auth/policy.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/policy.mjs",
+            "originPath": "modules/operator-auth/policy.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/README.md",
+            "originPath": "modules/operator-auth/README.md"
+          },
+          {
+            "path": "src/modules/operator-auth/rejected-response.mjs",
+            "originPath": "modules/operator-auth/rejected-response.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/representation.mjs",
+            "originPath": "modules/operator-auth/representation.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/routes.mjs",
+            "originPath": "modules/operator-auth/routes.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/SCHEDULED-POLICY.md",
+            "originPath": "modules/operator-auth/SCHEDULED-POLICY.md"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/definition.mjs",
+            "originPath": "modules/operator-auth/scheduled/definition.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/expiry.mjs",
+            "originPath": "modules/operator-auth/scheduled/expiry.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/fence.mjs",
+            "originPath": "modules/operator-auth/scheduled/fence.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/history.mjs",
+            "originPath": "modules/operator-auth/scheduled/history.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/index.d.mts",
+            "originPath": "modules/operator-auth/scheduled/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/index.mjs",
+            "originPath": "modules/operator-auth/scheduled/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/scheduled/runner.mjs",
+            "originPath": "modules/operator-auth/scheduled/runner.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/service.mjs",
+            "originPath": "modules/operator-auth/service.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/signin/index.d.mts",
+            "originPath": "modules/operator-auth/signin/index.d.mts"
+          },
+          {
+            "path": "src/modules/operator-auth/signin/index.mjs",
+            "originPath": "modules/operator-auth/signin/index.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/signin/one-click.mjs",
+            "originPath": "modules/operator-auth/signin/one-click.mjs"
+          },
+          {
+            "path": "src/modules/operator-auth/terminal-guidance.mjs",
+            "originPath": "modules/operator-auth/terminal-guidance.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/idp.mjs",
+            "originPath": "modules/owner-claim/idp.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/index.d.mts",
+            "originPath": "modules/owner-claim/index.d.mts"
+          },
+          {
+            "path": "src/modules/owner-claim/index.mjs",
+            "originPath": "modules/owner-claim/index.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/mail-authority.mjs",
+            "originPath": "modules/owner-claim/mail-authority.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/page.mjs",
+            "originPath": "modules/owner-claim/page.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/README.md",
+            "originPath": "modules/owner-claim/README.md"
+          },
+          {
+            "path": "src/modules/owner-claim/schema/idp.sql",
+            "originPath": "modules/owner-claim/schema/idp.sql"
+          },
+          {
+            "path": "src/modules/owner-claim/schema/owner-claim.sql",
+            "originPath": "modules/owner-claim/schema/owner-claim.sql"
+          },
+          {
+            "path": "src/modules/owner-claim/transaction.mjs",
+            "originPath": "modules/owner-claim/transaction.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/verify.d.mts",
+            "originPath": "modules/owner-claim/verify.d.mts"
+          },
+          {
+            "path": "src/modules/owner-claim/verify.mjs",
+            "originPath": "modules/owner-claim/verify.mjs"
           }
         ]
       },
       "baseline": {
-        "key": "fe6e5a8adac296ebb3069e6acca97a215e261aab2a89dbca63501690a380cf72",
-        "digest": "a608318cf6695b6d2ff41a56d45a3988cece77113f9b0e289373a25a705ceefc",
-        "sha256": "ca0948781ad44387558a665bcc3c04fdb481772cda11c205c8410d452184ed80"
+        "key": "d503c965bc169916ac0765ff6ceb88d856adfd148f300ea80b2297653c1a11b9",
+        "digest": "d7db05747be59e7023c73f6dcb5946e69558b06ac893e9f4e171ded3e980f939",
+        "sha256": "a362de4a392aca7d7354f7f3060e7f6fd2fb6a2f10e71a15107911842502491a"
       }
     },
     {
@@ -3517,6 +3655,7 @@
           "migrations/core/0080_vendor_reassessments.sql",
           "migrations/core/0081_agent_door.sql",
           "migrations/core/0082_agent_business_binding.sql",
+          "migrations/core/0083_owner_mail_authority.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",
@@ -4343,11 +4482,11 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "2009e27cf11ee7267b752bda86a87cf86882bd9c8117269094469d0a00de0587",
+      "sha256": "27d4f6cdda79ab8ad5a02a2dd1f35360339da05df9f5ce24276f614d34544452",
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "0215fecf1f6c33873f74aaf2191fe7cf08737160aa99633a1df988f16500b643",
+      "sha256": "f1154b240f1ebded17984a844ce8405371ea5b2e0d2f8c2390ed74b14891e139",
       "executable": false
     },
     "CONTRACT.md": {
@@ -4395,7 +4534,7 @@
       "executable": false
     },
     "docs/BACKUP-RESTORE.md": {
-      "sha256": "0ea5c83fc2d07799ef24e6841c72a1f50b238952f30111848eb042fe23756d9c",
+      "sha256": "be6a912a7c46ef5de1368e379462a690d3beb7e6bcf541fba601838ce3e16dba",
       "executable": false
     },
     "docs/CLAIMS.md": {
@@ -4483,7 +4622,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "017d5c553abab9398a9ed638db23275f70dde9dcd44adc10050ecb32b50fd1cc",
+      "sha256": "1aeda7ccb6a64739d2fba6f9f523f0248c32499d8aadc0c657ba73d7b9d7e39f",
       "executable": false
     },
     "examples/harbour-and-vine/branding.json": {
@@ -4503,7 +4642,7 @@
       "executable": false
     },
     "management/integration/deployment-spec.json": {
-      "sha256": "05e150e3c75dedf02eb6b45ad92949b24533040f32a2b7afd474f50cd2fce38c",
+      "sha256": "4aca225b8463915d4fb8d529d54234471f18c9c5dbac31fb4da5275e5e3ddffa",
       "executable": false
     },
     "migrations/core/0001_owner.sql": {
@@ -4838,6 +4977,10 @@
       "sha256": "89007eedfa8f2acb170cff9a2d413e9e327d8d2ccefe5b35bf2db896336e37b2",
       "executable": false
     },
+    "migrations/core/0083_owner_mail_authority.sql": {
+      "sha256": "bbcd6f2ee9238327359d7b15daaaa1f065506ec061b1773617a658b342b56d42",
+      "executable": false
+    },
     "ONBOARDING.md": {
       "sha256": "957092485b716bba154f1504ed76530bddfb0156daee52d9c47e8a416dd5e988",
       "executable": false
@@ -4851,7 +4994,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "337b2ddf435a9b02efff5a9ad391bc080c95a19742454f990f3e246f1ecb1e47",
+      "sha256": "843e4685e44f4362a1209cdda4d2f4890b682daec941765f0519d1bac64c443d",
       "executable": false
     },
     "packaging.json": {
@@ -4859,7 +5002,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "f3196742ba5f3c1463e7a1a6ff790de48c64b4a0b3297308fb276319c4b13c6b",
+      "sha256": "6c9c62aff7c51a83b0a81083c5ff1b2a5071c57f277a5cfe6ad2c34892e6db0d",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -5211,7 +5354,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "fde7515db42f2739076e3f3d1d5b4c8a6be725ae8ed28a25ef61a2cfd7c25f8e",
+      "sha256": "c56c96044e2aa004836c887eac3b295f3920b8f9fd84ed614f935fac8439eb05",
       "executable": false
     },
     "rer-project.json": {
@@ -5499,7 +5642,7 @@
       "executable": false
     },
     "src/auth.server.ts": {
-      "sha256": "9ae7e5a38f739dc2eed16c92084408ebeb0e4b0c86946600b0013556fd95ae33",
+      "sha256": "e234f9f0fa18ca13619d387ebc0b708a9033544f5e2bc5d94b03be7246fd8e96",
       "executable": false
     },
     "src/base/contract-filter.ts": {
@@ -5803,7 +5946,7 @@
       "executable": false
     },
     "src/evidence/archive/capabilities.ts": {
-      "sha256": "bbd95890ca2fc87be6bba2f910b150b35d92adb2ee7d8ecb62a45fd025edcb7d",
+      "sha256": "c02c1bbbd2cca510ba85c6e55c771a683e2773994b1d49a9846316ade76b47a7",
       "executable": false
     },
     "src/evidence/archive/export.ts": {
@@ -5867,7 +6010,7 @@
       "executable": false
     },
     "src/evidence/archive/registry.ts": {
-      "sha256": "eda075a43af961ff562b6c9a74b5d23c1cc0e6cd3e62339a7aa0cc4028a7ce4a",
+      "sha256": "e8cf8b352437cf04877a5439346c23d913390cb8f29eed0a4efb124b918908e8",
       "executable": false
     },
     "src/evidence/archive/relationships.ts": {
@@ -8167,7 +8310,7 @@
       "executable": false
     },
     "src/modules/agent-door/conformance/policy-phases.mjs": {
-      "sha256": "e3f6b7fd4321ce7435cb9ee6078114ba57366ae11c4adca553ccdb8be884f96d",
+      "sha256": "279d15f5296e5a722b70f4f594237f70bd7ee5ae152906bd4874d11fe05c4c3e",
       "executable": false
     },
     "src/modules/agent-door/conformance/protocol.mjs": {
@@ -8207,7 +8350,7 @@
       "executable": false
     },
     "src/modules/agent-door/conformance/surface.mjs": {
-      "sha256": "40cac36fdd04ef9fca8ffec84ee61c71c546f9e583d26b39b9d65d76d2cae1bb",
+      "sha256": "161e67cdbf9becec98693d204bb2d1cb45d2f18c424f21a1bfd3f40b01722ed3",
       "executable": false
     },
     "src/modules/agent-door/conformance/target.mjs": {
@@ -8586,8 +8729,12 @@
       "sha256": "861a2be20c051247d590cc14d173037f648666fc28ac39f826d69e38e5e2f5d9",
       "executable": false
     },
+    "src/modules/mail/index.d.mts": {
+      "sha256": "6d960a678df82b5c814cb96c0433ab7cae2f9483749bb178a6f4a8226d1ed053",
+      "executable": false
+    },
     "src/modules/mail/index.mjs": {
-      "sha256": "c0501b55f9ba53796926bed1abb22c8690ad2a66b03e09407a84a632c5a4a0c0",
+      "sha256": "d6566789f19df114a8d42b3d82ac5f145bc1e8eb3ad8dbaea442e5f024bc2dd6",
       "executable": false
     },
     "src/modules/mail/LICENSE": {
@@ -8599,7 +8746,11 @@
       "executable": false
     },
     "src/modules/mail/README.md": {
-      "sha256": "00154803c5caf2fa952b4b1a26f849dc44fd9fbbc23db18a5715eb592f63fef9",
+      "sha256": "5e88e1a0976266bd7e1c4e2b09fdafa5db88b0c0b499980e407f5cda78d47412",
+      "executable": false
+    },
+    "src/modules/mail/src/adapters/cloudflare/binding.mjs": {
+      "sha256": "11c8551c843c1a6c149261a8ecf74a593f24fa902d112a0b9a31eb614ed04333",
       "executable": false
     },
     "src/modules/mail/src/adapters/cloudflare/headers.mjs": {
@@ -8607,11 +8758,11 @@
       "executable": false
     },
     "src/modules/mail/src/adapters/cloudflare/index.mjs": {
-      "sha256": "377e4a322ac7803a1c56986ac909c35c1328896cff07c0610abbad5e8f8c3f86",
+      "sha256": "6401ca955954c6ceae3e00297e6b807372a4c96d7c0af296d425dde6abe5972e",
       "executable": false
     },
     "src/modules/mail/src/adapters/cloudflare/README.md": {
-      "sha256": "80531ce460180b853b7db0480b4ff3d4f919fa5ccc119f71255fb1ac13485c5a",
+      "sha256": "80e5c493a5d9140699dd1ac5eb9bcfc1280af67dbb92ec6555bf44b3a5737850",
       "executable": false
     },
     "src/modules/mail/src/adapters/cloudflare/response.mjs": {
@@ -8647,7 +8798,7 @@
       "executable": false
     },
     "src/modules/mail/src/adapters/rer/contract.mjs": {
-      "sha256": "b5daebf8e3b3e0a8cb9482d93af021db74e5202d75d1d414a98259841fa35ac3",
+      "sha256": "3dbf1d7f47ee767ed1740fddf927d6732ce361c07deb3cde499c3632430f036a",
       "executable": false
     },
     "src/modules/mail/src/adapters/rer/index.mjs": {
@@ -8656,6 +8807,10 @@
     },
     "src/modules/mail/src/adapters/rer/list-headers.mjs": {
       "sha256": "2ee80e4fa4e9185efebc5ce02fca2f777dfce7b423f31d6a1ede5a19f411195b",
+      "executable": false
+    },
+    "src/modules/mail/src/adapters/rer/owner.mjs": {
+      "sha256": "18e1d6d055f9f30eceb112586605ba5abd2cebc4aef2f652bb55822138563979",
       "executable": false
     },
     "src/modules/mail/src/adapters/resend/index.mjs": {
@@ -8691,7 +8846,7 @@
       "executable": false
     },
     "src/modules/mail/src/core/errors.mjs": {
-      "sha256": "8ffe417be05ef9f9f6eae1f84641f8da0e3c244f0a5ee712befc979dec455869",
+      "sha256": "6e41f62527a624817fb1c9e90dc6b36122fcff31154ee8a96911dd6c62e0ce84",
       "executable": false
     },
     "src/modules/mail/src/core/transport.mjs": {
@@ -8699,7 +8854,7 @@
       "executable": false
     },
     "src/modules/mail/src/core/validation.mjs": {
-      "sha256": "742a3ca756c15a6e7973ab48cd3c46ee697ab62d44b78ceae59a8fb7ec524f4d",
+      "sha256": "58e5fd70a2978cbc5adedfab09092a934f434b80f2435c67e9cb38da6db00b1e",
       "executable": false
     },
     "src/modules/mail/src/development/index.d.mts": {
@@ -8810,6 +8965,10 @@
       "sha256": "b599533e99e7912adfd10fc7343ba59e9387d783a623af0c6ac0843314265118",
       "executable": false
     },
+    "src/modules/mail/src/sender-test.mjs": {
+      "sha256": "8a9b2e8509a39731ba4b4057be4ca4aed7b18ec3380f1af1c351bb3946613d85",
+      "executable": false
+    },
     "src/modules/mail/src/sender.mjs": {
       "sha256": "32a413be1866cd5ca060b72c0e30de2c09ff4d37c87c1c94fbcf3de6f86d1dc6",
       "executable": false
@@ -8831,15 +8990,31 @@
       "executable": false
     },
     "src/modules/operator-auth/accounts/admin.mjs": {
-      "sha256": "0231d669036f8e85a7e75623b297e717d3ab30d6c3ae02382ea0970d83297aae",
+      "sha256": "486708734615e31ec8ddb71570c2288665c38440215140e80904273e046e3dd1",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/audit.mjs": {
+      "sha256": "0861a959a6f3838f573029ce70a74aaed4530e4af6f71affb1bb50a68400cf44",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/business-team.mjs": {
+      "sha256": "2e297635de92551e2d06fbe694aae2597cfbfb6254a3e48f37c4a5e9ee589e56",
       "executable": false
     },
     "src/modules/operator-auth/accounts/credentials.mjs": {
       "sha256": "2f3d762e2e16145d56d45ab1ce53797a2a05fa818f2a796f086effe4c49f3e02",
       "executable": false
     },
+    "src/modules/operator-auth/accounts/delegated.mjs": {
+      "sha256": "842ae762f64da83366ef2bd5a9290e8391d61696e0e37907dbd39b41d1e521e5",
+      "executable": false
+    },
     "src/modules/operator-auth/accounts/display-name.mjs": {
       "sha256": "f4134112fb448f2baa75e9f7f4a4a54b90594ba14d64cc3bbcd0858afdaaadbb",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/domain-audit.mjs": {
+      "sha256": "43a832463e6caea4d6205f5535c302c32862bb8de319486f6416fdf54d8db519",
       "executable": false
     },
     "src/modules/operator-auth/accounts/editor-owner.mjs": {
@@ -8859,19 +9034,23 @@
       "executable": false
     },
     "src/modules/operator-auth/accounts/native.d.mts": {
-      "sha256": "ab920e7d3d35119dec57cc80ade5e8e9144e0a7a5c79880dc2b2511c52544051",
+      "sha256": "0a386347db8b46813718621fb362a335a680fe70ffcec6ddcf6fd07ea13e6106",
       "executable": false
     },
     "src/modules/operator-auth/accounts/native.mjs": {
-      "sha256": "e5b05cdac03d401a9c1660c9100969780d1f5bcf30eb4e9a0024ad2182d1ea7d",
+      "sha256": "54dfb116703d9bd97d6efcd622f1f10c63402af6e1a9ba750ebf22737853c243",
       "executable": false
     },
     "src/modules/operator-auth/accounts/oa.mjs": {
-      "sha256": "84508f8c507d12d3df4cd0d683baa8bbd5a3b60522bd08d31cf49ebb92a72aa1",
+      "sha256": "69520070ad2a0576eafb3f69d2b013fe6fba27b7f4d535e5df4dd5e605a2a839",
       "executable": false
     },
     "src/modules/operator-auth/accounts/one-click.mjs": {
-      "sha256": "54569eaa85085d6adc6877b832c9a651b003ecfa2f68949569e0e4fc21833416",
+      "sha256": "110642000c26401426790371d1a0aed4016f75c2446c1d67ab54e6753e8d38aa",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/owner-mailbox.mjs": {
+      "sha256": "3d4933fac461301be3c53428cf12cc7dea82b41619946e6552ce6a8a80d8cd14",
       "executable": false
     },
     "src/modules/operator-auth/accounts/owner-signin.mjs": {
@@ -8914,8 +9093,20 @@
       "sha256": "289f99fd90e5263e9bb421f14887b0540e0686f7c7aa72110dd1ad20374bc945",
       "executable": false
     },
+    "src/modules/operator-auth/accounts/schema/legacy-mail-proof.mjs": {
+      "sha256": "5d2007cb992ffebac01168c6b7b30575f4e2cf024d6aaef2f7bc5812cdace272",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/schema/local-mail-authority.sql": {
+      "sha256": "06c952e8b55cfed24e12ed1bb8f6652e5544dec0c4bc2175ddaa87a94dc68f8f",
+      "executable": false
+    },
     "src/modules/operator-auth/accounts/schema/operator-auth.sql": {
       "sha256": "e4cf66f7258c5b85876c16f18fb78fe3c9bd998244634ee267bb921403d01912",
+      "executable": false
+    },
+    "src/modules/operator-auth/accounts/schema/owner-mailboxes.sql": {
+      "sha256": "5f3c2150c47fe1388a4682a4ad690d4849e86efcaad50e06415558ed3e4da3f9",
       "executable": false
     },
     "src/modules/operator-auth/accounts/schema/owner-signin.sql": {
@@ -8939,19 +9130,23 @@
       "executable": false
     },
     "src/modules/operator-auth/accounts/settings-page.mjs": {
-      "sha256": "63d7214adcdd9d706794f1eed57d79a143b1081aa61ce125e00593574a3fe544",
+      "sha256": "8eecbcf219a666cdae4425e9f516710358994cde2248a768363c237c2abd628e",
       "executable": false
     },
     "src/modules/operator-auth/accounts/status.mjs": {
-      "sha256": "911b30e05f2a143b6b761f664e9cccd1f1d41d9348f7c0c932f60619a7253784",
+      "sha256": "fb9ee41353b49eb41009a9de00e2ed530df8564b9aaec85641f840bfceba2152",
       "executable": false
     },
     "src/modules/operator-auth/accounts/store.mjs": {
-      "sha256": "8a803003117ef61edbf4d2dd342ded1b1efa0f18c6767c253768222d748e55ec",
+      "sha256": "41ea536cacfd0048b438f59d9ac92a5785d7006799a7daef6190ae2ff1b40340",
       "executable": false
     },
     "src/modules/operator-auth/branding.mjs": {
-      "sha256": "a5d229f160df1fa4e7a7caba123856e649866b22f536ec23b7bc69746ace96ba",
+      "sha256": "b783f4b8268de4cc29fec3be940f937d4be4861943dc9557ca34fa7d0208243f",
+      "executable": false
+    },
+    "src/modules/operator-auth/business-settings.mjs": {
+      "sha256": "dc753078a93a6560cebde2e31a6a53a1927581163cbcd6698ec485f14b245f98",
       "executable": false
     },
     "src/modules/operator-auth/config.mjs": {
@@ -8963,7 +9158,7 @@
       "executable": false
     },
     "src/modules/operator-auth/conformance/index.mjs": {
-      "sha256": "60e925f31c3c927889aae0dfeb82809e3f325cb572d4c31efe591d5ddc0a5010",
+      "sha256": "6cbb458a7c153bf02ac2b65a4683b86b9754bddd611f102a1a292b510047cd33",
       "executable": false
     },
     "src/modules/operator-auth/conformance/presentation.mjs": {
@@ -8983,15 +9178,19 @@
       "executable": false
     },
     "src/modules/operator-auth/dev-admission.d.mts": {
-      "sha256": "4fa20898bba75ecf5a09005fd4ea3ae520f8a43b4b2cca5ecb5069443cd72d1d",
+      "sha256": "a2ca09d933278f74ea89be9df8e901eb9e4f4d98039c4fe23a4ba294ae8f9377",
       "executable": false
     },
     "src/modules/operator-auth/dev-admission.mjs": {
-      "sha256": "d8c59cea293b24364961dc0a9a1f2bfb615ffee73cd48507147f37b577cc0ef8",
+      "sha256": "f150b6ba28bdd7fc6fa233b9807577fead5850fd40ea103554079ec93c4d2399",
+      "executable": false
+    },
+    "src/modules/operator-auth/dev-gate-script.mjs": {
+      "sha256": "2cefa49df99a8cce920ce1b585c6c6ff50c3ebd83019d4def131aea888a79e7a",
       "executable": false
     },
     "src/modules/operator-auth/dev-gate.mjs": {
-      "sha256": "e92f9db391137f4860e7e9483bcfb8b837e2ed3548cffb85810c08f5b8d31b77",
+      "sha256": "18a0da501c3030cf2865a6e595a914c717114eae4a0d1e02d4d6153d871e63be",
       "executable": false
     },
     "src/modules/operator-auth/dev/cli-session.mjs": {
@@ -9003,7 +9202,19 @@
       "executable": false
     },
     "src/modules/operator-auth/dev/index.mjs": {
-      "sha256": "fdf32e07f34130fd1a16ab0870bf8c73fb85c63575397e17d65a9761f9a8e2e3",
+      "sha256": "24de7f32187b34ea0ad884a9b70d2d4390bd12e37eeb3520681293cf40a1b929",
+      "executable": false
+    },
+    "src/modules/operator-auth/dev/invited.mjs": {
+      "sha256": "54f5f042c592924937eb1e47ca6d751b6ddb59b76dc0b1e74962dfb2c2727d42",
+      "executable": false
+    },
+    "src/modules/operator-auth/dev/persona-entry.mjs": {
+      "sha256": "af6a25a73e3447dc5efe5f892171f7f1c630780a553d494420434312f2f617e6",
+      "executable": false
+    },
+    "src/modules/operator-auth/dev/persona-grant.mjs": {
+      "sha256": "a53d87bf414dd56dbe574b6f5b84223561d73f635020ff1a3f0a5fc4c32f1266",
       "executable": false
     },
     "src/modules/operator-auth/dev/personas.mjs": {
@@ -9019,7 +9230,7 @@
       "executable": false
     },
     "src/modules/operator-auth/dev/sign-in-as.mjs": {
-      "sha256": "c41b8030fc95b3fa401976322fb433ad547ff659471d5d5344eb120849e9b34a",
+      "sha256": "64bf012f6220e9a3e08fc4c599d9477143a999a9d138c3923a87cba7dcd61c67",
       "executable": false
     },
     "src/modules/operator-auth/docs/native-accounts.md": {
@@ -9071,15 +9282,15 @@
       "executable": false
     },
     "src/modules/operator-auth/identity/email-link/index.d.mts": {
-      "sha256": "0c6209f3f74a0b483f428d5a457b8f9fa60c1ed8249b819f0098603947353f97",
+      "sha256": "b785d26a8f9f9003ee73ebda7bcaa8314a668fca986e530f746b84dde7fb7ef3",
       "executable": false
     },
     "src/modules/operator-auth/identity/email-link/index.mjs": {
-      "sha256": "001d9cdabb4dd610b80cbb9bbed02c4e5ee4b9daf69a51e382b6abef4125a255",
+      "sha256": "25894bb8d0e47d3c2abbc1e4ac883cbae91e0ac5fc0de50350c98f3693b94ae4",
       "executable": false
     },
     "src/modules/operator-auth/identity/email-link/message.mjs": {
-      "sha256": "d076de1231d45890683595cc2889b32cc1fa15958c1d55a313cbb811821a0f65",
+      "sha256": "5c0c76ae0954ba1e316b9ccbe48a423a5e69d7101b98ee27046ed11c3b679a3f",
       "executable": false
     },
     "src/modules/operator-auth/identity/index.d.mts": {
@@ -9088,6 +9299,10 @@
     },
     "src/modules/operator-auth/identity/index.mjs": {
       "sha256": "0b68a78d59ecf553a1cacc182e280071f9554b37271249cfc037afcbf2d54cfb",
+      "executable": false
+    },
+    "src/modules/operator-auth/identity/oidc/admin-audit.mjs": {
+      "sha256": "666db8c483d4c3a1f24d87a67ececf36863c60da855f809ae738f88cd9afd8cd",
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/aes-gcm.mjs": {
@@ -9115,7 +9330,7 @@
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/index.mjs": {
-      "sha256": "18cd11dd1cdf57b207491a6b8d2f4ba9c9b74ca7f7ba6126ad2145c5d3389144",
+      "sha256": "e176aa4b31fd681039507bec49dabab491e4b21e084c3225f09a1c879282572b",
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/jwt.mjs": {
@@ -9131,7 +9346,7 @@
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/README.md": {
-      "sha256": "5e03d2ef26aee1b96ef658c3dda90fe2b4781417ff1c9f32dff0d56105f7472b",
+      "sha256": "df87b1fdc24eb020436f93c5d3e17d7823d7fc1ebcf9471368dac53d585b6a09",
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/schema/oidc.sql": {
@@ -9139,7 +9354,7 @@
       "executable": false
     },
     "src/modules/operator-auth/identity/oidc/store.mjs": {
-      "sha256": "2f00ef6ac516528cdb468dca96744b16a843cc6bbbec847bba9716cfa80eb22c",
+      "sha256": "8b3b863a5324467d758e780e9c9b0053fc47851632413a93655b536913b2d36c",
       "executable": false
     },
     "src/modules/operator-auth/identity/principal.mjs": {
@@ -9147,11 +9362,11 @@
       "executable": false
     },
     "src/modules/operator-auth/index.d.mts": {
-      "sha256": "2415587207b4e96e8d815cdeb16b8d0152e6d05247365a66f147e9f2a114c1e9",
+      "sha256": "829005e518469279b4d7b56843e2c9467574f7e0e2115f1c001233b91c1f0fa1",
       "executable": false
     },
     "src/modules/operator-auth/index.mjs": {
-      "sha256": "d788203c0e82f4d4e22df8884f592bc9134bdbedaee29bb416f7eee9fc82b0c1",
+      "sha256": "e105f2b0c47d9c8bed9b864dd3717d3e99fa7185435e3ef6e9103532dde53d4f",
       "executable": false
     },
     "src/modules/operator-auth/input.mjs": {
@@ -9166,12 +9381,24 @@
       "sha256": "13b32a076bce23a3124be1745202c18eda553f298fad3d9f5cb93ac61aee3115",
       "executable": false
     },
+    "src/modules/operator-auth/mail-proof-reservation.mjs": {
+      "sha256": "caa1ad3a235100f8edd1f8754b1944fb1e0b46445fcc255809af9a924b92418a",
+      "executable": false
+    },
+    "src/modules/operator-auth/mail-proof-route.mjs": {
+      "sha256": "a5db19841d0442c37ab120148bcf6a202ab58fbc55d4b4929d9add5ae5f7031c",
+      "executable": false
+    },
+    "src/modules/operator-auth/mail-proof.mjs": {
+      "sha256": "5f964290a4fd468b91c06bc4f868f5536f7b1f0b37249bbd2698f48ea9f067cc",
+      "executable": false
+    },
     "src/modules/operator-auth/owner-signin-grant.mjs": {
       "sha256": "739808e5ad58b982d7d40a0ce2dc3836b90d57f515d8ce904cf6cf90965ed745",
       "executable": false
     },
     "src/modules/operator-auth/page.mjs": {
-      "sha256": "546ff9279dcd282c7d4f2444e48297961634cfb03d7a2c0416fd63f15d342a42",
+      "sha256": "c17c0a1e508780a96b392c8b2985a76cf7e7b6bf07e73466a52ab74f313b8497",
       "executable": false
     },
     "src/modules/operator-auth/policy.d.mts": {
@@ -9183,7 +9410,7 @@
       "executable": false
     },
     "src/modules/operator-auth/README.md": {
-      "sha256": "ce65e011c97d7c234c00e1363f1ac43a6137b88c00f8dcfcda6675db55a8310c",
+      "sha256": "5fd7a71b6bc671d87d846eab871ca03c428965324260c4a5d4e5a60727465823",
       "executable": false
     },
     "src/modules/operator-auth/rejected-response.mjs": {
@@ -9195,7 +9422,7 @@
       "executable": false
     },
     "src/modules/operator-auth/routes.mjs": {
-      "sha256": "e7544cc70c2f6e933630d6848af102b957002bdec9cf112227f2c163b96e10fd",
+      "sha256": "988dace83db1d469bd76ca7637934bf750133800560d9cc4033b39a6c33f5a5b",
       "executable": false
     },
     "src/modules/operator-auth/SCHEDULED-POLICY.md": {
@@ -9231,19 +9458,23 @@
       "executable": false
     },
     "src/modules/operator-auth/service.mjs": {
-      "sha256": "5049fb59d66af8108519dcd2ef20997469eeb70dafd28bc8a3a51a76cad2cf6a",
+      "sha256": "24424114dea5db28f187d084eb695c22cf1325fbcd45f8c41160f551832ede34",
       "executable": false
     },
     "src/modules/operator-auth/signin/index.d.mts": {
-      "sha256": "9acad80108b974454b1473c761222ba7daaeceb13b7c9842107cbf1b15745c10",
+      "sha256": "01890deff550fa14e98626a5b48bf908ab1081d5d67f89540f8f3bc768d610ff",
       "executable": false
     },
     "src/modules/operator-auth/signin/index.mjs": {
-      "sha256": "6830071822ad747f16e50622c0f77424d2e2f0d9c4d1a6b42f4ea41fb08e72de",
+      "sha256": "ccb41b1c598b10b699d2b433686a58b3d1b170f92319c94e29d37c1db20d7598",
       "executable": false
     },
     "src/modules/operator-auth/signin/one-click.mjs": {
-      "sha256": "afb305c3055eb395e0d575f72c8c332dc56b2247848ba9940886dc1615eead40",
+      "sha256": "6082bf5da18b31f591b67a655d9d5105344a3133a2c513b97dd5dfef30edbe3e",
+      "executable": false
+    },
+    "src/modules/operator-auth/terminal-guidance.mjs": {
+      "sha256": "43f302632eb951fe6dad47d32e5f35b5ba159067f0b1b3445a28960a1fb29487",
       "executable": false
     },
     "src/modules/owner-claim/idp.mjs": {
@@ -9251,19 +9482,23 @@
       "executable": false
     },
     "src/modules/owner-claim/index.d.mts": {
-      "sha256": "33fc8d1b756cb2c0a4317ea4dbc29ae704dd137f76993278859d98ae5e9ad184",
+      "sha256": "2f222f66519836c8fdc2bf6615bc26c479e8c620e3a94a0a4636f181695d6dcb",
       "executable": false
     },
     "src/modules/owner-claim/index.mjs": {
-      "sha256": "71e4b0f9f967981146dd1daa5f6b14ab30f577adac4901c8e3d47bb8a5a76991",
+      "sha256": "e28664eff0a52a5fa12f3c0bdbd9301ed6beaf5c49b09204877352660965ee54",
+      "executable": false
+    },
+    "src/modules/owner-claim/mail-authority.mjs": {
+      "sha256": "637eca5187047ec3ead6ae81cf21a864479b7ddd2bd1b1590eda737e20f71d56",
       "executable": false
     },
     "src/modules/owner-claim/page.mjs": {
-      "sha256": "98f76844f55e2726654a1ff5030268b4a8327f7cf460a446856964989dfb4542",
+      "sha256": "f1ba29327ceefd0447fd0a708fdaf65d475bbfa8ef0f93cd84a7b2b1f69d4503",
       "executable": false
     },
     "src/modules/owner-claim/README.md": {
-      "sha256": "ab3ead07f6a21347c4f084c48acbdd5d62ee9abc711982cc09ffb1c53f239459",
+      "sha256": "801b396e4e23a206594ec83fdf864493ead801e65837dbaae2b9a878a0332348",
       "executable": false
     },
     "src/modules/owner-claim/schema/idp.sql": {
@@ -9275,7 +9510,7 @@
       "executable": false
     },
     "src/modules/owner-claim/transaction.mjs": {
-      "sha256": "56f9cf605a5a4afae2be22012e84035e661fb38c07612ec7d4f8cdc39526aa54",
+      "sha256": "61f570e89ec590c1291ebd078ba192ef2515bb6e107b2dcfb6254b14e7b39d5a",
       "executable": false
     },
     "src/modules/owner-claim/verify.d.mts": {
@@ -9499,7 +9734,7 @@
       "executable": false
     },
     "tests/archive.mjs": {
-      "sha256": "df89a8994fedab42c07671dc13212e56b56eaa957dd2bfae97eb172476eeb357",
+      "sha256": "25c248dcccd9aa3c5985f1ac87cf983c2df99003d8a83a21aecafea5b048647c",
       "executable": false
     },
     "tests/browser.mjs": {
@@ -9519,7 +9754,7 @@
       "executable": false
     },
     "tests/email-link.mjs": {
-      "sha256": "05f8cd33bc364744abded337a88c55750d34f8361126bbfaabbbe7d64bdcb44c",
+      "sha256": "eea5f6ab62109648aab57d12091103d211afd330147c7d57434289132bfd2e43",
       "executable": false
     },
     "tests/engagement-browser.mjs": {

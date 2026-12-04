@@ -1,9 +1,9 @@
 {
   "version": "0.1.2",
-  "publicReleaseNotes": "Use Evidence with rer 0.2.191. Set up a company-named proof desk with its first monthly requirements, discover the scoped MCP tools, and follow the shared agent instructions to adapt and update the seed. Check the deployed owner mail sender with rer smoke.",
+  "publicReleaseNotes": "Use Evidence with rer 0.2.193. Set up a company-named proof desk with its first monthly requirements and discover the scoped MCP tools. Confirm the owner mailbox on this installation before checking its deployed sender with rer smoke. Installations with mail disabled report mail off.",
   "previousVersion": "0.1.1",
   "breaking": false,
-  "agentUpdateInstructions": "Preserve the existing company branding, private settings and local data. Keep any installation content in src/first-run.json. Apply the numbered additive migrations in order and rebuild. Reauthorize access explicitly after an archive restore.",
+  "agentUpdateInstructions": "Preserve the existing company branding, private settings and local data. Keep any installation content in src/first-run.json. Apply the numbered additive migrations in order and rebuild. After upgrade or restore, the owner requests and confirms a fresh sign-in email to enable the deployed mail check. Reauthorize restored Evidence capabilities through their normal approval flows.",
   "migrations": [
     "0074_audit_access_sampling.sql",
     "0075_onboarding.sql",
@@ -13,6 +13,7 @@
     "0079_vector_security_issues.sql",
     "0080_vendor_reassessments.sql",
     "0081_agent_door.sql",
-    "0082_agent_business_binding.sql"
+    "0082_agent_business_binding.sql",
+    "0083_owner_mail_authority.sql"
   ]
 }

@@ -72,7 +72,7 @@ try{
   const dry=await(await app.fetch('/api/archive/export?dry-run=1')).json();assert.equal(dry.available,4);assert.equal(dry.missing.length,1)
   console.log(JSON.stringify({stream_chunks:chunks.length,first_chunk:firstChunk,total_bytes:total,receipts:5,files:5,present:4,missing:1,view_events:before.review_events.length}))
  })
- target=await runtime();await target.signin()
+ target=await runtime({origin:'https://restore.evidence.example.test',settings:{AUTH_LOCAL:'false'}});await target.signin()
  await scenario('All malformed archives refuse before any domain or bucket writes',async()=>{
   const cases=[
    ['manifest digest',d=>{d.manifest.created_at='2026-10-10T00:00:00Z'},true],['version',d=>{d.manifest.version=Number.MAX_SAFE_INTEGER}],
@@ -101,9 +101,13 @@ try{
   await target.db.prepare('DROP TRIGGER archive_test_refusal').run()
  })
  await scenario('OPS-001: Dry-run is read-only; restore preserves exact receipts, bytes and logs with permanently closed folders',async()=>{
+  const mailboxTables=['oa_owner_mailboxes','oa_local_mail_authority']
+  for(const table of mailboxTables)assert.equal((await rows(target,table)).length,1)
   const dry=await restore(target,raw,true);assert.equal(dry.status,200,await dry.clone().text());await assertEmpty(target)
+  for(const table of mailboxTables)assert.equal((await rows(target,table)).length,1,'dry run retains destination mailbox proof')
   const ownersBefore=(await target.db.prepare('SELECT * FROM oa_operators ORDER BY id').all()).results
   const response=await restore(target,raw);assert.equal(response.status,200,await response.clone().text())
+  for(const table of mailboxTables)assert.equal((await rows(target,table)).length,0,'restore clears destination mailbox proof')
   const after=await snapshot(target)
   for(const table of tableNames.filter(t=>t!=='review_folders'))assert.deepEqual(after[table],before[table],table)
   assert.deepEqual((await target.db.prepare('SELECT * FROM oa_operators ORDER BY id').all()).results,ownersBefore)
@@ -113,6 +117,12 @@ try{
   assert.equal((await target.fetch(reviewPath,{headers:{cookie:''}})).status,404)
   assert.equal((await target.fetch('/api/receipts/'+missing.id+'/download')).status,410)
   assert.equal((await target.fetch('/api/desk')).status,200)
+  const post=(path, body)=>target.fetch(path,{method:'POST',headers:{origin:target.origin,'content-type':'application/json'},body:JSON.stringify(body)})
+  assert.equal((await post('/auth/magic-link',{email:'owner@example.test'})).status,202)
+  const link=new URL(target.messages.at(-1).text.match(/https?:\/\/\S+/)[0])
+  assert.equal(link.origin+link.pathname,target.origin+'/auth/confirm')
+  assert.equal((await post(link.pathname,{token:link.searchParams.get('token')})).status,303)
+  for(const table of mailboxTables)assert.equal((await rows(target,table)).length,1,'fresh owner email confirmation re-establishes local proof')
   await assert.rejects(target.db.prepare('UPDATE review_folders SET closed_at=NULL').run(),/closed_review_folder/)
   console.log(JSON.stringify({round_trip:Object.fromEntries(tableNames.map(t=>[t,before[t].length])),receipt_differences:0,present_file_digest_differences:0,auth_operator_differences:0}))
  })

@@ -39,6 +39,9 @@ export const localTables = Object.keys(schema).filter(t=>!Object.hasOwn(registry
 export const portableLocal:Record<string,readonly string[]> = {
  ...trustLocal,
  ...agentInstallationTables,
+ oc_idp_grants:['issuer','client_id','jti','subject','sector_id'],
+ oa_owner_mailboxes:['operator_id','operator_version','email'],
+ oa_local_mail_authority:['operator_id','operator_version'],
  credential_displays:['id','session_id','operator_id','destination','ciphertext','iv','expires_at'],
  tailoring_guard:['singleton','allowed'],
  privacy_guard:['singleton','allowed'],
