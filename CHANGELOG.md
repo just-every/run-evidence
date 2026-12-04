@@ -2,7 +2,8 @@
 
 ## 0.1.2 (4 Dec 2026)
 
-- Install and build with `@runeditrun/rer` 0.2.190.
+- Install and build with `@runeditrun/rer` 0.2.191.
+- Check the deployed owner's mail sender and see explicit mail-off status in `rer smoke`.
 - Use company answers to name the workspace and prepare monthly proof requirements for its offers.
 - Discover the Evidence MCP tools, inspect proof gaps and prepare private review proposals for owner approval.
 - Follow the shared agent instructions for setup, adaptation and later updates.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "parent": null,
   "edition": "just-every/evidence",
-  "manifest": "fda40a81c4bf56d138da14bd09fbffd0c843bc52b7c1d90560a09b508c607d63",
+  "manifest": "017d5c553abab9398a9ed638db23275f70dde9dcd44adc10050ecb32b50fd1cc",
   "toolchain": {
     "id": "runeditrun/edition-authoring",
     "version": "1.1.0",
@@ -2689,6 +2689,140 @@
         "paths": [
           "src/foundation/runtime/icon-head.ts",
           "src/foundation/runtime/theme-frame.ts",
+          "src/modules/business-settings/ADOPTING.md",
+          "src/modules/business-settings/README.md",
+          "src/modules/business-settings/apply.ts",
+          "src/modules/business-settings/index.ts",
+          "src/modules/business-settings/json.ts",
+          "src/modules/business-settings/logo.ts",
+          "src/modules/business-settings/retire.ts",
+          "src/modules/business-settings/role-domain.d.mts",
+          "src/modules/business-settings/role-domain.mjs",
+          "src/modules/business-settings/schema/0001_business_settings.sql",
+          "src/modules/business-settings/schema/0002_business_people.sql",
+          "src/modules/business-settings/schema/0003_business_retired.sql",
+          "src/modules/business-settings/store.ts",
+          "src/modules/business-settings/team.ts",
+          "src/modules/business-settings/types.ts",
+          "src/modules/business-settings/validation.ts",
+          "src/modules/business-settings/verify.ts"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "125433419f539aba1f49128403c7529ee4e62c25",
+          "path": ".",
+          "paths": [
+            "foundation/runtime/icon-head.ts",
+            "foundation/runtime/theme-frame.ts",
+            "modules/business-settings/ADOPTING.md",
+            "modules/business-settings/README.md",
+            "modules/business-settings/apply.ts",
+            "modules/business-settings/index.ts",
+            "modules/business-settings/json.ts",
+            "modules/business-settings/logo.ts",
+            "modules/business-settings/retire.ts",
+            "modules/business-settings/role-domain.d.mts",
+            "modules/business-settings/role-domain.mjs",
+            "modules/business-settings/schema/0001_business_settings.sql",
+            "modules/business-settings/schema/0002_business_people.sql",
+            "modules/business-settings/schema/0003_business_retired.sql",
+            "modules/business-settings/store.ts",
+            "modules/business-settings/team.ts",
+            "modules/business-settings/types.ts",
+            "modules/business-settings/validation.ts",
+            "modules/business-settings/verify.ts"
+          ]
+        },
+        "mappings": [
+          {
+            "path": "src/foundation/runtime/icon-head.ts",
+            "originPath": "foundation/runtime/icon-head.ts"
+          },
+          {
+            "path": "src/foundation/runtime/theme-frame.ts",
+            "originPath": "foundation/runtime/theme-frame.ts"
+          },
+          {
+            "path": "src/modules/business-settings/ADOPTING.md",
+            "originPath": "modules/business-settings/ADOPTING.md"
+          },
+          {
+            "path": "src/modules/business-settings/apply.ts",
+            "originPath": "modules/business-settings/apply.ts"
+          },
+          {
+            "path": "src/modules/business-settings/index.ts",
+            "originPath": "modules/business-settings/index.ts"
+          },
+          {
+            "path": "src/modules/business-settings/json.ts",
+            "originPath": "modules/business-settings/json.ts"
+          },
+          {
+            "path": "src/modules/business-settings/logo.ts",
+            "originPath": "modules/business-settings/logo.ts"
+          },
+          {
+            "path": "src/modules/business-settings/README.md",
+            "originPath": "modules/business-settings/README.md"
+          },
+          {
+            "path": "src/modules/business-settings/retire.ts",
+            "originPath": "modules/business-settings/retire.ts"
+          },
+          {
+            "path": "src/modules/business-settings/role-domain.d.mts",
+            "originPath": "modules/business-settings/role-domain.d.mts"
+          },
+          {
+            "path": "src/modules/business-settings/role-domain.mjs",
+            "originPath": "modules/business-settings/role-domain.mjs"
+          },
+          {
+            "path": "src/modules/business-settings/schema/0001_business_settings.sql",
+            "originPath": "modules/business-settings/schema/0001_business_settings.sql"
+          },
+          {
+            "path": "src/modules/business-settings/schema/0002_business_people.sql",
+            "originPath": "modules/business-settings/schema/0002_business_people.sql"
+          },
+          {
+            "path": "src/modules/business-settings/schema/0003_business_retired.sql",
+            "originPath": "modules/business-settings/schema/0003_business_retired.sql"
+          },
+          {
+            "path": "src/modules/business-settings/store.ts",
+            "originPath": "modules/business-settings/store.ts"
+          },
+          {
+            "path": "src/modules/business-settings/team.ts",
+            "originPath": "modules/business-settings/team.ts"
+          },
+          {
+            "path": "src/modules/business-settings/types.ts",
+            "originPath": "modules/business-settings/types.ts"
+          },
+          {
+            "path": "src/modules/business-settings/validation.ts",
+            "originPath": "modules/business-settings/validation.ts"
+          },
+          {
+            "path": "src/modules/business-settings/verify.ts",
+            "originPath": "modules/business-settings/verify.ts"
+          }
+        ]
+      },
+      "baseline": {
+        "key": "b94cd2c6d48af6090716052ce75f1d238b00cfcaebd5dcb8b058bcbc0488d132",
+        "digest": "e489282724af118d9a2c241ccacfed517d5fe10c82cac0e6db7a49fd52317ebd",
+        "sha256": "1e5deb66e97ddaa3b324311b56ed70d116ca8b854c364d1b2daecf181f3db078"
+      }
+    },
+    {
+      "id": "runeditrun/base-history-9adaa7d",
+      "source": {
+        "kind": "local",
+        "paths": [
           "src/modules/agent-door/ADOPTING.md",
           "src/modules/agent-door/CLAUSES.md",
           "src/modules/agent-door/README.md",
@@ -2773,32 +2907,13 @@
           "src/modules/agent-door/target.ts",
           "src/modules/agent-door/transport.ts",
           "src/modules/agent-door/types.ts",
-          "src/modules/agent-door/wire.ts",
-          "src/modules/business-settings/ADOPTING.md",
-          "src/modules/business-settings/README.md",
-          "src/modules/business-settings/apply.ts",
-          "src/modules/business-settings/index.ts",
-          "src/modules/business-settings/json.ts",
-          "src/modules/business-settings/logo.ts",
-          "src/modules/business-settings/retire.ts",
-          "src/modules/business-settings/role-domain.d.mts",
-          "src/modules/business-settings/role-domain.mjs",
-          "src/modules/business-settings/schema/0001_business_settings.sql",
-          "src/modules/business-settings/schema/0002_business_people.sql",
-          "src/modules/business-settings/schema/0003_business_retired.sql",
-          "src/modules/business-settings/store.ts",
-          "src/modules/business-settings/team.ts",
-          "src/modules/business-settings/types.ts",
-          "src/modules/business-settings/validation.ts",
-          "src/modules/business-settings/verify.ts"
+          "src/modules/agent-door/wire.ts"
         ],
         "origin": {
           "repository": "https://github.com/runeditrun/base.git",
-          "revision": "125433419f539aba1f49128403c7529ee4e62c25",
+          "revision": "9adaa7ddd1b59e660a05511798ed5ade659ce205",
           "path": ".",
           "paths": [
-            "foundation/runtime/icon-head.ts",
-            "foundation/runtime/theme-frame.ts",
             "modules/agent-door/ADOPTING.md",
             "modules/agent-door/CLAUSES.md",
             "modules/agent-door/README.md",
@@ -2883,35 +2998,10 @@
             "modules/agent-door/target.ts",
             "modules/agent-door/transport.ts",
             "modules/agent-door/types.ts",
-            "modules/agent-door/wire.ts",
-            "modules/business-settings/ADOPTING.md",
-            "modules/business-settings/README.md",
-            "modules/business-settings/apply.ts",
-            "modules/business-settings/index.ts",
-            "modules/business-settings/json.ts",
-            "modules/business-settings/logo.ts",
-            "modules/business-settings/retire.ts",
-            "modules/business-settings/role-domain.d.mts",
-            "modules/business-settings/role-domain.mjs",
-            "modules/business-settings/schema/0001_business_settings.sql",
-            "modules/business-settings/schema/0002_business_people.sql",
-            "modules/business-settings/schema/0003_business_retired.sql",
-            "modules/business-settings/store.ts",
-            "modules/business-settings/team.ts",
-            "modules/business-settings/types.ts",
-            "modules/business-settings/validation.ts",
-            "modules/business-settings/verify.ts"
+            "modules/agent-door/wire.ts"
           ]
         },
         "mappings": [
-          {
-            "path": "src/foundation/runtime/icon-head.ts",
-            "originPath": "foundation/runtime/icon-head.ts"
-          },
-          {
-            "path": "src/foundation/runtime/theme-frame.ts",
-            "originPath": "foundation/runtime/theme-frame.ts"
-          },
           {
             "path": "src/modules/agent-door/admission.ts",
             "originPath": "modules/agent-door/admission.ts"
@@ -3251,81 +3341,13 @@
           {
             "path": "src/modules/agent-door/wire.ts",
             "originPath": "modules/agent-door/wire.ts"
-          },
-          {
-            "path": "src/modules/business-settings/ADOPTING.md",
-            "originPath": "modules/business-settings/ADOPTING.md"
-          },
-          {
-            "path": "src/modules/business-settings/apply.ts",
-            "originPath": "modules/business-settings/apply.ts"
-          },
-          {
-            "path": "src/modules/business-settings/index.ts",
-            "originPath": "modules/business-settings/index.ts"
-          },
-          {
-            "path": "src/modules/business-settings/json.ts",
-            "originPath": "modules/business-settings/json.ts"
-          },
-          {
-            "path": "src/modules/business-settings/logo.ts",
-            "originPath": "modules/business-settings/logo.ts"
-          },
-          {
-            "path": "src/modules/business-settings/README.md",
-            "originPath": "modules/business-settings/README.md"
-          },
-          {
-            "path": "src/modules/business-settings/retire.ts",
-            "originPath": "modules/business-settings/retire.ts"
-          },
-          {
-            "path": "src/modules/business-settings/role-domain.d.mts",
-            "originPath": "modules/business-settings/role-domain.d.mts"
-          },
-          {
-            "path": "src/modules/business-settings/role-domain.mjs",
-            "originPath": "modules/business-settings/role-domain.mjs"
-          },
-          {
-            "path": "src/modules/business-settings/schema/0001_business_settings.sql",
-            "originPath": "modules/business-settings/schema/0001_business_settings.sql"
-          },
-          {
-            "path": "src/modules/business-settings/schema/0002_business_people.sql",
-            "originPath": "modules/business-settings/schema/0002_business_people.sql"
-          },
-          {
-            "path": "src/modules/business-settings/schema/0003_business_retired.sql",
-            "originPath": "modules/business-settings/schema/0003_business_retired.sql"
-          },
-          {
-            "path": "src/modules/business-settings/store.ts",
-            "originPath": "modules/business-settings/store.ts"
-          },
-          {
-            "path": "src/modules/business-settings/team.ts",
-            "originPath": "modules/business-settings/team.ts"
-          },
-          {
-            "path": "src/modules/business-settings/types.ts",
-            "originPath": "modules/business-settings/types.ts"
-          },
-          {
-            "path": "src/modules/business-settings/validation.ts",
-            "originPath": "modules/business-settings/validation.ts"
-          },
-          {
-            "path": "src/modules/business-settings/verify.ts",
-            "originPath": "modules/business-settings/verify.ts"
           }
         ]
       },
       "baseline": {
-        "key": "8e340dd89d4110628751b81a5537b55f66f734c9ebc51982884941c374ebba24",
-        "digest": "545b774b883ad6e9c1f90ded5b6f9c4705b10edd6d41405e73b2b1da0d38b057",
-        "sha256": "e4d5e2c85c8302e8e05008811809edb5cd1d8a3ed928cde2846ad9b35a1a73be"
+        "key": "fe6e5a8adac296ebb3069e6acca97a215e261aab2a89dbca63501690a380cf72",
+        "digest": "a608318cf6695b6d2ff41a56d45a3988cece77113f9b0e289373a25a705ceefc",
+        "sha256": "ca0948781ad44387558a665bcc3c04fdb481772cda11c205c8410d452184ed80"
       }
     },
     {
@@ -4321,11 +4343,11 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "0c999aef3120203b4f39ed4382c2f03d4164b0eaded4f0b1cee50e34516911d3",
+      "sha256": "2009e27cf11ee7267b752bda86a87cf86882bd9c8117269094469d0a00de0587",
       "executable": false
     },
     "CHANGELOG.md": {
-      "sha256": "43c2c73b832b2784143c2e586995558ff9ad2e717180bc3f76ba733c19be2204",
+      "sha256": "0215fecf1f6c33873f74aaf2191fe7cf08737160aa99633a1df988f16500b643",
       "executable": false
     },
     "CONTRACT.md": {
@@ -4461,7 +4483,7 @@
       "executable": false
     },
     "edition.json": {
-      "sha256": "fda40a81c4bf56d138da14bd09fbffd0c843bc52b7c1d90560a09b508c607d63",
+      "sha256": "017d5c553abab9398a9ed638db23275f70dde9dcd44adc10050ecb32b50fd1cc",
       "executable": false
     },
     "examples/harbour-and-vine/branding.json": {
@@ -4829,7 +4851,7 @@
       "executable": false
     },
     "package.json": {
-      "sha256": "dd2d4b5eba59138bac4668d139bdf457903fae083cdd4e4442a6eec40309ab4c",
+      "sha256": "337b2ddf435a9b02efff5a9ad391bc080c95a19742454f990f3e246f1ecb1e47",
       "executable": false
     },
     "packaging.json": {
@@ -4837,7 +4859,7 @@
       "executable": false
     },
     "pnpm-lock.yaml": {
-      "sha256": "2d691acce4794d5bc9f1cefc2f91c5d9a9290c27d67a37323bee85dd4998e30d",
+      "sha256": "f3196742ba5f3c1463e7a1a6ff790de48c64b4a0b3297308fb276319c4b13c6b",
       "executable": false
     },
     "public/apple-touch-icon.png": {
@@ -5189,7 +5211,7 @@
       "executable": false
     },
     "RELEASE.json": {
-      "sha256": "009e317a91342088692342a7da4c2ad809d10887aae46ec80d5f158c898e7eec",
+      "sha256": "fde7515db42f2739076e3f3d1d5b4c8a6be725ae8ed28a25ef61a2cfd7c25f8e",
       "executable": false
     },
     "rer-project.json": {
@@ -5477,7 +5499,7 @@
       "executable": false
     },
     "src/auth.server.ts": {
-      "sha256": "ae77f6b0c5229c02a0e9dac8b912ba110095a2105da22afbad4281fdbef3c30d",
+      "sha256": "9ae7e5a38f739dc2eed16c92084408ebeb0e4b0c86946600b0013556fd95ae33",
       "executable": false
     },
     "src/base/contract-filter.ts": {
