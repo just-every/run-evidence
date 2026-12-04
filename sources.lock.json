@@ -6002,7 +6002,7 @@
       "executable": false
     },
     "src/evidence/archive/portable-restore.ts": {
-      "sha256": "05b12e079c57b80e7811d68f047642f1ed7c9da3908a8a0b304efca0b643f29e",
+      "sha256": "c1cad4ceae5d608c82e1c662f91c59da14f9cf06604d9c379420947e1c1a93d1",
       "executable": false
     },
     "src/evidence/archive/program.ts": {

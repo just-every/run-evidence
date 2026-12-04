@@ -27,12 +27,15 @@ const inventoryTables = ['inventory_decisions','inventory_group_events']
 const trustGrantTables = ['trust_grant_records','trust_submissions']
 const originalTrustTables = trustTables.filter(t => !trustGrantTables.includes(t))
 const originalPrivacyTables = privacyTables.filter(t => t !== 'privacy_exhibit_scopes')
+// Later additions to the answer and audit groups travel as their own groups.
+const originalAnswerTables = answerTables.filter(t => t !== 'questionnaire_assignments')
+const originalAuditTables = auditTables.filter(t => !accessSamplingTables.includes(t))
 const optionalTableGroups = [
  libraryTables, inventoryTables, ['operation_steps'],
  ['period_investigations','period_investigation_decisions'],
  vendorTables, documentTables, originalPrivacyTables,
- ['privacy_exhibit_scopes'], vendorReviewTables, answerTables, tailoringTables,
- codeManifestTables, auditTables, sharingTables, evidenceDecisionTables,
+ ['privacy_exhibit_scopes'], vendorReviewTables, originalAnswerTables, tailoringTables,
+ codeManifestTables, originalAuditTables, sharingTables, evidenceDecisionTables,
  originalTrustTables, trustGrantTables, Object.keys(onboardingColumns),
   Object.keys(vectorIssueColumns), accessSamplingTables, ['questionnaire_assignments'], reportTables, ['vendor_reassessments'], trustControlTables,
 ]
