@@ -626,6 +626,17 @@
       }
     },
     {
+      "path": "src/base/owner-claim-status.ts",
+      "originPath": "foundation/runtime/owner-claim-status.ts",
+      "revision": "89436f2fe403d638a4baeadee098f1911fbf910d",
+      "files": {
+        "src/base/owner-claim-status.ts": "13a078cab48b2e8dc47d4afd3c90f99773b9a18ddeac861ea30bcd025f16a043"
+      },
+      "modes": {
+        "src/base/owner-claim-status.ts": "100644"
+      }
+    },
+    {
       "path": "src/base/page-style.ts",
       "originPath": "foundation/runtime/page-style.ts",
       "revision": "11f94fec479228d71ba6d7dd6ea7796c0d42c544",
@@ -1601,6 +1612,28 @@
         "src/modules/dependencies/schema/keys-sealed.sql": "100644",
         "src/modules/dependencies/sealing.mjs": "100644",
         "src/modules/dependencies/store.mjs": "100644"
+      }
+    },
+    {
+      "path": "src/modules/import-kit/src/door/grants.ts",
+      "originPath": "modules/import-kit/src/door/grants.ts",
+      "revision": "89436f2fe403d638a4baeadee098f1911fbf910d",
+      "files": {
+        "src/modules/import-kit/src/door/grants.ts": "93d87a2673a5e6c2ea33eee4e42aec4e9afe5fa32a795bb1dd56dfc5ae9b3b52"
+      },
+      "modes": {
+        "src/modules/import-kit/src/door/grants.ts": "100644"
+      }
+    },
+    {
+      "path": "src/modules/import-kit/src/door/protocol.ts",
+      "originPath": "modules/import-kit/src/door/protocol.ts",
+      "revision": "89436f2fe403d638a4baeadee098f1911fbf910d",
+      "files": {
+        "src/modules/import-kit/src/door/protocol.ts": "2c1a9b04609a64b27768cded64bdef3f3155405882c5a74a6c9336fa6a631d4c"
+      },
+      "modes": {
+        "src/modules/import-kit/src/door/protocol.ts": "100644"
       }
     },
     {

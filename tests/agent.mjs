@@ -7,6 +7,7 @@ import { readFile } from 'node:fs/promises'
 import { periodAgentJourney } from './helpers/period-agent-journey.mjs'
 import { uploadReviewJourney } from './helpers/upload-review-journey.mjs'
 import { runtime } from './helpers/runtime.mjs'
+import { ownerClaimStatusJourney } from './helpers/owner-claim-status-journey.mjs'
 const app=await runtime()
 let active='',passed=0,ownerCookie='',credential,control,proposal,receipt
 const scenario=async(name,run)=>{active=name;await run();passed++}
@@ -274,3 +275,4 @@ if(!process.exitCode)await answerJourney()
 
 if(!process.exitCode)await tailoringJourney()
 if(!process.exitCode)await interpretationJourney()
+if(!process.exitCode)await ownerClaimStatusJourney()

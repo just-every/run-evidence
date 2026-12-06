@@ -4482,7 +4482,7 @@
       "executable": false
     },
     "base-copies.json": {
-      "sha256": "27d4f6cdda79ab8ad5a02a2dd1f35360339da05df9f5ce24276f614d34544452",
+      "sha256": "5815261d9533a0e94099a5c38274b333fd3730a9b47019fc8f30f922fa0d089a",
       "executable": false
     },
     "CHANGELOG.md": {
@@ -5638,7 +5638,7 @@
       "executable": false
     },
     "src/app.server.ts": {
-      "sha256": "ffdab7f1497fbf71434537ee4dae48f3f91a93c70ed47437cde9a7afa93b6a3c",
+      "sha256": "327973b85ee4d0bc0c4c72c6a129e5559d3af5f982b5fe7121ec2226ae7f891d",
       "executable": false
     },
     "src/auth.server.ts": {
@@ -5699,6 +5699,10 @@
     },
     "src/base/lobby.ts": {
       "sha256": "f346b2db5bf16d7c07d8659f04bc450adb8f29bc592568a5022663ba18fe815e",
+      "executable": false
+    },
+    "src/base/owner-claim-status.ts": {
+      "sha256": "13a078cab48b2e8dc47d4afd3c90f99773b9a18ddeac861ea30bcd025f16a043",
       "executable": false
     },
     "src/base/page-style.ts": {
@@ -7405,6 +7409,10 @@
       "sha256": "1ff2f8dcd6bc7cfdc40f39efa2683a2561c619f563656e2f394de39d30365653",
       "executable": false
     },
+    "src/evidence/owner-claim-status.ts": {
+      "sha256": "f37e32e0a9375c714b2d3e8921882332e12eb9c2eafae43c451cb1294d0f48e3",
+      "executable": false
+    },
     "src/evidence/policy/builder.ts": {
       "sha256": "90d59cc4f6ed07ddcfab1c24e87322e0504020e6c8bf0ed88edaa750fd7ee8b9",
       "executable": false
@@ -8721,6 +8729,14 @@
       "sha256": "cd3c17373565ff5e4ffd1222299bcc9f8f018ec476db7def8d6d3aef52fa610f",
       "executable": false
     },
+    "src/modules/import-kit/src/door/grants.ts": {
+      "sha256": "93d87a2673a5e6c2ea33eee4e42aec4e9afe5fa32a795bb1dd56dfc5ae9b3b52",
+      "executable": false
+    },
+    "src/modules/import-kit/src/door/protocol.ts": {
+      "sha256": "2c1a9b04609a64b27768cded64bdef3f3155405882c5a74a6c9336fa6a631d4c",
+      "executable": false
+    },
     "src/modules/mail/.gitignore": {
       "sha256": "bac5cb305c3cbf6aa42e50e7f2c0f5331a71d70dac15f239b8ec6746afed0db5",
       "executable": false
@@ -9726,7 +9742,7 @@
       "executable": false
     },
     "tests/agent.mjs": {
-      "sha256": "41b7985a25bbbe635888fce1ce08ebba42e4558238f2467716261814e2f725fa",
+      "sha256": "2499c992f9f655b5551ddd1090584c9eef83a7e944511460da39877b9c0ad992",
       "executable": false
     },
     "tests/api.mjs": {
@@ -10031,6 +10047,10 @@
     },
     "tests/helpers/original-webhook-journey.mjs": {
       "sha256": "740e3ce778c5dfd20935d78cec98b8497624a1d1fd8322c5317f392276897bce",
+      "executable": false
+    },
+    "tests/helpers/owner-claim-status-journey.mjs": {
+      "sha256": "1851d746c874955ea700327f7fcb7193850847d51e716df074b583d750ebc550",
       "executable": false
     },
     "tests/helpers/pdf-fixture.mjs": {
