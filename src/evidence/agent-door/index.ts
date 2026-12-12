@@ -8,7 +8,7 @@ import { currentNativeScopes, installationOwner, localCredential, nativePeople }
 import { nativeTools } from './tools.ts'
 
 const paths = new Set([
- '/mcp', '/agents', '/api/rer/agent-policy', '/api/rer/agent-decisions', '/api/rer/business-settings',
+ '/mcp', '/agents', '/api/rer/agent-policy', '/api/rer/agent-decisions', '/api/rer/agent-access/revoke', '/api/rer/business-settings',
  '/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp',
 ])
 const scopes = [...new Set(surface.tools.map(tool => tool.scope))]

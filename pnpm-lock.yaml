@@ -37,8 +37,8 @@ importers:
         specifier: 1.63.0
         version: 1.63.0
       '@runeditrun/rer':
-        specifier: 0.2.193
-        version: 0.2.193
+        specifier: 0.2.238
+        version: 0.2.238
       '@tesseract.js-data/eng':
         specifier: 1.0.0
         version: 1.0.0
@@ -725,8 +725,8 @@ packages:
   '@rolldown/pluginutils@1.0.1':
     resolution: {integrity: sha512-2j9bGt5Jh8hj+vPtgzPtl72j0yRxHAyumoo6TNfAjsLB04UtpSvPbPcDcBMxz7n+9CYB0c1GxQFxYRg2jimqGw==}
 
-  '@runeditrun/rer@0.2.193':
-    resolution: {integrity: sha512-6fuU4ThkTFiLFFPWG6lNLOEuePrpfCn5qQMVMvx8SEDYOkc+NNx/xcXlNL8yS0ZHwyCptBZ7Qri+WRqr38ZoaQ==}
+  '@runeditrun/rer@0.2.238':
+    resolution: {integrity: sha512-5qaH06tEj0TfkCEWQT9BIeFa01i1iQMzBzWbILy7QixLCRJ6aNarVGbGkXk3tRLm0pB4znzQ2SWcLPJev7WVQA==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1950,7 +1950,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@runeditrun/rer@0.2.193': {}
+  '@runeditrun/rer@0.2.238': {}
 
   '@sindresorhus/is@7.2.0': {}
 

@@ -25,6 +25,10 @@ export const agentArtifacts: AgentArtifactMap = { artifacts: [
   unrelated: 'Value-free policy retirement digests and markers.' },
  { table: 'agent_door_replay_aliases', columns: ['agent','alias','call_id','tombstone'],
   unrelated: 'Installation-private, value-free replay aliases.' },
+ { table: 'agent_door_installer_grants', columns: ['id','token_hash','request_jti','kid','agent','agent_name','job','scopes','sponsor','issued_at','expires_at','revoked_at','revoked_by','revoked_person'],
+  unrelated: 'Installation grant authority, with no exhibit data.' },
+ { table: 'agent_door_access_revocations', columns: ['issuer','origin','business','installation_id','token_id','token_exp'],
+  unrelated: 'Installation-specific token denials, with no exhibit data.' },
  ] }
 
 // Pairing, policy and replay belong to this installation. Native proposals,

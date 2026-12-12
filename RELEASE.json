@@ -1,19 +1,11 @@
 {
-  "version": "0.1.2",
-  "publicReleaseNotes": "Use Evidence with rer 0.2.193. Set up a company-named proof desk with its first monthly requirements and discover the scoped MCP tools. Confirm the owner mailbox on this installation before checking its deployed sender with rer smoke. Installations with mail disabled report mail off.",
-  "previousVersion": "0.1.1",
+  "version": "0.1.3",
+  "publicReleaseNotes": "Business can now verify the active Evidence owner before opening the app. Evidence also honors revocation of individual Business access tokens. This release uses rer 0.2.238.",
+  "previousVersion": "0.1.2",
   "breaking": false,
-  "agentUpdateInstructions": "Preserve the existing company branding, private settings and local data. Keep any installation content in src/first-run.json. Apply the numbered additive migrations in order and rebuild. After upgrade or restore, the owner requests and confirms a fresh sign-in email to enable the deployed mail check. Reauthorize restored Evidence capabilities through their normal approval flows.",
+  "agentUpdateInstructions": "Back up the installation and preserve settings, pairing and data. Apply migrations 0084 and 0085 in order before switching Workers. Keep active token revocations in place during recovery. See OPERATIONS.md.",
   "migrations": [
-    "0074_audit_access_sampling.sql",
-    "0075_onboarding.sql",
-    "0076_questionnaire_assignments.sql",
-    "0077_trust_control_status.sql",
-    "0078_trust_reports.sql",
-    "0079_vector_security_issues.sql",
-    "0080_vendor_reassessments.sql",
-    "0081_agent_door.sql",
-    "0082_agent_business_binding.sql",
-    "0083_owner_mail_authority.sql"
+    "0084_agent_installer_grants.sql",
+    "0085_agent_access_revocations.sql"
   ]
 }

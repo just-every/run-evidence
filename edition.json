@@ -248,20 +248,6 @@
           "src/evidence/import/base/storage/sqlite.ts",
           "src/evidence/import/base/types.ts",
           "src/mail.server.d.mts",
-          "src/modules/demo/README.md",
-          "src/modules/demo/declaration.mjs",
-          "src/modules/demo/effects.mjs",
-          "src/modules/demo/index.d.mts",
-          "src/modules/demo/index.mjs",
-          "src/modules/demo/input-path.mjs",
-          "src/modules/demo/label.d.mts",
-          "src/modules/demo/label.mjs",
-          "src/modules/demo/navigation.mjs",
-          "src/modules/demo/responses.mjs",
-          "src/modules/demo/run-url.mjs",
-          "src/modules/demo/sockets.mjs",
-          "src/modules/demo/vite.d.mts",
-          "src/modules/demo/vite.mjs",
           "src/modules/dependencies/README.md",
           "src/modules/dependencies/approval.mjs",
           "src/modules/dependencies/auth.mjs",
@@ -356,20 +342,6 @@
             "modules/delivery-producer/sign-in.mjs",
             "modules/delivery-producer/spec.mjs",
             "modules/delivery-producer/sql-statements.mjs",
-            "modules/demo/README.md",
-            "modules/demo/declaration.mjs",
-            "modules/demo/effects.mjs",
-            "modules/demo/index.d.mts",
-            "modules/demo/index.mjs",
-            "modules/demo/input-path.mjs",
-            "modules/demo/label.d.mts",
-            "modules/demo/label.mjs",
-            "modules/demo/navigation.mjs",
-            "modules/demo/responses.mjs",
-            "modules/demo/run-url.mjs",
-            "modules/demo/sockets.mjs",
-            "modules/demo/vite.d.mts",
-            "modules/demo/vite.mjs",
             "modules/dependencies/README.md",
             "modules/dependencies/approval.mjs",
             "modules/dependencies/auth.mjs",
@@ -1489,62 +1461,6 @@
             "originPath": "foundation/template/src/mail.server.d.mts"
           },
           {
-            "path": "src/modules/demo/declaration.mjs",
-            "originPath": "modules/demo/declaration.mjs"
-          },
-          {
-            "path": "src/modules/demo/effects.mjs",
-            "originPath": "modules/demo/effects.mjs"
-          },
-          {
-            "path": "src/modules/demo/index.d.mts",
-            "originPath": "modules/demo/index.d.mts"
-          },
-          {
-            "path": "src/modules/demo/index.mjs",
-            "originPath": "modules/demo/index.mjs"
-          },
-          {
-            "path": "src/modules/demo/input-path.mjs",
-            "originPath": "modules/demo/input-path.mjs"
-          },
-          {
-            "path": "src/modules/demo/label.d.mts",
-            "originPath": "modules/demo/label.d.mts"
-          },
-          {
-            "path": "src/modules/demo/label.mjs",
-            "originPath": "modules/demo/label.mjs"
-          },
-          {
-            "path": "src/modules/demo/navigation.mjs",
-            "originPath": "modules/demo/navigation.mjs"
-          },
-          {
-            "path": "src/modules/demo/README.md",
-            "originPath": "modules/demo/README.md"
-          },
-          {
-            "path": "src/modules/demo/responses.mjs",
-            "originPath": "modules/demo/responses.mjs"
-          },
-          {
-            "path": "src/modules/demo/run-url.mjs",
-            "originPath": "modules/demo/run-url.mjs"
-          },
-          {
-            "path": "src/modules/demo/sockets.mjs",
-            "originPath": "modules/demo/sockets.mjs"
-          },
-          {
-            "path": "src/modules/demo/vite.d.mts",
-            "originPath": "modules/demo/vite.d.mts"
-          },
-          {
-            "path": "src/modules/demo/vite.mjs",
-            "originPath": "modules/demo/vite.mjs"
-          },
-          {
             "path": "src/modules/dependencies/approval.mjs",
             "originPath": "modules/dependencies/approval.mjs"
           },
@@ -1748,11 +1664,13 @@
       }
     },
     {
-      "id": "runeditrun/base-history-8cef83d",
+      "id": "runeditrun/base-history-27ac276",
       "role": "module",
       "source": {
         "kind": "local",
         "paths": [
+          "src/modules/agent-access-revocation/index.ts",
+          "src/modules/agent-access-revocation/schema.sql",
           "src/modules/agent-door/ADOPTING.md",
           "src/modules/agent-door/CLAUSES.md",
           "src/modules/agent-door/README.md",
@@ -1773,6 +1691,7 @@
           "src/modules/agent-door/conformance/crypto.mjs",
           "src/modules/agent-door/conformance/discovery.mjs",
           "src/modules/agent-door/conformance/erasure.mjs",
+          "src/modules/agent-door/conformance/event-witness.mjs",
           "src/modules/agent-door/conformance/fixtures.mjs",
           "src/modules/agent-door/conformance/index.mjs",
           "src/modules/agent-door/conformance/injection.mjs",
@@ -1787,6 +1706,7 @@
           "src/modules/agent-door/conformance/protocol.mjs",
           "src/modules/agent-door/conformance/relay.mjs",
           "src/modules/agent-door/conformance/replay.mjs",
+          "src/modules/agent-door/conformance/review-pages.mjs",
           "src/modules/agent-door/conformance/schema.mjs",
           "src/modules/agent-door/conformance/security.mjs",
           "src/modules/agent-door/conformance/sponsors.mjs",
@@ -1807,6 +1727,7 @@
           "src/modules/agent-door/events.ts",
           "src/modules/agent-door/execution.ts",
           "src/modules/agent-door/index.ts",
+          "src/modules/agent-door/installer-grants.ts",
           "src/modules/agent-door/json-schema.ts",
           "src/modules/agent-door/native-proof.ts",
           "src/modules/agent-door/operation.ts",
@@ -1825,6 +1746,7 @@
           "src/modules/agent-door/policy/decide.ts",
           "src/modules/agent-door/policy/document.ts",
           "src/modules/agent-door/policy/vectors.json",
+          "src/modules/agent-door/prepared-read.ts",
           "src/modules/agent-door/principal.ts",
           "src/modules/agent-door/registry.ts",
           "src/modules/agent-door/relay.ts",
@@ -1838,6 +1760,641 @@
           "src/modules/agent-door/transport.ts",
           "src/modules/agent-door/types.ts",
           "src/modules/agent-door/wire.ts",
+          "src/modules/demo/README.md",
+          "src/modules/demo/declaration.mjs",
+          "src/modules/demo/effects.mjs",
+          "src/modules/demo/index.d.mts",
+          "src/modules/demo/index.mjs",
+          "src/modules/demo/input-path.mjs",
+          "src/modules/demo/label.d.mts",
+          "src/modules/demo/label.mjs",
+          "src/modules/demo/navigation.mjs",
+          "src/modules/demo/owner-claim-status.d.mts",
+          "src/modules/demo/owner-claim-status.mjs",
+          "src/modules/demo/responses.mjs",
+          "src/modules/demo/run-url.mjs",
+          "src/modules/demo/sockets.mjs",
+          "src/modules/demo/vite.d.mts",
+          "src/modules/demo/vite.mjs",
+          "src/modules/owner-claim/README.md",
+          "src/modules/owner-claim/idp.mjs",
+          "src/modules/owner-claim/index.d.mts",
+          "src/modules/owner-claim/index.mjs",
+          "src/modules/owner-claim/mail-authority.mjs",
+          "src/modules/owner-claim/page.mjs",
+          "src/modules/owner-claim/schema/idp.sql",
+          "src/modules/owner-claim/schema/owner-claim.sql",
+          "src/modules/owner-claim/transaction.mjs",
+          "src/modules/owner-claim/verify.d.mts",
+          "src/modules/owner-claim/verify.mjs"
+        ],
+        "origin": {
+          "repository": "https://github.com/runeditrun/base.git",
+          "revision": "27ac276bf8568ff54144757950aca3ffa25242c2",
+          "path": ".",
+          "paths": [
+            "modules/agent-access-revocation/index.ts",
+            "modules/agent-access-revocation/schema.sql",
+            "modules/agent-door/ADOPTING.md",
+            "modules/agent-door/CLAUSES.md",
+            "modules/agent-door/README.md",
+            "modules/agent-door/admission.ts",
+            "modules/agent-door/approval-execution.ts",
+            "modules/agent-door/approvals.ts",
+            "modules/agent-door/audit.ts",
+            "modules/agent-door/business-state.ts",
+            "modules/agent-door/capabilities.d.mts",
+            "modules/agent-door/capabilities.mjs",
+            "modules/agent-door/company-policy.ts",
+            "modules/agent-door/conformance/audit-pages.mjs",
+            "modules/agent-door/conformance/audit-rows.mjs",
+            "modules/agent-door/conformance/audit.mjs",
+            "modules/agent-door/conformance/authority.d.mts",
+            "modules/agent-door/conformance/authority.mjs",
+            "modules/agent-door/conformance/business-stop.mjs",
+            "modules/agent-door/conformance/crypto.mjs",
+            "modules/agent-door/conformance/discovery.mjs",
+            "modules/agent-door/conformance/erasure.mjs",
+            "modules/agent-door/conformance/event-witness.mjs",
+            "modules/agent-door/conformance/fixtures.mjs",
+            "modules/agent-door/conformance/index.mjs",
+            "modules/agent-door/conformance/injection.mjs",
+            "modules/agent-door/conformance/invocation.mjs",
+            "modules/agent-door/conformance/journey.mjs",
+            "modules/agent-door/conformance/narrowing.d.mts",
+            "modules/agent-door/conformance/narrowing.mjs",
+            "modules/agent-door/conformance/negative.mjs",
+            "modules/agent-door/conformance/network-modules.mjs",
+            "modules/agent-door/conformance/network-runtime.mjs",
+            "modules/agent-door/conformance/policy-phases.mjs",
+            "modules/agent-door/conformance/protocol.mjs",
+            "modules/agent-door/conformance/relay.mjs",
+            "modules/agent-door/conformance/replay.mjs",
+            "modules/agent-door/conformance/review-pages.mjs",
+            "modules/agent-door/conformance/schema.mjs",
+            "modules/agent-door/conformance/security.mjs",
+            "modules/agent-door/conformance/sponsors.mjs",
+            "modules/agent-door/conformance/step-hooks.mjs",
+            "modules/agent-door/conformance/subscription.mjs",
+            "modules/agent-door/conformance/subset.mjs",
+            "modules/agent-door/conformance/surface.mjs",
+            "modules/agent-door/conformance/target.mjs",
+            "modules/agent-door/conformance/tool-name.d.mts",
+            "modules/agent-door/conformance/tool-name.mjs",
+            "modules/agent-door/conformance/unpair.mjs",
+            "modules/agent-door/conformance/webhooks.mjs",
+            "modules/agent-door/continuation-audit.ts",
+            "modules/agent-door/counting.ts",
+            "modules/agent-door/credentials.ts",
+            "modules/agent-door/erasure.ts",
+            "modules/agent-door/errors.ts",
+            "modules/agent-door/events.ts",
+            "modules/agent-door/execution.ts",
+            "modules/agent-door/index.ts",
+            "modules/agent-door/installer-grants.ts",
+            "modules/agent-door/json-schema.ts",
+            "modules/agent-door/native-proof.ts",
+            "modules/agent-door/operation.ts",
+            "modules/agent-door/operator-people.ts",
+            "modules/agent-door/page-style.ts",
+            "modules/agent-door/page-words.ts",
+            "modules/agent-door/pages.ts",
+            "modules/agent-door/people.ts",
+            "modules/agent-door/person-doors.ts",
+            "modules/agent-door/pipeline.ts",
+            "modules/agent-door/policy-event.ts",
+            "modules/agent-door/policy-store.ts",
+            "modules/agent-door/policy/PROVENANCE.md",
+            "modules/agent-door/policy/SHA256SUMS",
+            "modules/agent-door/policy/catalogue.ts",
+            "modules/agent-door/policy/decide.ts",
+            "modules/agent-door/policy/document.ts",
+            "modules/agent-door/policy/vectors.json",
+            "modules/agent-door/prepared-read.ts",
+            "modules/agent-door/principal.ts",
+            "modules/agent-door/registry.ts",
+            "modules/agent-door/relay.ts",
+            "modules/agent-door/resource-tool.ts",
+            "modules/agent-door/retired-refs.ts",
+            "modules/agent-door/reviews.ts",
+            "modules/agent-door/schema/agent-door.sql",
+            "modules/agent-door/schema/replay-aliases.sql",
+            "modules/agent-door/subscriptions.ts",
+            "modules/agent-door/target.ts",
+            "modules/agent-door/transport.ts",
+            "modules/agent-door/types.ts",
+            "modules/agent-door/wire.ts",
+            "modules/demo/README.md",
+            "modules/demo/declaration.mjs",
+            "modules/demo/effects.mjs",
+            "modules/demo/index.d.mts",
+            "modules/demo/index.mjs",
+            "modules/demo/input-path.mjs",
+            "modules/demo/label.d.mts",
+            "modules/demo/label.mjs",
+            "modules/demo/navigation.mjs",
+            "modules/demo/owner-claim-status.d.mts",
+            "modules/demo/owner-claim-status.mjs",
+            "modules/demo/responses.mjs",
+            "modules/demo/run-url.mjs",
+            "modules/demo/sockets.mjs",
+            "modules/demo/vite.d.mts",
+            "modules/demo/vite.mjs",
+            "modules/owner-claim/README.md",
+            "modules/owner-claim/idp.mjs",
+            "modules/owner-claim/index.d.mts",
+            "modules/owner-claim/index.mjs",
+            "modules/owner-claim/mail-authority.mjs",
+            "modules/owner-claim/page.mjs",
+            "modules/owner-claim/schema/idp.sql",
+            "modules/owner-claim/schema/owner-claim.sql",
+            "modules/owner-claim/transaction.mjs",
+            "modules/owner-claim/verify.d.mts",
+            "modules/owner-claim/verify.mjs"
+          ]
+        },
+        "mappings": [
+          {
+            "path": "src/modules/agent-access-revocation/index.ts",
+            "originPath": "modules/agent-access-revocation/index.ts"
+          },
+          {
+            "path": "src/modules/agent-access-revocation/schema.sql",
+            "originPath": "modules/agent-access-revocation/schema.sql"
+          },
+          {
+            "path": "src/modules/agent-door/admission.ts",
+            "originPath": "modules/agent-door/admission.ts"
+          },
+          {
+            "path": "src/modules/agent-door/ADOPTING.md",
+            "originPath": "modules/agent-door/ADOPTING.md"
+          },
+          {
+            "path": "src/modules/agent-door/approval-execution.ts",
+            "originPath": "modules/agent-door/approval-execution.ts"
+          },
+          {
+            "path": "src/modules/agent-door/approvals.ts",
+            "originPath": "modules/agent-door/approvals.ts"
+          },
+          {
+            "path": "src/modules/agent-door/audit.ts",
+            "originPath": "modules/agent-door/audit.ts"
+          },
+          {
+            "path": "src/modules/agent-door/business-state.ts",
+            "originPath": "modules/agent-door/business-state.ts"
+          },
+          {
+            "path": "src/modules/agent-door/capabilities.d.mts",
+            "originPath": "modules/agent-door/capabilities.d.mts"
+          },
+          {
+            "path": "src/modules/agent-door/capabilities.mjs",
+            "originPath": "modules/agent-door/capabilities.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/CLAUSES.md",
+            "originPath": "modules/agent-door/CLAUSES.md"
+          },
+          {
+            "path": "src/modules/agent-door/company-policy.ts",
+            "originPath": "modules/agent-door/company-policy.ts"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/audit-pages.mjs",
+            "originPath": "modules/agent-door/conformance/audit-pages.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/audit-rows.mjs",
+            "originPath": "modules/agent-door/conformance/audit-rows.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/audit.mjs",
+            "originPath": "modules/agent-door/conformance/audit.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/authority.d.mts",
+            "originPath": "modules/agent-door/conformance/authority.d.mts"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/authority.mjs",
+            "originPath": "modules/agent-door/conformance/authority.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/business-stop.mjs",
+            "originPath": "modules/agent-door/conformance/business-stop.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/crypto.mjs",
+            "originPath": "modules/agent-door/conformance/crypto.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/discovery.mjs",
+            "originPath": "modules/agent-door/conformance/discovery.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/erasure.mjs",
+            "originPath": "modules/agent-door/conformance/erasure.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/event-witness.mjs",
+            "originPath": "modules/agent-door/conformance/event-witness.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/fixtures.mjs",
+            "originPath": "modules/agent-door/conformance/fixtures.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/index.mjs",
+            "originPath": "modules/agent-door/conformance/index.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/injection.mjs",
+            "originPath": "modules/agent-door/conformance/injection.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/invocation.mjs",
+            "originPath": "modules/agent-door/conformance/invocation.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/journey.mjs",
+            "originPath": "modules/agent-door/conformance/journey.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/narrowing.d.mts",
+            "originPath": "modules/agent-door/conformance/narrowing.d.mts"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/narrowing.mjs",
+            "originPath": "modules/agent-door/conformance/narrowing.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/negative.mjs",
+            "originPath": "modules/agent-door/conformance/negative.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/network-modules.mjs",
+            "originPath": "modules/agent-door/conformance/network-modules.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/network-runtime.mjs",
+            "originPath": "modules/agent-door/conformance/network-runtime.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/policy-phases.mjs",
+            "originPath": "modules/agent-door/conformance/policy-phases.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/protocol.mjs",
+            "originPath": "modules/agent-door/conformance/protocol.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/relay.mjs",
+            "originPath": "modules/agent-door/conformance/relay.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/replay.mjs",
+            "originPath": "modules/agent-door/conformance/replay.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/review-pages.mjs",
+            "originPath": "modules/agent-door/conformance/review-pages.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/schema.mjs",
+            "originPath": "modules/agent-door/conformance/schema.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/security.mjs",
+            "originPath": "modules/agent-door/conformance/security.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/sponsors.mjs",
+            "originPath": "modules/agent-door/conformance/sponsors.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/step-hooks.mjs",
+            "originPath": "modules/agent-door/conformance/step-hooks.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/subscription.mjs",
+            "originPath": "modules/agent-door/conformance/subscription.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/subset.mjs",
+            "originPath": "modules/agent-door/conformance/subset.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/surface.mjs",
+            "originPath": "modules/agent-door/conformance/surface.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/target.mjs",
+            "originPath": "modules/agent-door/conformance/target.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/tool-name.d.mts",
+            "originPath": "modules/agent-door/conformance/tool-name.d.mts"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/tool-name.mjs",
+            "originPath": "modules/agent-door/conformance/tool-name.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/unpair.mjs",
+            "originPath": "modules/agent-door/conformance/unpair.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/conformance/webhooks.mjs",
+            "originPath": "modules/agent-door/conformance/webhooks.mjs"
+          },
+          {
+            "path": "src/modules/agent-door/continuation-audit.ts",
+            "originPath": "modules/agent-door/continuation-audit.ts"
+          },
+          {
+            "path": "src/modules/agent-door/counting.ts",
+            "originPath": "modules/agent-door/counting.ts"
+          },
+          {
+            "path": "src/modules/agent-door/credentials.ts",
+            "originPath": "modules/agent-door/credentials.ts"
+          },
+          {
+            "path": "src/modules/agent-door/erasure.ts",
+            "originPath": "modules/agent-door/erasure.ts"
+          },
+          {
+            "path": "src/modules/agent-door/errors.ts",
+            "originPath": "modules/agent-door/errors.ts"
+          },
+          {
+            "path": "src/modules/agent-door/events.ts",
+            "originPath": "modules/agent-door/events.ts"
+          },
+          {
+            "path": "src/modules/agent-door/execution.ts",
+            "originPath": "modules/agent-door/execution.ts"
+          },
+          {
+            "path": "src/modules/agent-door/index.ts",
+            "originPath": "modules/agent-door/index.ts"
+          },
+          {
+            "path": "src/modules/agent-door/installer-grants.ts",
+            "originPath": "modules/agent-door/installer-grants.ts"
+          },
+          {
+            "path": "src/modules/agent-door/json-schema.ts",
+            "originPath": "modules/agent-door/json-schema.ts"
+          },
+          {
+            "path": "src/modules/agent-door/native-proof.ts",
+            "originPath": "modules/agent-door/native-proof.ts"
+          },
+          {
+            "path": "src/modules/agent-door/operation.ts",
+            "originPath": "modules/agent-door/operation.ts"
+          },
+          {
+            "path": "src/modules/agent-door/operator-people.ts",
+            "originPath": "modules/agent-door/operator-people.ts"
+          },
+          {
+            "path": "src/modules/agent-door/page-style.ts",
+            "originPath": "modules/agent-door/page-style.ts"
+          },
+          {
+            "path": "src/modules/agent-door/page-words.ts",
+            "originPath": "modules/agent-door/page-words.ts"
+          },
+          {
+            "path": "src/modules/agent-door/pages.ts",
+            "originPath": "modules/agent-door/pages.ts"
+          },
+          {
+            "path": "src/modules/agent-door/people.ts",
+            "originPath": "modules/agent-door/people.ts"
+          },
+          {
+            "path": "src/modules/agent-door/person-doors.ts",
+            "originPath": "modules/agent-door/person-doors.ts"
+          },
+          {
+            "path": "src/modules/agent-door/pipeline.ts",
+            "originPath": "modules/agent-door/pipeline.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy-event.ts",
+            "originPath": "modules/agent-door/policy-event.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy-store.ts",
+            "originPath": "modules/agent-door/policy-store.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy/catalogue.ts",
+            "originPath": "modules/agent-door/policy/catalogue.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy/decide.ts",
+            "originPath": "modules/agent-door/policy/decide.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy/document.ts",
+            "originPath": "modules/agent-door/policy/document.ts"
+          },
+          {
+            "path": "src/modules/agent-door/policy/PROVENANCE.md",
+            "originPath": "modules/agent-door/policy/PROVENANCE.md"
+          },
+          {
+            "path": "src/modules/agent-door/policy/SHA256SUMS",
+            "originPath": "modules/agent-door/policy/SHA256SUMS"
+          },
+          {
+            "path": "src/modules/agent-door/policy/vectors.json",
+            "originPath": "modules/agent-door/policy/vectors.json"
+          },
+          {
+            "path": "src/modules/agent-door/prepared-read.ts",
+            "originPath": "modules/agent-door/prepared-read.ts"
+          },
+          {
+            "path": "src/modules/agent-door/principal.ts",
+            "originPath": "modules/agent-door/principal.ts"
+          },
+          {
+            "path": "src/modules/agent-door/README.md",
+            "originPath": "modules/agent-door/README.md"
+          },
+          {
+            "path": "src/modules/agent-door/registry.ts",
+            "originPath": "modules/agent-door/registry.ts"
+          },
+          {
+            "path": "src/modules/agent-door/relay.ts",
+            "originPath": "modules/agent-door/relay.ts"
+          },
+          {
+            "path": "src/modules/agent-door/resource-tool.ts",
+            "originPath": "modules/agent-door/resource-tool.ts"
+          },
+          {
+            "path": "src/modules/agent-door/retired-refs.ts",
+            "originPath": "modules/agent-door/retired-refs.ts"
+          },
+          {
+            "path": "src/modules/agent-door/reviews.ts",
+            "originPath": "modules/agent-door/reviews.ts"
+          },
+          {
+            "path": "src/modules/agent-door/schema/agent-door.sql",
+            "originPath": "modules/agent-door/schema/agent-door.sql"
+          },
+          {
+            "path": "src/modules/agent-door/schema/replay-aliases.sql",
+            "originPath": "modules/agent-door/schema/replay-aliases.sql"
+          },
+          {
+            "path": "src/modules/agent-door/subscriptions.ts",
+            "originPath": "modules/agent-door/subscriptions.ts"
+          },
+          {
+            "path": "src/modules/agent-door/target.ts",
+            "originPath": "modules/agent-door/target.ts"
+          },
+          {
+            "path": "src/modules/agent-door/transport.ts",
+            "originPath": "modules/agent-door/transport.ts"
+          },
+          {
+            "path": "src/modules/agent-door/types.ts",
+            "originPath": "modules/agent-door/types.ts"
+          },
+          {
+            "path": "src/modules/agent-door/wire.ts",
+            "originPath": "modules/agent-door/wire.ts"
+          },
+          {
+            "path": "src/modules/demo/declaration.mjs",
+            "originPath": "modules/demo/declaration.mjs"
+          },
+          {
+            "path": "src/modules/demo/effects.mjs",
+            "originPath": "modules/demo/effects.mjs"
+          },
+          {
+            "path": "src/modules/demo/index.d.mts",
+            "originPath": "modules/demo/index.d.mts"
+          },
+          {
+            "path": "src/modules/demo/index.mjs",
+            "originPath": "modules/demo/index.mjs"
+          },
+          {
+            "path": "src/modules/demo/input-path.mjs",
+            "originPath": "modules/demo/input-path.mjs"
+          },
+          {
+            "path": "src/modules/demo/label.d.mts",
+            "originPath": "modules/demo/label.d.mts"
+          },
+          {
+            "path": "src/modules/demo/label.mjs",
+            "originPath": "modules/demo/label.mjs"
+          },
+          {
+            "path": "src/modules/demo/navigation.mjs",
+            "originPath": "modules/demo/navigation.mjs"
+          },
+          {
+            "path": "src/modules/demo/owner-claim-status.d.mts",
+            "originPath": "modules/demo/owner-claim-status.d.mts"
+          },
+          {
+            "path": "src/modules/demo/owner-claim-status.mjs",
+            "originPath": "modules/demo/owner-claim-status.mjs"
+          },
+          {
+            "path": "src/modules/demo/README.md",
+            "originPath": "modules/demo/README.md"
+          },
+          {
+            "path": "src/modules/demo/responses.mjs",
+            "originPath": "modules/demo/responses.mjs"
+          },
+          {
+            "path": "src/modules/demo/run-url.mjs",
+            "originPath": "modules/demo/run-url.mjs"
+          },
+          {
+            "path": "src/modules/demo/sockets.mjs",
+            "originPath": "modules/demo/sockets.mjs"
+          },
+          {
+            "path": "src/modules/demo/vite.d.mts",
+            "originPath": "modules/demo/vite.d.mts"
+          },
+          {
+            "path": "src/modules/demo/vite.mjs",
+            "originPath": "modules/demo/vite.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/idp.mjs",
+            "originPath": "modules/owner-claim/idp.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/index.d.mts",
+            "originPath": "modules/owner-claim/index.d.mts"
+          },
+          {
+            "path": "src/modules/owner-claim/index.mjs",
+            "originPath": "modules/owner-claim/index.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/mail-authority.mjs",
+            "originPath": "modules/owner-claim/mail-authority.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/page.mjs",
+            "originPath": "modules/owner-claim/page.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/README.md",
+            "originPath": "modules/owner-claim/README.md"
+          },
+          {
+            "path": "src/modules/owner-claim/schema/idp.sql",
+            "originPath": "modules/owner-claim/schema/idp.sql"
+          },
+          {
+            "path": "src/modules/owner-claim/schema/owner-claim.sql",
+            "originPath": "modules/owner-claim/schema/owner-claim.sql"
+          },
+          {
+            "path": "src/modules/owner-claim/transaction.mjs",
+            "originPath": "modules/owner-claim/transaction.mjs"
+          },
+          {
+            "path": "src/modules/owner-claim/verify.d.mts",
+            "originPath": "modules/owner-claim/verify.d.mts"
+          },
+          {
+            "path": "src/modules/owner-claim/verify.mjs",
+            "originPath": "modules/owner-claim/verify.mjs"
+          }
+        ]
+      }
+    },
+    {
+      "id": "runeditrun/base-history-8cef83d",
+      "role": "module",
+      "source": {
+        "kind": "local",
+        "paths": [
           "src/modules/mail/.gitignore",
           "src/modules/mail/LICENSE",
           "src/modules/mail/README.md",
@@ -2026,109 +2583,13 @@
           "src/modules/operator-auth/signin/index.d.mts",
           "src/modules/operator-auth/signin/index.mjs",
           "src/modules/operator-auth/signin/one-click.mjs",
-          "src/modules/operator-auth/terminal-guidance.mjs",
-          "src/modules/owner-claim/README.md",
-          "src/modules/owner-claim/idp.mjs",
-          "src/modules/owner-claim/index.d.mts",
-          "src/modules/owner-claim/index.mjs",
-          "src/modules/owner-claim/mail-authority.mjs",
-          "src/modules/owner-claim/page.mjs",
-          "src/modules/owner-claim/schema/idp.sql",
-          "src/modules/owner-claim/schema/owner-claim.sql",
-          "src/modules/owner-claim/transaction.mjs",
-          "src/modules/owner-claim/verify.d.mts",
-          "src/modules/owner-claim/verify.mjs"
+          "src/modules/operator-auth/terminal-guidance.mjs"
         ],
         "origin": {
           "repository": "https://github.com/runeditrun/base.git",
           "revision": "8cef83dd4762c378e2e302baf5978967bfd53b93",
           "path": ".",
           "paths": [
-            "modules/agent-door/ADOPTING.md",
-            "modules/agent-door/CLAUSES.md",
-            "modules/agent-door/README.md",
-            "modules/agent-door/admission.ts",
-            "modules/agent-door/approval-execution.ts",
-            "modules/agent-door/approvals.ts",
-            "modules/agent-door/audit.ts",
-            "modules/agent-door/business-state.ts",
-            "modules/agent-door/capabilities.d.mts",
-            "modules/agent-door/capabilities.mjs",
-            "modules/agent-door/company-policy.ts",
-            "modules/agent-door/conformance/audit-pages.mjs",
-            "modules/agent-door/conformance/audit-rows.mjs",
-            "modules/agent-door/conformance/audit.mjs",
-            "modules/agent-door/conformance/authority.d.mts",
-            "modules/agent-door/conformance/authority.mjs",
-            "modules/agent-door/conformance/business-stop.mjs",
-            "modules/agent-door/conformance/crypto.mjs",
-            "modules/agent-door/conformance/discovery.mjs",
-            "modules/agent-door/conformance/erasure.mjs",
-            "modules/agent-door/conformance/fixtures.mjs",
-            "modules/agent-door/conformance/index.mjs",
-            "modules/agent-door/conformance/injection.mjs",
-            "modules/agent-door/conformance/invocation.mjs",
-            "modules/agent-door/conformance/journey.mjs",
-            "modules/agent-door/conformance/narrowing.d.mts",
-            "modules/agent-door/conformance/narrowing.mjs",
-            "modules/agent-door/conformance/negative.mjs",
-            "modules/agent-door/conformance/network-modules.mjs",
-            "modules/agent-door/conformance/network-runtime.mjs",
-            "modules/agent-door/conformance/policy-phases.mjs",
-            "modules/agent-door/conformance/protocol.mjs",
-            "modules/agent-door/conformance/relay.mjs",
-            "modules/agent-door/conformance/replay.mjs",
-            "modules/agent-door/conformance/schema.mjs",
-            "modules/agent-door/conformance/security.mjs",
-            "modules/agent-door/conformance/sponsors.mjs",
-            "modules/agent-door/conformance/step-hooks.mjs",
-            "modules/agent-door/conformance/subscription.mjs",
-            "modules/agent-door/conformance/subset.mjs",
-            "modules/agent-door/conformance/surface.mjs",
-            "modules/agent-door/conformance/target.mjs",
-            "modules/agent-door/conformance/tool-name.d.mts",
-            "modules/agent-door/conformance/tool-name.mjs",
-            "modules/agent-door/conformance/unpair.mjs",
-            "modules/agent-door/conformance/webhooks.mjs",
-            "modules/agent-door/continuation-audit.ts",
-            "modules/agent-door/counting.ts",
-            "modules/agent-door/credentials.ts",
-            "modules/agent-door/erasure.ts",
-            "modules/agent-door/errors.ts",
-            "modules/agent-door/events.ts",
-            "modules/agent-door/execution.ts",
-            "modules/agent-door/index.ts",
-            "modules/agent-door/json-schema.ts",
-            "modules/agent-door/native-proof.ts",
-            "modules/agent-door/operation.ts",
-            "modules/agent-door/operator-people.ts",
-            "modules/agent-door/page-style.ts",
-            "modules/agent-door/page-words.ts",
-            "modules/agent-door/pages.ts",
-            "modules/agent-door/people.ts",
-            "modules/agent-door/person-doors.ts",
-            "modules/agent-door/pipeline.ts",
-            "modules/agent-door/policy-event.ts",
-            "modules/agent-door/policy-store.ts",
-            "modules/agent-door/policy/PROVENANCE.md",
-            "modules/agent-door/policy/SHA256SUMS",
-            "modules/agent-door/policy/catalogue.ts",
-            "modules/agent-door/policy/decide.ts",
-            "modules/agent-door/policy/document.ts",
-            "modules/agent-door/policy/vectors.json",
-            "modules/agent-door/principal.ts",
-            "modules/agent-door/registry.ts",
-            "modules/agent-door/relay.ts",
-            "modules/agent-door/resource-tool.ts",
-            "modules/agent-door/retired-refs.ts",
-            "modules/agent-door/reviews.ts",
-            "modules/agent-door/schema/agent-door.sql",
-            "modules/agent-door/schema/replay-aliases.sql",
-            "modules/agent-door/subscriptions.ts",
-            "modules/agent-door/target.ts",
-            "modules/agent-door/transport.ts",
-            "modules/agent-door/types.ts",
-            "modules/agent-door/wire.ts",
             "modules/mail/.gitignore",
             "modules/mail/LICENSE",
             "modules/mail/README.md",
@@ -2317,361 +2778,10 @@
             "modules/operator-auth/signin/index.d.mts",
             "modules/operator-auth/signin/index.mjs",
             "modules/operator-auth/signin/one-click.mjs",
-            "modules/operator-auth/terminal-guidance.mjs",
-            "modules/owner-claim/README.md",
-            "modules/owner-claim/idp.mjs",
-            "modules/owner-claim/index.d.mts",
-            "modules/owner-claim/index.mjs",
-            "modules/owner-claim/mail-authority.mjs",
-            "modules/owner-claim/page.mjs",
-            "modules/owner-claim/schema/idp.sql",
-            "modules/owner-claim/schema/owner-claim.sql",
-            "modules/owner-claim/transaction.mjs",
-            "modules/owner-claim/verify.d.mts",
-            "modules/owner-claim/verify.mjs"
+            "modules/operator-auth/terminal-guidance.mjs"
           ]
         },
         "mappings": [
-          {
-            "path": "src/modules/agent-door/admission.ts",
-            "originPath": "modules/agent-door/admission.ts"
-          },
-          {
-            "path": "src/modules/agent-door/ADOPTING.md",
-            "originPath": "modules/agent-door/ADOPTING.md"
-          },
-          {
-            "path": "src/modules/agent-door/approval-execution.ts",
-            "originPath": "modules/agent-door/approval-execution.ts"
-          },
-          {
-            "path": "src/modules/agent-door/approvals.ts",
-            "originPath": "modules/agent-door/approvals.ts"
-          },
-          {
-            "path": "src/modules/agent-door/audit.ts",
-            "originPath": "modules/agent-door/audit.ts"
-          },
-          {
-            "path": "src/modules/agent-door/business-state.ts",
-            "originPath": "modules/agent-door/business-state.ts"
-          },
-          {
-            "path": "src/modules/agent-door/capabilities.d.mts",
-            "originPath": "modules/agent-door/capabilities.d.mts"
-          },
-          {
-            "path": "src/modules/agent-door/capabilities.mjs",
-            "originPath": "modules/agent-door/capabilities.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/CLAUSES.md",
-            "originPath": "modules/agent-door/CLAUSES.md"
-          },
-          {
-            "path": "src/modules/agent-door/company-policy.ts",
-            "originPath": "modules/agent-door/company-policy.ts"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/audit-pages.mjs",
-            "originPath": "modules/agent-door/conformance/audit-pages.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/audit-rows.mjs",
-            "originPath": "modules/agent-door/conformance/audit-rows.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/audit.mjs",
-            "originPath": "modules/agent-door/conformance/audit.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/authority.d.mts",
-            "originPath": "modules/agent-door/conformance/authority.d.mts"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/authority.mjs",
-            "originPath": "modules/agent-door/conformance/authority.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/business-stop.mjs",
-            "originPath": "modules/agent-door/conformance/business-stop.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/crypto.mjs",
-            "originPath": "modules/agent-door/conformance/crypto.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/discovery.mjs",
-            "originPath": "modules/agent-door/conformance/discovery.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/erasure.mjs",
-            "originPath": "modules/agent-door/conformance/erasure.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/fixtures.mjs",
-            "originPath": "modules/agent-door/conformance/fixtures.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/index.mjs",
-            "originPath": "modules/agent-door/conformance/index.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/injection.mjs",
-            "originPath": "modules/agent-door/conformance/injection.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/invocation.mjs",
-            "originPath": "modules/agent-door/conformance/invocation.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/journey.mjs",
-            "originPath": "modules/agent-door/conformance/journey.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/narrowing.d.mts",
-            "originPath": "modules/agent-door/conformance/narrowing.d.mts"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/narrowing.mjs",
-            "originPath": "modules/agent-door/conformance/narrowing.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/negative.mjs",
-            "originPath": "modules/agent-door/conformance/negative.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/network-modules.mjs",
-            "originPath": "modules/agent-door/conformance/network-modules.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/network-runtime.mjs",
-            "originPath": "modules/agent-door/conformance/network-runtime.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/policy-phases.mjs",
-            "originPath": "modules/agent-door/conformance/policy-phases.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/protocol.mjs",
-            "originPath": "modules/agent-door/conformance/protocol.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/relay.mjs",
-            "originPath": "modules/agent-door/conformance/relay.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/replay.mjs",
-            "originPath": "modules/agent-door/conformance/replay.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/schema.mjs",
-            "originPath": "modules/agent-door/conformance/schema.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/security.mjs",
-            "originPath": "modules/agent-door/conformance/security.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/sponsors.mjs",
-            "originPath": "modules/agent-door/conformance/sponsors.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/step-hooks.mjs",
-            "originPath": "modules/agent-door/conformance/step-hooks.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/subscription.mjs",
-            "originPath": "modules/agent-door/conformance/subscription.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/subset.mjs",
-            "originPath": "modules/agent-door/conformance/subset.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/surface.mjs",
-            "originPath": "modules/agent-door/conformance/surface.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/target.mjs",
-            "originPath": "modules/agent-door/conformance/target.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/tool-name.d.mts",
-            "originPath": "modules/agent-door/conformance/tool-name.d.mts"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/tool-name.mjs",
-            "originPath": "modules/agent-door/conformance/tool-name.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/unpair.mjs",
-            "originPath": "modules/agent-door/conformance/unpair.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/conformance/webhooks.mjs",
-            "originPath": "modules/agent-door/conformance/webhooks.mjs"
-          },
-          {
-            "path": "src/modules/agent-door/continuation-audit.ts",
-            "originPath": "modules/agent-door/continuation-audit.ts"
-          },
-          {
-            "path": "src/modules/agent-door/counting.ts",
-            "originPath": "modules/agent-door/counting.ts"
-          },
-          {
-            "path": "src/modules/agent-door/credentials.ts",
-            "originPath": "modules/agent-door/credentials.ts"
-          },
-          {
-            "path": "src/modules/agent-door/erasure.ts",
-            "originPath": "modules/agent-door/erasure.ts"
-          },
-          {
-            "path": "src/modules/agent-door/errors.ts",
-            "originPath": "modules/agent-door/errors.ts"
-          },
-          {
-            "path": "src/modules/agent-door/events.ts",
-            "originPath": "modules/agent-door/events.ts"
-          },
-          {
-            "path": "src/modules/agent-door/execution.ts",
-            "originPath": "modules/agent-door/execution.ts"
-          },
-          {
-            "path": "src/modules/agent-door/index.ts",
-            "originPath": "modules/agent-door/index.ts"
-          },
-          {
-            "path": "src/modules/agent-door/json-schema.ts",
-            "originPath": "modules/agent-door/json-schema.ts"
-          },
-          {
-            "path": "src/modules/agent-door/native-proof.ts",
-            "originPath": "modules/agent-door/native-proof.ts"
-          },
-          {
-            "path": "src/modules/agent-door/operation.ts",
-            "originPath": "modules/agent-door/operation.ts"
-          },
-          {
-            "path": "src/modules/agent-door/operator-people.ts",
-            "originPath": "modules/agent-door/operator-people.ts"
-          },
-          {
-            "path": "src/modules/agent-door/page-style.ts",
-            "originPath": "modules/agent-door/page-style.ts"
-          },
-          {
-            "path": "src/modules/agent-door/page-words.ts",
-            "originPath": "modules/agent-door/page-words.ts"
-          },
-          {
-            "path": "src/modules/agent-door/pages.ts",
-            "originPath": "modules/agent-door/pages.ts"
-          },
-          {
-            "path": "src/modules/agent-door/people.ts",
-            "originPath": "modules/agent-door/people.ts"
-          },
-          {
-            "path": "src/modules/agent-door/person-doors.ts",
-            "originPath": "modules/agent-door/person-doors.ts"
-          },
-          {
-            "path": "src/modules/agent-door/pipeline.ts",
-            "originPath": "modules/agent-door/pipeline.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy-event.ts",
-            "originPath": "modules/agent-door/policy-event.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy-store.ts",
-            "originPath": "modules/agent-door/policy-store.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy/catalogue.ts",
-            "originPath": "modules/agent-door/policy/catalogue.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy/decide.ts",
-            "originPath": "modules/agent-door/policy/decide.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy/document.ts",
-            "originPath": "modules/agent-door/policy/document.ts"
-          },
-          {
-            "path": "src/modules/agent-door/policy/PROVENANCE.md",
-            "originPath": "modules/agent-door/policy/PROVENANCE.md"
-          },
-          {
-            "path": "src/modules/agent-door/policy/SHA256SUMS",
-            "originPath": "modules/agent-door/policy/SHA256SUMS"
-          },
-          {
-            "path": "src/modules/agent-door/policy/vectors.json",
-            "originPath": "modules/agent-door/policy/vectors.json"
-          },
-          {
-            "path": "src/modules/agent-door/principal.ts",
-            "originPath": "modules/agent-door/principal.ts"
-          },
-          {
-            "path": "src/modules/agent-door/README.md",
-            "originPath": "modules/agent-door/README.md"
-          },
-          {
-            "path": "src/modules/agent-door/registry.ts",
-            "originPath": "modules/agent-door/registry.ts"
-          },
-          {
-            "path": "src/modules/agent-door/relay.ts",
-            "originPath": "modules/agent-door/relay.ts"
-          },
-          {
-            "path": "src/modules/agent-door/resource-tool.ts",
-            "originPath": "modules/agent-door/resource-tool.ts"
-          },
-          {
-            "path": "src/modules/agent-door/retired-refs.ts",
-            "originPath": "modules/agent-door/retired-refs.ts"
-          },
-          {
-            "path": "src/modules/agent-door/reviews.ts",
-            "originPath": "modules/agent-door/reviews.ts"
-          },
-          {
-            "path": "src/modules/agent-door/schema/agent-door.sql",
-            "originPath": "modules/agent-door/schema/agent-door.sql"
-          },
-          {
-            "path": "src/modules/agent-door/schema/replay-aliases.sql",
-            "originPath": "modules/agent-door/schema/replay-aliases.sql"
-          },
-          {
-            "path": "src/modules/agent-door/subscriptions.ts",
-            "originPath": "modules/agent-door/subscriptions.ts"
-          },
-          {
-            "path": "src/modules/agent-door/target.ts",
-            "originPath": "modules/agent-door/target.ts"
-          },
-          {
-            "path": "src/modules/agent-door/transport.ts",
-            "originPath": "modules/agent-door/transport.ts"
-          },
-          {
-            "path": "src/modules/agent-door/types.ts",
-            "originPath": "modules/agent-door/types.ts"
-          },
-          {
-            "path": "src/modules/agent-door/wire.ts",
-            "originPath": "modules/agent-door/wire.ts"
-          },
           {
             "path": "src/modules/mail/.gitignore",
             "originPath": "modules/mail/.gitignore"
@@ -3427,50 +3537,6 @@
           {
             "path": "src/modules/operator-auth/terminal-guidance.mjs",
             "originPath": "modules/operator-auth/terminal-guidance.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/idp.mjs",
-            "originPath": "modules/owner-claim/idp.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/index.d.mts",
-            "originPath": "modules/owner-claim/index.d.mts"
-          },
-          {
-            "path": "src/modules/owner-claim/index.mjs",
-            "originPath": "modules/owner-claim/index.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/mail-authority.mjs",
-            "originPath": "modules/owner-claim/mail-authority.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/page.mjs",
-            "originPath": "modules/owner-claim/page.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/README.md",
-            "originPath": "modules/owner-claim/README.md"
-          },
-          {
-            "path": "src/modules/owner-claim/schema/idp.sql",
-            "originPath": "modules/owner-claim/schema/idp.sql"
-          },
-          {
-            "path": "src/modules/owner-claim/schema/owner-claim.sql",
-            "originPath": "modules/owner-claim/schema/owner-claim.sql"
-          },
-          {
-            "path": "src/modules/owner-claim/transaction.mjs",
-            "originPath": "modules/owner-claim/transaction.mjs"
-          },
-          {
-            "path": "src/modules/owner-claim/verify.d.mts",
-            "originPath": "modules/owner-claim/verify.d.mts"
-          },
-          {
-            "path": "src/modules/owner-claim/verify.mjs",
-            "originPath": "modules/owner-claim/verify.mjs"
           }
         ]
       }
@@ -3640,6 +3706,8 @@
           "migrations/core/0081_agent_door.sql",
           "migrations/core/0082_agent_business_binding.sql",
           "migrations/core/0083_owner_mail_authority.sql",
+          "migrations/core/0084_agent_installer_grants.sql",
+          "migrations/core/0085_agent_access_revocations.sql",
           "package.json",
           "packaging.json",
           "pnpm-lock.yaml",

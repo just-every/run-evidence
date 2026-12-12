@@ -20,3 +20,12 @@ After changing installer answers in `rer-setup.json`, use
 before regenerating the source lock. `rer check` validates the declaration.
 
 Hosted packaging uses the seed-owned `packaging.json`. Run `pnpm run build`, then `pnpm delivery:spec` to generate the committed deployment specification. `pnpm check:deployment-spec` refuses a stale projection after a real build. Package with `node scripts/delivery/base/cli.mjs package --config packaging.json --output rer-package`; generated packages and delivery artifacts are ignored. The Managed workflow is dispatch only and uses the pinned trusted delivery workflow. Hosted setup declares the selected mail provider and sender as public inputs and the provider credential as a required private input. RER managed mail additionally uses its assigned relay URL. See README.md for direct deployment inputs.
+
+## Business access during recovery
+
+Keep `agent_door_access_revocations` in the backup for this installation.
+When restoring older data, retain all unexpired denials from the current
+database. If that history is incomplete, keep Business bearer access closed
+until every previously issued token has expired. An older Worker may accept
+a revoked token. Keep the updated Worker in service through the last expiry.
+Installer grants stay local and must never be imported from another installation.

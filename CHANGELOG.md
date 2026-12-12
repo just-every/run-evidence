@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 (12 Dec 2026)
+
+Business can now verify the active Evidence owner before opening the app. Evidence also honors revocation of individual Business access tokens. This release uses rer 0.2.238.
+
 ## 0.1.2 (4 Dec 2026)
 
 - Install and build with `@runeditrun/rer` 0.2.193.
