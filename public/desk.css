@@ -1,15 +1,35 @@
-/* Proof desk: the date and each control's period state beside the control form. */
-.desk-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); align-items: start; gap: 16px; }
+/* Proof desk: an overview of the date with the next control to prove, then one filter row and
+   each control's period state beside the control form. */
+.rer-themed .overview-slab { margin-bottom: 20px; padding: 20px 22px; }
+.desk-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); align-items: center; gap: 20px 28px; }
+.rer-themed .desk-overview h2 { margin: 0 0 12px; color: var(--app-text); font-size: 15px; font-weight: 500; letter-spacing: -.005em; }
+.rer-themed .desk-figure { margin-right: 4px; color: var(--site-ink); font-family: var(--font-head); font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.desk-progress progress { display: block; width: 100%; height: 8px; margin: 0 0 14px; border: 0; border-radius: 999px; background: #e9eef5; overflow: hidden; -webkit-appearance: none; appearance: none; }
+.desk-progress progress::-webkit-progress-bar { border-radius: 999px; background: #e9eef5; }
+.desk-progress progress::-webkit-progress-value { border-radius: 999px; background: var(--site-green); }
+.desk-progress progress::-moz-progress-bar { border-radius: 999px; background: var(--site-green); }
+.desk-states { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rer-themed .desk-next { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center; gap: 2px 12px; margin: 0; padding: 14px 16px; border: 1px solid var(--app-hairline); border-radius: 12px; background: #f7fafd; color: var(--site-ink); text-decoration: none; }
+.rer-themed a.desk-next:hover { border-color: #cbdcf2; background: #f2f7fd; }
+.rer-themed .desk-next > * { grid-column: 1; min-width: 0; }
+.rer-themed .desk-next > .icon { grid-column: 2; grid-row: 1 / span 3; width: 16px; height: 16px; color: var(--site-soft); }
+.rer-themed .desk-next-label { color: var(--app-label); font-size: 12.5px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; }
+.rer-themed .desk-next strong { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.rer-themed .desk-next-proof { color: var(--app-label); font-size: 13.5px; }
+.desk-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; gap: 20px; }
 .desk-requirements { display: grid; gap: 10px; min-width: 0; }
 .rer-themed .period-slab { padding: 14px 18px; }
-.rer-themed .period { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 260px); justify-content: start; align-items: center; gap: 10px 14px; }
-.rer-themed .period label { font-size: 15px; font-weight: 600; }
-.rer-themed .period button { grid-column: 1 / -1; }
+.rer-themed .period { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+.rer-themed .period label { gap: 5px; color: var(--app-text); font-size: 13px; font-weight: 500; }
+.rer-themed .period button { min-width: 0; }
 .rer-themed .requirement-slab { padding: 14px 18px; }
 .requirement-card { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 14px; }
 .rer-themed .requirement-summary h2 { margin: 0 0 2px; font-size: 15px; font-weight: 600; line-height: 1.35; letter-spacing: -.005em; }
 .rer-themed .requirement-summary p { margin: 0 0 2px; color: var(--app-label); font-size: 13.5px; line-height: 1.45; }
-.rer-themed .requirement-link { font-size: 13.5px; }
+.rer-themed .requirement-actions { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 0; }
+.rer-themed .requirement-link { font-size: 13.5px; font-weight: 500; }
+.rer-themed .control-definition-link { color: var(--app-text); font-size: 13.5px; }
+.rer-themed .control-definition-link:hover { color: var(--site-link); }
 .requirement-link::after, .receipt-title::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .control-definition-link { position: relative; z-index: 2; }
 .requirement-link::after { inset: -14px -18px; border-radius: 12px; }
@@ -18,7 +38,8 @@
 .requirement-card a:focus-visible, .receipt-title:focus-visible { outline: none; }
 .requirement-state { display: flex; gap: 10px; align-items: center; color: var(--site-soft); }
 .requirement-state > .icon { width: 16px; height: 16px; }
-.rer-themed .control-slab form { gap: 16px; }
+.rer-themed .control-slab form { gap: 14px; }
+.rer-themed .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .rer-themed .empty-slab { min-height: 320px; display: grid; align-items: center; }
 
 /* Requirement: upload form and receipt history side by side. */
@@ -41,10 +62,12 @@
 .rer-themed .fingerprint { display: block; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--app-hairline); border-radius: 10px; background: #f7fafd; overflow-wrap: anywhere; }
 .receipt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 @media (max-width: 1100px) {
- .desk-columns, .receipt-columns { grid-template-columns: minmax(0, 1fr); }
+ .desk-columns, .receipt-columns, .desk-overview { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 760px) {
  .rer-themed .period { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+ .rer-themed .overview-slab { padding: 16px 14px; }
+ .rer-themed .desk-figure { font-size: 22px; }
  .rer-themed .period-slab, .rer-themed .requirement-slab { padding: 14px; }
  .requirement-card { grid-template-columns: 40px minmax(0, 1fr); gap: 12px; }
  .rer-themed .requirement-card > .icon-tile { width: 40px; height: 40px; grid-column: 1; grid-row: 1; }

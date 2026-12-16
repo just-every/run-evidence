@@ -32,7 +32,11 @@ try {
   const context=await browser.newContext({viewport:{width,height:1000}})
   await context.addCookies(cookie.split('; ').map(pair=>{const i=pair.indexOf('=');return{name:pair.slice(0,i),value:pair.slice(i+1),url:origin}}))
   const page=await context.newPage()
-  await page.goto(origin+'/app');await page.getByRole('link',{name:'Operations',exact:true}).click()
+  // Operations sits in the Workspace menu group, closed away from its own pages.
+  await page.goto(origin+'/app');const operations=page.getByRole('link',{name:'Operations',exact:true})
+  assert.equal(await operations.isVisible(),false,'the Workspace group starts closed on the desk')
+  await page.locator('.app-nav summary').filter({hasText:'Workspace'}).click();await operations.click()
+  assert.equal(await page.locator('.app-nav details[open] summary').innerText(),'Workspace','the group holding the current page opens')
   for(const heading of ['Storage and recovery','Queue','Connector health','Durable outcomes'])await page.getByRole('heading',{name:heading,exact:true}).waitFor()
   assert.match(await page.locator('main').innerText(),/Northstar production repositories/)
   assert.match(await page.locator('main').innerText(),/No total|no total/)

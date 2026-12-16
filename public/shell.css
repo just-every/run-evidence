@@ -4,14 +4,23 @@ html.rer-themed body.evidence-app { margin: 0; padding: 0; min-height: 100vh; ba
 .evidence-app *, .public-review * { box-sizing: border-box; }
 .app-frame { display: grid; grid-template-columns: 204px minmax(0, 1fr); min-height: 100vh; }
 .rer-themed .app-rail { min-width: 0; padding: 20px 10px 24px; border-right: 1px solid var(--app-hairline); background: rgba(255, 255, 255, .55); }
-.rer-themed .app-nav { display: flex; flex-direction: column; gap: 4px; }
-.rer-themed .app-nav a { display: flex; align-items: center; gap: 14px; min-height: 42px; padding: 9px 14px; border-radius: 9px; color: #4d6081; font-size: 15px; font-weight: 450; line-height: 1.25; letter-spacing: -.005em; text-decoration: none; white-space: nowrap; }
-.rer-themed .app-nav .icon { width: 20px; height: 20px; flex: none; color: #71819e; }
+.rer-themed .app-nav { display: flex; flex-direction: column; gap: 2px; }
+.rer-themed .app-nav a { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 8px 12px; border-radius: 9px; color: #4d6081; font-size: 15px; font-weight: 450; line-height: 1.25; letter-spacing: -.005em; text-decoration: none; white-space: nowrap; }
+.rer-themed .app-nav .icon { width: 19px; height: 19px; flex: none; color: #71819e; }
 .rer-themed .app-nav a:hover { background: #f2f7fd; color: var(--site-ink); }
 .rer-themed .app-nav a[aria-current=page] { background: var(--app-cobalt-wash); color: var(--site-link); font-weight: 500; }
 .rer-themed .app-nav a[aria-current=page] .icon { color: var(--site-link); }
 .rer-themed .nav-count { margin-left: auto; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--site-link); color: #fff; font-size: 12px; font-weight: 600; }
-.rer-themed .nav-rule { display: block; height: 1px; margin: 10px 14px; background: var(--app-hairline); }
+.rer-themed .nav-rule { display: block; height: 1px; margin: 12px 12px 8px; background: var(--app-hairline); }
+/* Second-level groups: a quiet label and chevron; the group holding the current page starts open. */
+.rer-themed .nav-group summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 7px 12px; border-radius: 9px; color: var(--app-label); font-size: 13.5px; font-weight: 500; letter-spacing: .005em; cursor: pointer; list-style: none; white-space: nowrap; }
+.rer-themed .nav-group summary::-webkit-details-marker { display: none; }
+.rer-themed .nav-group summary::after { content: ''; width: 6px; height: 6px; flex: none; margin-right: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .15s ease; }
+.rer-themed .nav-group[open] > summary::after { transform: rotate(45deg); }
+.rer-themed .nav-group summary:hover { background: #f2f7fd; color: var(--site-ink); }
+.rer-themed .nav-group:has([aria-current=page]) > summary { color: var(--site-ink); }
+.rer-themed .nav-group-links { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px; }
+.rer-themed .nav-group:not([open]) > .nav-group-links { display: none; }
 .app-body { min-width: 0; display: flex; flex-direction: column; }
 .rer-themed .app-topbar { display: flex; align-items: center; gap: 20px; min-height: 76px; padding: 14px 28px; border-bottom: 1px solid var(--app-hairline); }
 .rer-themed .program-scope { display: flex; align-items: center; gap: 20px; min-width: 0; }
@@ -44,7 +53,8 @@ html.rer-themed main.app-main { flex: 1; max-width: none; width: 100%; min-width
 html.rer-themed #rer-dev-badge { position: static; width: fit-content; max-width: calc(100% - 32px); margin: 16px auto; }
 @media (max-width: 1180px) {
  .app-frame { grid-template-columns: 188px minmax(0, 1fr); }
- .rer-themed .app-nav a { gap: 10px; padding: 9px 10px; font-size: 14px; }
+ .rer-themed .app-nav a { gap: 10px; padding: 8px 10px; font-size: 14px; }
+ .rer-themed .nav-group summary { padding: 7px 10px; }
  .rer-themed .app-brand { margin-left: 8px; font-size: 21px; }
  .rer-themed .app-brand .evidence-mark { width: 30px; height: 30px; }
  html.rer-themed main.app-main { padding: 24px 20px 28px; }
@@ -62,6 +72,12 @@ html.rer-themed #rer-dev-badge { position: static; width: fit-content; max-width
  .rer-themed .app-nav a:not([aria-current]) .icon { display: none; }
  .rer-themed .nav-count { min-width: 18px; height: 18px; font-size: 11px; }
  .rer-themed .nav-rule { display: none; }
+ /* Phones: everyday pills, then one pill per group; an open group takes its own row of pills. */
+ .rer-themed .nav-group { flex: none; max-width: 100%; }
+ .rer-themed .nav-group summary { display: inline-flex; min-height: 34px; padding: 6px 12px; border: 1px solid var(--app-hairline); border-radius: 999px; background: transparent; color: #4d6081; font-size: 13px; }
+ .rer-themed .nav-group[open] { flex: 1 0 100%; order: 1; padding-top: 6px; }
+ .rer-themed .nav-group[open] > summary { border-color: #b9c5d6; background: rgba(255, 255, 255, .7); color: var(--site-ink); }
+ .rer-themed .nav-group-links { flex-flow: row wrap; gap: 6px; padding: 8px 0 0; }
  .rer-themed .app-topbar { flex-wrap: wrap; gap: 12px; min-height: 0; padding: 12px 16px; }
  .rer-themed .program-scope { flex-wrap: wrap; gap: 6px 14px; }
  .rer-themed .program-switch summary { min-width: 0; font-size: 15px; min-height: 40px; }

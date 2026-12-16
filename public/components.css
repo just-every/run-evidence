@@ -121,6 +121,29 @@
  .table-scroll td .cell { min-width: 0; }
  .table-scroll td .state { justify-self: start; }
 }
+/* Optional fields behind one quiet disclosure, so a long form leads with what it needs. */
+.rer-themed .form-more { border-top: 1px solid var(--app-row); border-bottom: 1px solid var(--app-row); }
+.rer-themed .form-more > summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 10px 2px; color: var(--site-ink); font-size: 14px; font-weight: 500; cursor: pointer; list-style: none; }
+.rer-themed .form-more > summary::-webkit-details-marker { display: none; }
+.rer-themed .form-more > summary::before { content: ''; width: 6px; height: 6px; flex: none; margin: 0 4px 0 2px; border-right: 1.5px solid var(--app-label); border-bottom: 1.5px solid var(--app-label); transform: rotate(-45deg); transition: transform .15s ease; }
+.rer-themed .form-more[open] > summary::before { transform: rotate(45deg); }
+.rer-themed .form-more > summary span { margin-left: auto; color: var(--app-label); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.rer-themed .form-more-fields { display: grid; gap: 16px; padding: 4px 0 18px; }
+.rer-themed .form-more:not([open]) > .form-more-fields { display: none; }
+/* Programs directory: one filter row, the framework under each program and readiness as a bar. */
+.rer-themed form.program-filters { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; margin-bottom: 4px; padding-bottom: 0; border-bottom: 0; }
+.rer-themed form.program-filters button { min-width: 0; }
+@media (min-width: 761px) { .rer-themed .programs-page [aria-labelledby="programs-title"] th:nth-child(1) { width: 28%; } .rer-themed .programs-page [aria-labelledby="programs-title"] th:nth-child(2) { width: 17%; } .rer-themed .programs-page [aria-labelledby="programs-title"] th:nth-child(3) { width: 16%; } }
+.rer-themed .programs-page .program-name { font-weight: 500; }
+.rer-themed .programs-page .program-name + small { display: block; margin-top: 3px; line-height: 1.4; }
+.readiness-cell { display: grid; gap: 7px; }
+.readiness-cell progress { display: block; width: 100%; max-width: 140px; height: 6px; border: 0; border-radius: 999px; background: #e9eef5; overflow: hidden; -webkit-appearance: none; appearance: none; }
+.readiness-cell progress::-webkit-progress-bar { border-radius: 999px; background: #e9eef5; }
+.readiness-cell progress::-webkit-progress-value { border-radius: 999px; background: var(--site-link); }
+.readiness-cell progress::-moz-progress-bar { border-radius: 999px; background: var(--site-link); }
+.rer-themed .create-program-slab .form-links { margin: 14px 0 0; font-size: 13.5px; }
+@media (max-width: 760px) { .rer-themed form.program-filters { grid-template-columns: minmax(0, 1fr); } }
+
 /* Follow-ups: one row per person, the controls in fitted columns, addresses unbroken. */
 .rer-themed .followups-page .email { overflow-wrap: normal; word-break: keep-all; }
 @media (min-width: 761px) { .rer-themed .followups-page [aria-labelledby="prefs-title"] select { min-width: 0; width: 100%; } .rer-themed .followups-page [aria-labelledby="prefs-title"] td form { margin: 0; } }

@@ -5110,11 +5110,11 @@
       "executable": false
     },
     "public/components.css": {
-      "sha256": "541b7cda4040c569bae901251871a1ace094ab6d7d914059788d1b646f058d5f",
+      "sha256": "ea79d2c867384c05cd8f7935cb9cd3e80e952708dc81caf8a7a2a72ab2c27ae6",
       "executable": false
     },
     "public/desk.css": {
-      "sha256": "bc89a7af89ed6ec91ab47681aa10998a73b26065e3b2028f28c129fa7ccf9e99",
+      "sha256": "21d10ac9b905f5b0a48121562aca93728d25d053162fd670f2c77eaac8b51fa7",
       "executable": false
     },
     "public/favicon.ico": {
@@ -5198,7 +5198,7 @@
       "executable": false
     },
     "public/shell.css": {
-      "sha256": "f9e791617d554a0f1a17fd2323e5d0c6222423bf880bedd81f0e7d07a4dda6fd",
+      "sha256": "86d978017d7ad2dbb0bd7233129a293272bc0e16b17af84e77ac2843c09b3fd7",
       "executable": false
     },
     "public/site/board-phone-640.avif": {
@@ -7670,7 +7670,7 @@
       "executable": false
     },
     "src/evidence/program/view.ts": {
-      "sha256": "93b43fc5e55cf9d56354cc2993915bcf3cdd4f43b00cd69520eeda26aa5df065",
+      "sha256": "02d8388b7f5fbbda0048d7ce04b6105ebb758f2315472de31a2919639f2634ac",
       "executable": false
     },
     "src/evidence/remedy/git-fix.ts": {
@@ -7858,7 +7858,7 @@
       "executable": false
     },
     "src/evidence/shell.ts": {
-      "sha256": "df5752b4537e60e609b83080da093a68ae5a22c8f3bc78e7da6503412afc39a9",
+      "sha256": "c3c1843cb3685b44e89ddab4d92014fa6dd768f6dc9595ca4b990bfe9ffb5dfd",
       "executable": false
     },
     "src/evidence/storage.ts": {
@@ -8062,7 +8062,7 @@
       "executable": false
     },
     "src/evidence/view.ts": {
-      "sha256": "dd220e3c3ca732cf5c30645fcf9e3c907106f67dfda504c9b15d7f3d47000fb9",
+      "sha256": "b2d551c7e9432878911b223e3b4078b7054d67c9088de28c317f43bbe9b3968d",
       "executable": false
     },
     "src/evidence/visibility.ts": {
@@ -10378,7 +10378,7 @@
       "executable": false
     },
     "tests/ops-browser.mjs": {
-      "sha256": "bf7c940bd615ca1849c72e1b2769c6c44aa46fde137247fa719349933c31e9a9",
+      "sha256": "6b055638d70f870df6b17cb5222169833665f8ce4a22c332895082e5a8b2b33c",
       "executable": false
     },
     "tests/ops.mjs": {
