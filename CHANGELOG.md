@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.4 (18 Dec 2026)
+
+The menu keeps everyday program work in view and groups the other links under Risk, People & policy, Systems & data, Sharing and Workspace, opening the group that holds the current page. Proof desk shows how many controls are covered on the selected date, the other states as counts and a link to the next control to prove. Programs shows readiness as a figure with a bar, and the create form keeps scope, people and framework options in an optional section.
+
+Update from 0.1.3 without database migrations. Keep settings, pairing, data and token revocations. Check that Operations is under Workspace and that the program form still creates a program from its name, legal entity and audit period.
+
 ## 0.1.3 (12 Dec 2026)
 
 Business can now verify the active Evidence owner before opening the app. Evidence also honors revocation of individual Business access tokens. This release uses rer 0.2.242.
